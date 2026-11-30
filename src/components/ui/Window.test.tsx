@@ -35,6 +35,12 @@ describe("Window", () => {
     );
   });
 
+  it("el botón de minimizar usa un anillo de foco con --bar-primary-ink (visible sobre la barra)", () => {
+    render(<Window title="resumen.dat">contenido</Window>);
+    const button = screen.getByRole("button", { name: /minimizar/i });
+    expect(button.className).toContain("focus-visible:outline-(--bar-primary-ink)");
+  });
+
   it("sin control externo alterna su propio estado", () => {
     render(<Window title="graficas.exe">contenido</Window>);
     fireEvent.click(screen.getByRole("button", { name: /minimizar/i }));

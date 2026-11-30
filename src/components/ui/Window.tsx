@@ -41,7 +41,9 @@ export function Window({ title, minimized, onToggleMinimize, children, className
           aria-expanded={!isMinimized}
           aria-controls={isMinimized ? undefined : bodyId}
           aria-label={isMinimized ? `Restaurar ${title}` : `Minimizar ${title}`}
-          className="flex size-11 shrink-0 cursor-pointer items-center justify-center font-mono text-lg font-bold"
+          // The bar uses --bar-primary (= --accent), so the global accent ring would be invisible:
+          // draw an inset ring in the bar's ink color instead.
+          className="flex size-11 shrink-0 cursor-pointer items-center justify-center font-mono text-lg font-bold focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-(--bar-primary-ink)"
         >
           <span aria-hidden="true">{isMinimized ? "+" : "−"}</span>
         </button>

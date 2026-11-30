@@ -21,9 +21,12 @@ body {
   padding-right: env(safe-area-inset-right);
 }
 
-:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
+/* Dentro de @layer base para que las utilidades de un componente puedan sobrescribirlo. */
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
