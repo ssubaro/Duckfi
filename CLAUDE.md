@@ -6,6 +6,8 @@ App web privada (PWA) de finanzas personales y hábitos, un solo usuario, iPhone
 
 Node 22, npm, Next.js 16 (App Router, TypeScript estricto), Tailwind CSS v4, Supabase (Postgres, Auth, Edge Functions; CLI vía npm, requiere Docker Desktop), Zod, Vitest + Testing Library, Playwright + `@axe-core/playwright`, GitHub Actions, Vercel, gitleaks.
 
+Next.js 16 tiene cambios incompatibles: lee `AGENTS.md` y la documentación en `node_modules/next/dist/docs/` antes de escribir código de Next.
+
 ## Comandos
 
 (Algunos scripts los crean tareas posteriores de F0.)
