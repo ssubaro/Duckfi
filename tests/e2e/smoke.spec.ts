@@ -36,3 +36,20 @@ test("los elementos interactivos de GlassNav miden al menos 44 px de alto", asyn
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
   }
 });
+
+test("hidratación OK bajo la CSP: el botón minimizar alterna a restaurar", async ({ page }) => {
+  const cspErrors: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error" && /content security policy/i.test(m.text())) cspErrors.push(m.text());
+  });
+  await page.goto("/");
+  const button = page.getByRole("button", { name: /minimizar/i }).first();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await button.click();
+  // El label cambia a "Restaurar …" solo si React hidrató y procesó el click.
+  await expect(page.getByRole("button", { name: /restaurar/i }).first()).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  expect(cspErrors).toEqual([]);
+});

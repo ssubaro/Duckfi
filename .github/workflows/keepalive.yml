@@ -1,0 +1,43 @@
+name: Keepalive Supabase
+
+# Evita la pausa por inactividad (7 días) del plan Free. 15:00 UTC = 9:00 CDMX.
+on:
+  schedule:
+    - cron: "0 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    name: ping (${{ matrix.env }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [qa, prod]
+    environment: ${{ matrix.env }}
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: Consulta REST ligera
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::Faltan secrets SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY en el environment ${{ matrix.env }}"
+            exit 1
+          fi
+          # GET público a la API del proyecto con la llave publishable. Se usa /auth/v1/settings
+          # porque el root de /rest/v1/ (OpenAPI) puede exigir la llave secreta. Cuando existan
+          # tablas (F1) conviene cambiar a un SELECT ligero: /rest/v1/<tabla>?select=id&limit=1
+          code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            "${SUPABASE_URL%/}/auth/v1/settings")"
+          echo "HTTP $code"
+          case "$code" in
+            2??) echo "OK" ;;
+            *) echo "::error::Keepalive de ${{ matrix.env }} falló con HTTP $code"; exit 1 ;;
+          esac

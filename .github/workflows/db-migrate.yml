@@ -1,0 +1,59 @@
+name: DB migrate
+
+on:
+  push:
+    branches: [qa, main]
+
+# Nunca cancelar una migración en curso.
+concurrency:
+  group: db-migrate-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    name: migrate (${{ github.ref_name == 'main' && 'prod' || 'qa' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # main -> environment prod (configurar "Required reviewers" en GitHub); qa -> environment qa
+    environment: ${{ github.ref_name == 'main' && 'prod' || 'qa' }}
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Enlazar proyecto
+        run: npx supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+      - name: Aplicar migraciones
+        run: npx supabase db push --password "$SUPABASE_DB_PASSWORD"
+
+      # Seed solo en qa y solo si la BD está vacía (0 usuarios en auth.users).
+      # Nunca se ejecuta en prod. Nunca usa `db reset --linked` (borraría datos).
+      - name: Seed de qa (solo si la BD está vacía)
+        if: github.ref_name == 'qa'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
+          POOLER_FILE=supabase/.temp/pooler-url
+          if [ ! -s "$POOLER_FILE" ]; then
+            echo "::error::No se encontró $POOLER_FILE tras 'supabase link'; no se puede verificar si la BD está vacía."
+            exit 1
+          fi
+          export PGPASSWORD="$SUPABASE_DB_PASSWORD"
+          DB_URL="$(cat "$POOLER_FILE")"
+          USERS="$(psql "$DB_URL" -v ON_ERROR_STOP=1 -tA -c 'select count(*) from auth.users')"
+          echo "Usuarios existentes en qa: $USERS"
+          if [ "$USERS" = "0" ]; then
+            echo "BD vacía: aplicando seed."
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/seed.sql
+          else
+            echo "BD con datos: se omite el seed."
+          fi
