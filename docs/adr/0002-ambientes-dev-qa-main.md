@@ -15,10 +15,10 @@ Tres ramas de larga vida mapeadas a ambientes (detalle en `docs/environments.md`
 |---|---|---|---|---|
 | `feat/*`, `fix/*` | trabajo | `next dev` local | `supabase start` (Docker) + seed | desarrollo |
 | `dev` | **dev** (integración) | local + CI | Supabase efímero en CI (`supabase start`) | CI: todo debe estar verde |
-| `qa` | **qa** | Vercel, dominio fijo `duckfi-qa…vercel.app` | Proyecto Supabase **duckfi-qa** + seed | revisión en el iPhone |
-| `main` | **prod** | Vercel Production | Proyecto Supabase **duckfi-prod** (datos reales) | uso diario |
+| `qa` | **qa** | Vercel (Deploy Hook tras migrar), dominio fijo `duckfi-qa…vercel.app` | Proyecto Supabase **duckfi-qa** + seed | revisión en el iPhone |
+| `main` | **prod** | Vercel Production (Deploy Hook tras migrar y aprobar) | Proyecto Supabase **duckfi-prod** (datos reales) | uso diario |
 
-`dev` no tiene nube. Para probar `dev` en el iPhone: `npm run dev:lan` en la misma red Wi-Fi. Vercel solo despliega `qa` y `main`.
+`dev` no tiene nube. Para probar `dev` en el iPhone: `npm run dev:lan` en la misma red Wi-Fi. Vercel no despliega por git push: `db-migrate` dispara un Deploy Hook (qa y main) solo después de migrar con éxito, para que el código no se despliegue antes que su migración.
 
 ## Consecuencias
 

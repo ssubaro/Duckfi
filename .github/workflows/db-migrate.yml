@@ -37,23 +37,45 @@ jobs:
 
       # Seed solo en qa y solo si la BD está vacía (0 usuarios en auth.users).
       # Nunca se ejecuta en prod. Nunca usa `db reset --linked` (borraría datos).
+      # SUPABASE_DB_URL: cadena del session pooler SIN contraseña (secret del environment qa).
+      # La contraseña viaja solo por PGPASSWORD (env), nunca en argv.
       - name: Seed de qa (solo si la BD está vacía)
         if: github.ref_name == 'qa'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          QA_DEMO_PASSWORD: ${{ secrets.QA_DEMO_PASSWORD }}
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
           set -euo pipefail
+          for v in SUPABASE_DB_URL QA_DEMO_PASSWORD PGPASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::Falta el secret para $v en el environment qa"; exit 1; fi
+          done
           sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
-          POOLER_FILE=supabase/.temp/pooler-url
-          if [ ! -s "$POOLER_FILE" ]; then
-            echo "::error::No se encontró $POOLER_FILE tras 'supabase link'; no se puede verificar si la BD está vacía."
-            exit 1
-          fi
-          export PGPASSWORD="$SUPABASE_DB_PASSWORD"
-          DB_URL="$(cat "$POOLER_FILE")"
-          USERS="$(psql "$DB_URL" -v ON_ERROR_STOP=1 -tA -c 'select count(*) from auth.users')"
+          USERS="$(psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -tA -c 'select count(*) from auth.users')"
           echo "Usuarios existentes en qa: $USERS"
           if [ "$USERS" = "0" ]; then
             echo "BD vacía: aplicando seed."
-            psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/seed.sql
+            psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/seed.sql
+            echo "Rotando la contraseña del usuario demo de qa."
+            # -c no interpola variables; por stdin sí funciona :'pw' (con quoting seguro).
+            psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -v pw="$QA_DEMO_PASSWORD" <<'SQL'
+          update auth.users
+             set encrypted_password = extensions.crypt(:'pw', extensions.gen_salt('bf'))
+           where email = 'demo@duckfi.test';
+          SQL
           else
             echo "BD con datos: se omite el seed."
           fi
+
+      # Despliegue: Vercel NO despliega por git push (vercel.json); se dispara el Deploy Hook
+      # solo después de migrar con éxito. La URL del hook es secreta: no se imprime.
+      - name: Desplegar en Vercel (Deploy Hook)
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "$VERCEL_DEPLOY_HOOK_URL" ]; then
+            echo "::error::Falta el secret VERCEL_DEPLOY_HOOK_URL"; exit 1
+          fi
+          curl -fsS -o /dev/null -X POST "$VERCEL_DEPLOY_HOOK_URL"
+          echo "Deploy Hook disparado."

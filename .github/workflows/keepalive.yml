@@ -18,16 +18,17 @@ jobs:
       fail-fast: false
       matrix:
         env: [qa, prod]
-    environment: ${{ matrix.env }}
     env:
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+      # Repo-level (Settings > Secrets and variables > Actions), NO environments: así no
+      # esperan aprobación ni restricción de ramas. La publishable key no es secreta.
+      SUPABASE_URL: ${{ matrix.env == 'prod' && vars.SUPABASE_URL_PROD || vars.SUPABASE_URL_QA }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ matrix.env == 'prod' && vars.SUPABASE_PUBLISHABLE_KEY_PROD || vars.SUPABASE_PUBLISHABLE_KEY_QA }}
     steps:
       - name: Consulta REST ligera
         run: |
           set -euo pipefail
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
-            echo "::error::Faltan secrets SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY en el environment ${{ matrix.env }}"
+            echo "::error::Faltan las variables de repo SUPABASE_URL_* / SUPABASE_PUBLISHABLE_KEY_* de ${{ matrix.env }}"
             exit 1
           fi
           # GET público a la API del proyecto con la llave publishable. Se usa /auth/v1/settings
