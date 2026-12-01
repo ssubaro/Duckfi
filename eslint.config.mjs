@@ -13,6 +13,9 @@ const eslintConfig = defineConfig([
     "coverage/**",
     "build/**",
     "next-env.d.ts",
+    // Worktrees de otras sesiones y archivos de trabajo de los agentes.
+    ".claude/**",
+    ".superpowers/**",
     // Edge Functions (Deno, imports npm:): se revisan con `deno check`.
     "supabase/functions/*/index.ts",
   ]),

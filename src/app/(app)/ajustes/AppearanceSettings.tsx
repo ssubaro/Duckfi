@@ -10,6 +10,8 @@ import { switchTheme, type Theme } from "@/lib/prefs";
 import { updatePreferences } from "./actions";
 import { FormError } from "./catalog-ui";
 
+const SAVE_ERROR = "No se pudo guardar. Intenta de nuevo.";
+
 type DefaultPeriod = "quincena" | "mes";
 
 const THEME_OPTIONS: { value: Theme; label: string }[] = [
@@ -41,10 +43,15 @@ export function AppearanceSettings({
   function save(run: () => Promise<ActionResult>, revert: () => void) {
     setError(null);
     startTransition(async () => {
-      const result = await run();
-      if (!result.ok) {
+      try {
+        const result = await run();
+        if (!result.ok) {
+          revert();
+          setError(result.error);
+        }
+      } catch {
         revert();
-        setError(result.error);
+        setError(SAVE_ERROR);
       }
     });
   }

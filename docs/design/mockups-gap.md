@@ -27,3 +27,11 @@ Fuente: canvas "Duckfi – Mockups v1", fila **"Duckfi · pantallas (iPhone 17, 
 - **Movimientos** (`MovsRetro`): `h1` + ojo + EXPORTAR (ojo y exportar llegan en F2/F6); fila Segmented QUINCENA/MES + flechas; búsqueda "Buscar nota o rubro"; filtros en chips; totales en 3 columnas sin recuadro; una ventana por día con la barra como botón y el total del día a la derecha; filas de 56 px: cuadro de color 12 px, rubro 14 px semibold, meta 12 px `muted` (hora · cuenta · nota), etiqueta IPHONE (Space Mono 10 px, borde 1 px), monto 15 px bold.
 - **Nuevo movimiento** (`CapturaRetro`): × cerrar 44 px; Segmented GASTO/INGRESO; monto DotGothic 58 px (`−$` gasto en `ink`, `+$` ingreso en `up`) + "Los montos se ven aquí aunque el modo privado esté activo"; fila de fecha ("Hoy · 18:24 ▾") y chips de cuenta; ventana `rubro.sel` con rejilla de 4 columnas (botones 44 px, cuadrito de color); nota; **teclado propio** 3×4 (52 px, DotGothic 24 px, sombra 2 px; teclas 1–9 . 0 ⌫); botón 56 px "GUARDAR EN {RUBRO} · {CUENTA}".
 - **Ajustes** (`AjustesRetro`): ‹ volver + `h1`; ventanas `cuenta.usr` (inicial en DotGothic, nombre, SALIR en `warn`), `rubros.txt` (chips + "+ RUBRO" con borde punteado), `atajo_ios.lnk` (token enmascarado `dfk_••••••••3f9a`, último uso, VER GUÍA DEL ATAJO / REGENERAR). `apariencia.cfg`, `avisos.cfg` y `datos.exe` llegan en F2/F5/F6. Cuentas no tiene mockup: se hace como `cuentas.dat` con el mismo estilo.
+
+## Pantallas de F2
+
+Ajustes (`/ajustes`), ventanas `apariencia.cfg` y `presupuesto.cfg`. Referencia: `AjustesRetro.dc.html`.
+
+- `apariencia.cfg` (barra secundaria): filas "Tema" y "Periodo por defecto" con la etiqueta a la izquierda (14 px, 600) y el `Segmented` a la derecha (pill de 44 px, opciones de 32 px, Space Mono 11 px); separación vertical de 10 px. Debajo, `Toggle` "Modo privado al abrir" de 52 px con descripción de 12 px en `--muted`.
+- `presupuesto.cfg` (no está en el mockup; mismo estilo): etiqueta 14 px, campo de 44 px de alto con fondo `--bg` y borde de 2 px, nota de 12 px en `--muted`, botones GUARDAR (acento, sombra 3 px) y Quitar (superficie), ambos de 44 px.
+- Orden: cuenta.usr, apariencia.cfg, presupuesto.cfg, rubros.txt, cuentas.dat, atajo_ios.lnk.

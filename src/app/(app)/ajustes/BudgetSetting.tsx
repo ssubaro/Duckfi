@@ -18,7 +18,7 @@ export function BudgetSetting({ budgetCents }: { budgetCents: number | null }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  function submit(amount: string) {
+  function submit(amount: string, onSaved?: () => void) {
     setError(null);
     startTransition(async () => {
       const result = await updatePeriodBudget({ amount });
@@ -27,6 +27,7 @@ export function BudgetSetting({ budgetCents }: { budgetCents: number | null }) {
         return;
       }
       setHasBudget(amount.trim() !== "");
+      onSaved?.();
     });
   }
 
@@ -36,8 +37,7 @@ export function BudgetSetting({ budgetCents }: { budgetCents: number | null }) {
   }
 
   function remove() {
-    setValue("");
-    submit("");
+    submit("", () => setValue(""));
   }
 
   return (

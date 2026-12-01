@@ -61,4 +61,12 @@ describe("AppearanceSettings", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo guardar.");
     expect(screen.getByRole("radio", { name: "QUINCENA" })).toHaveAttribute("aria-checked", "true");
   });
+
+  it("si la acción rechaza (red), revierte y muestra el error", async () => {
+    updatePreferencesMock.mockRejectedValue(new Error("network"));
+    render(<AppearanceSettings theme="auto" defaultPeriod="quincena" privateOnOpen={false} />);
+    fireEvent.click(screen.getByRole("radio", { name: "MES" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo guardar");
+    expect(screen.getByRole("radio", { name: "QUINCENA" })).toHaveAttribute("aria-checked", "true");
+  });
 });

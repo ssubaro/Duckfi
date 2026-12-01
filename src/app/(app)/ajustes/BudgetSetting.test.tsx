@@ -58,4 +58,13 @@ describe("BudgetSetting", () => {
       "Escribe un monto mayor a $0 y hasta $1,000,000.",
     );
   });
+
+  it("si Quitar falla, conserva el valor del campo y el botón", async () => {
+    updateMock.mockResolvedValue({ ok: false, error: "No se pudo guardar. Intenta de nuevo." });
+    render(<BudgetSetting budgetCents={600000} />);
+    fireEvent.click(screen.getByRole("button", { name: "Quitar" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.getByLabelText("Presupuesto por quincena")).toHaveValue("6000");
+    expect(screen.getByRole("button", { name: "Quitar" })).toBeInTheDocument();
+  });
 });
