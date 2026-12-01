@@ -92,6 +92,9 @@ test("el ojo oculta los montos de Inicio y deja los porcentajes", async ({ page 
   // Los montos ocultos no viajan en el HTML ni en el payload RSC.
   const html = await (await page.request.get("/")).text();
   expect(html).not.toMatch(FORMATTED_AMOUNT);
+  // Las gráficas (componente cliente) reciben los rubros sin centavos (maskChartAmounts). En el
+  // payload RSC del HTML las comillas van escapadas: \"cents\":34000.
+  expect(html).not.toMatch(/\\?"cents\\?":[1-9]/);
   await page.goto("/?type=mes");
   await expect(main).not.toContainText(AMOUNT);
 });
@@ -171,7 +174,8 @@ for (const colorScheme of ["light", "dark"] as const) {
 }
 
 // ---------------------------------------------------------------------------
-// Mutan ui_prefs o el perfil: usuario prefs (Ruling 1), en serie, solo chromium, y restauran.
+// Mutan ui_prefs: usuario prefs (Ruling 1), en serie, solo chromium, y se borran al final.
+// "Sin presupuesto" vive en ajustes.spec.ts: es el único archivo que toca el presupuesto de prefs.
 // ---------------------------------------------------------------------------
 
 test.describe("con el usuario prefs", () => {
@@ -197,11 +201,6 @@ test.describe("con el usuario prefs", () => {
     const { supabase, userId } = await prefsClient();
     const del = await supabase.from("ui_prefs").delete().eq("user_id", userId);
     if (del.error) throw new Error(`No se pudo restaurar ui_prefs: ${del.error.message}`);
-    const upd = await supabase
-      .from("profiles")
-      .update({ period_budget_cents: 600000 })
-      .eq("user_id", userId);
-    if (upd.error) throw new Error(`No se pudo restaurar el presupuesto: ${upd.error.message}`);
   }
 
   test.beforeAll(resetPrefs);
@@ -273,24 +272,5 @@ test.describe("con el usuario prefs", () => {
     await page.reload();
     await expect(page.getByRole("region", { name: "resumen.dat" })).toBeVisible();
     expect(await windowOrder(page)).toEqual(["resumen", "graficas"]);
-  });
-
-  test("sin presupuesto aparece el enlace Define tu presupuesto", async ({ page }) => {
-    const { supabase, userId } = await prefsClient();
-    try {
-      const upd = await supabase
-        .from("profiles")
-        .update({ period_budget_cents: null })
-        .eq("user_id", userId);
-      if (upd.error) throw new Error(upd.error.message);
-      await loginAsPrefs(page);
-      await openInicio(page);
-      const link = page.getByRole("link", { name: "Define tu presupuesto" });
-      await expect(link).toBeVisible();
-      await expect(link).toHaveAttribute("href", "/ajustes#presupuesto");
-    } finally {
-      // Se restaura de inmediato: ajustes.spec.ts también usa el presupuesto del usuario prefs.
-      await supabase.from("profiles").update({ period_budget_cents: 600000 }).eq("user_id", userId);
-    }
   });
 });

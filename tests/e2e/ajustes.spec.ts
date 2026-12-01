@@ -126,6 +126,24 @@ test("presupuesto: guarda 7,500 y rechaza 0", async ({ page }) => {
   await expect(page.getByRole("main").getByRole("alert")).toHaveText(BUDGET_ERROR);
 });
 
+// Aquí y no en inicio.spec.ts: este archivo (en serie) es el único que toca el presupuesto de prefs.
+test("Quitar el presupuesto deja en Inicio el enlace Define tu presupuesto", async ({ page }) => {
+  await loginAsPrefs(page);
+  await openSettings(page);
+  await saveAfter(page, () =>
+    page
+      .getByRole("region", { name: "presupuesto.cfg" })
+      .getByRole("button", { name: "Quitar" })
+      .click(),
+  );
+  await expect(page.getByLabel("Presupuesto por quincena")).toHaveValue("");
+  await page.goto("/");
+  const link = page.getByRole("link", { name: "Define tu presupuesto" });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", "/ajustes#presupuesto");
+  await expect(page.getByText("Disponible hoy")).toBeVisible();
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   test(`axe sin violaciones serious/critical en /ajustes (${colorScheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
