@@ -1,6 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { periodContaining, shiftPeriod, todayLocal } from "../../src/lib/domain/period";
 import { loginAsDemo } from "./auth";
+
+// Mes anterior al actual: siempre cae dentro de la ventana de 6 meses del seed (no fijar fechas).
+const PREV_MONTH = shiftPeriod(periodContaining(todayLocal(), "mes"), -1).start;
 
 function unique(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
@@ -172,7 +176,7 @@ test("un periodo atrás muestra PERIODO CERRADO y el actual no", async ({ page }
 
 test("el filtro Gastos oculta los ingresos y la búsqueda conserva el filtro", async ({ page }) => {
   await loginAsDemo(page);
-  await page.goto("/movimientos?type=mes&period=2026-11-01");
+  await page.goto(`/movimientos?type=mes&period=${PREV_MONTH}`);
   const rows = page.locator("main a[href^='/movimientos/']");
   await expect(rows.first()).toBeVisible();
   expect(await rows.filter({ hasText: "+$" }).count()).toBeGreaterThan(0);
@@ -189,7 +193,7 @@ test("el filtro Gastos oculta los ingresos y la búsqueda conserva el filtro", a
   await page.getByLabel("Buscar movimientos").press("Enter");
   await expect(page).toHaveURL(/filter=gastos/);
   await expect(page).toHaveURL(/q=zzzz/);
-  await expect(page).toHaveURL(/period=2026-11-01/);
+  await expect(page).toHaveURL(new RegExp(`period=${PREV_MONTH}`));
   await expect(page.getByText("Sin movimientos en este periodo.")).toBeVisible();
 });
 
@@ -206,7 +210,7 @@ for (const colorScheme of ["light", "dark"] as const) {
   }) => {
     await page.emulateMedia({ colorScheme });
     await loginAsDemo(page);
-    await page.goto("/movimientos?type=mes&period=2026-11-01");
+    await page.goto(`/movimientos?type=mes&period=${PREV_MONTH}`);
     await expect(page.locator("main a[href^='/movimientos/']").first()).toBeVisible();
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

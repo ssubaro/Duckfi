@@ -14,7 +14,24 @@ async function generate(page: Page): Promise<void> {
   await expect(page.getByTestId("capture-token")).toBeVisible();
 }
 
-test("generar token lo muestra una vez y al recargar ya no", async ({ page }) => {
+// Regenerar el token muta el estado compartido del usuario demo: solo en un proyecto y en serie.
+const MUTATES_DEMO = "muta estado compartido del demo";
+test.describe.configure({ mode: "serial" });
+
+test("la guía completa está en la pantalla, con clave que cambia en cada ejecución", async ({
+  page,
+}) => {
+  await loginAsDemo(page);
+  await openAtajo(page);
+  const guide = page.locator("ol");
+  await expect(guide.getByText(/Fecha actual y luego Formatear fecha/)).toBeVisible();
+  await expect(guide.getByText(/^Número aleatorio: entre 1 y 999999999./)).toBeVisible();
+  await expect(page.getByText(/UUID/)).toHaveCount(0);
+  await expect(page.getByText(/revisa MOVS › filtro iPhone/)).toBeVisible();
+});
+
+test("generar token lo muestra una vez y al recargar ya no", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium", MUTATES_DEMO);
   await loginAsDemo(page);
   await openAtajo(page);
   await generate(page);
@@ -33,7 +50,7 @@ test("generar token lo muestra una vez y al recargar ya no", async ({ page }) =>
 for (const colorScheme of ["light", "dark"] as const) {
   test(`axe sin violaciones serious/critical en /ajustes/atajo (${colorScheme})`, async ({
     page,
-  }) => {
+  }, testInfo) => {
     await page.emulateMedia({ colorScheme });
     await loginAsDemo(page);
     await openAtajo(page);
@@ -54,13 +71,10 @@ for (const colorScheme of ["light", "dark"] as const) {
     };
 
     await check();
-    await generate(page);
-    await check();
-    if (process.env.SHOT_DIR) {
-      await page.screenshot({
-        path: `${process.env.SHOT_DIR}/task9-atajo-${colorScheme}.png`,
-        fullPage: true,
-      });
+    // El estado con token recién generado se revisa solo en chromium (regenerar muta el demo).
+    if (testInfo.project.name === "chromium") {
+      await generate(page);
+      await check();
     }
   });
 }

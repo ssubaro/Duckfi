@@ -4,6 +4,10 @@ import { loginAsDemo } from "./auth";
 
 const DEFAULT_SEED_ACCOUNT = "Débito Banco Pato";
 
+// Las pruebas que mutan estado del usuario demo que otras pruebas leen (cuenta predeterminada,
+// sesión) corren solo en chromium: los dos proyectos comparten el mismo usuario en paralelo.
+const MUTATES_DEMO = "muta estado compartido del demo";
+
 function unique(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
 }
@@ -60,7 +64,8 @@ test("rubros: un nombre vacío muestra el error junto al formulario", async ({ p
 
 test("cuentas: crear con saldo negativo, usar en el Atajo y archivar quita el predeterminado", async ({
   page,
-}) => {
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium", MUTATES_DEMO);
   await loginAsDemo(page);
   await open(page, "/ajustes/cuentas", "Cuentas");
   const name = unique("Cuenta");
@@ -123,7 +128,8 @@ test("Ajustes muestra las ventanas de F1 y sus enlaces", async ({ page }) => {
   );
 });
 
-test("SALIR cierra la sesión y lleva a /login", async ({ page }) => {
+test("SALIR cierra la sesión y lleva a /login", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium", MUTATES_DEMO);
   await loginAsDemo(page);
   await open(page, "/ajustes", "Ajustes");
   await page.getByRole("button", { name: "SALIR" }).click();
