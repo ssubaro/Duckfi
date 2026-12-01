@@ -30,8 +30,9 @@ jobs:
           deno-version: v2.x
       - name: Deno check (Edge Functions)
         run: deno check supabase/functions/capture/index.ts
+      # Los *.test.ts de _shared son pruebas de Vitest (importan "@/…" de Next), no código Deno.
       - name: Deno lint (Edge Functions)
-        run: deno lint supabase/functions
+        run: deno lint --ignore='supabase/functions/**/*.test.ts' supabase/functions
       - name: Variables de entorno falsas (solo para build)
         run: cp .env.example .env.local
       - run: npm run typecheck
