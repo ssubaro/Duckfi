@@ -133,7 +133,7 @@ async function Content({
             defaultValue={q}
             aria-label="Buscar movimientos"
             placeholder="Buscar nota o rubro"
-            className="h-11 w-full border-2 border-(--line) bg-(--surface) px-3 text-[15px] text-(--ink) placeholder:text-(--muted)"
+            className="h-11 w-full border-2 border-(--line) bg-(--surface) px-3 text-base text-(--ink) placeholder:text-(--muted)"
           />
         </form>
 

@@ -135,3 +135,45 @@ test("hidratación bajo la CSP: minimizar inicio.exe oculta su contenido", async
   await expect(body).toBeHidden();
   expect(cspErrors).toEqual([]);
 });
+
+// iOS Safari hace zoom al enfocar un campo con fuente < 16 px.
+test("todos los campos de texto miden al menos 16 px de fuente", async ({ page }) => {
+  const smallInputs = async (where: string) =>
+    page.locator("input:not([type=hidden]), textarea, select").evaluateAll(
+      (els, w) =>
+        els
+          .filter((el) => (el as HTMLElement).offsetParent !== null)
+          .map((el) => ({
+            where: w,
+            name: el.getAttribute("aria-label") ?? el.getAttribute("name") ?? el.id,
+            size: parseFloat(getComputedStyle(el).fontSize),
+          }))
+          .filter((i) => i.size < 16),
+      where,
+    );
+
+  await page.goto("/login");
+  await expect(page.getByLabel("Correo")).toBeVisible();
+  const found = await smallInputs("/login");
+
+  await loginAsDemo(page);
+  for (const { path, open } of [
+    { path: "/nuevo", open: null },
+    { path: "/movimientos", open: null },
+    { path: "/ajustes/rubros", open: "+ RUBRO" },
+    { path: "/ajustes/cuentas", open: "+ CUENTA" },
+  ]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    if (open) {
+      await page.getByRole("button", { name: open }).click();
+      await expect(page.getByLabel("Nombre")).toBeVisible();
+    }
+    if (path === "/nuevo") {
+      await page.getByRole("button", { name: /▾/ }).click();
+      await expect(page.getByLabel("Fecha y hora")).toBeVisible();
+    }
+    found.push(...(await smallInputs(path)));
+  }
+  expect(found).toEqual([]);
+});

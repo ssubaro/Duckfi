@@ -77,7 +77,7 @@ function AccountForm({
           id={`${idPrefix}-name`}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          maxLength={80}
+          maxLength={60}
           autoComplete="off"
           className={FIELD_INPUT}
         />

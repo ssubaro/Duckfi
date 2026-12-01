@@ -59,7 +59,7 @@ function CategoryForm({
           id={`${idPrefix}-name`}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          maxLength={60}
+          maxLength={40}
           autoComplete="off"
           className={FIELD_INPUT}
         />

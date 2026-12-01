@@ -305,7 +305,7 @@ function TransactionFormBody({
           placeholder="Nota (opcional)"
           maxLength={280}
           defaultValue={initial?.note ?? ""}
-          className="w-full bg-transparent text-sm text-(--ink) outline-0 placeholder:text-(--muted)"
+          className="w-full bg-transparent text-base text-(--ink) outline-0 placeholder:text-(--muted)"
         />
       </label>
 

@@ -96,6 +96,16 @@ test("cuentas: crear con saldo negativo, usar en el Atajo y archivar quita el pr
   );
 });
 
+test("el largo máximo de los nombres coincide con el esquema", async ({ page }) => {
+  await loginAsDemo(page);
+  await open(page, "/ajustes/rubros", "Rubros");
+  await page.getByRole("button", { name: "+ RUBRO" }).click();
+  await expect(page.getByLabel("Nombre")).toHaveAttribute("maxlength", "40");
+  await open(page, "/ajustes/cuentas", "Cuentas");
+  await page.getByRole("button", { name: "+ CUENTA" }).click();
+  await expect(page.getByLabel("Nombre")).toHaveAttribute("maxlength", "60");
+});
+
 test("cuentas: un saldo inválido muestra el error", async ({ page }) => {
   await loginAsDemo(page);
   await open(page, "/ajustes/cuentas", "Cuentas");

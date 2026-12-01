@@ -7,7 +7,7 @@ import { signIn, type SignInState } from "./actions";
 const initialState: SignInState = { error: null, lockedUntil: null };
 
 const inputClass =
-  "h-11 border-2 bg-(--bg) px-2.5 text-[15px] text-(--ink) outline-0 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--accent)";
+  "h-11 border-2 bg-(--bg) px-2.5 text-base text-(--ink) outline-0 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--accent)";
 
 export function LoginForm() {
   const [state, formAction, pending] = useActionState(signIn, initialState);
