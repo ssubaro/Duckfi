@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore, useTransition } from "react";
 import { setTheme } from "@/app/prefs-actions";
-import { applyTheme, writeThemeCookie, type EffectiveTheme } from "@/lib/prefs";
+import { switchTheme, type EffectiveTheme } from "@/lib/prefs";
 import { IconButton } from "./IconButton";
 import { MoonIcon, SunIcon } from "./NavIcons";
 
@@ -43,8 +43,7 @@ export function ThemeButton({ effective }: { effective?: EffectiveTheme }) {
 
   function toggle() {
     // Se aplica al instante; la acción guarda el perfil y reescribe la cookie en el servidor.
-    writeThemeCookie(next);
-    applyTheme(next);
+    switchTheme(next);
     startTransition(async () => {
       await setTheme(next);
     });

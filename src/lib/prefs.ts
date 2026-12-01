@@ -71,3 +71,9 @@ export function applyTheme(theme: Theme): void {
   root.dataset.theme = theme;
   addMeta(THEME_COLORS[theme]);
 }
+
+/** Cambio de tema inmediato en el cliente: cookie + documento (AUTO quita data-theme). */
+export function switchTheme(theme: Theme): void {
+  writeThemeCookie(theme);
+  applyTheme(theme);
+}

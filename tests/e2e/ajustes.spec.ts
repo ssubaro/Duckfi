@@ -1,0 +1,133 @@
+import AxeBuilder from "@axe-core/playwright";
+import { loadEnvConfig } from "@next/env";
+import { expect, test, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { loginAsPrefs, PREFS_EMAIL, PREFS_PASSWORD } from "./auth";
+
+// Mutan el perfil prefs (Ruling 1): en serie, solo chromium, y se restauran los valores.
+test.describe.configure({ mode: "serial" });
+test.skip(({ browserName }) => browserName !== "chromium", "muta el perfil: solo chromium");
+test.use({ colorScheme: "light" });
+
+const BUDGET_ERROR = "Escribe un monto mayor a $0 y hasta $1,000,000.";
+
+test.afterAll(async () => {
+  loadEnvConfig(process.cwd());
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
+    { auth: { persistSession: false } },
+  );
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: PREFS_EMAIL,
+    password: PREFS_PASSWORD,
+  });
+  if (error || !data.user) throw new Error(`No se pudo restaurar prefs: ${error?.message}`);
+  const { error: updateError } = await supabase
+    .from("profiles")
+    .update({
+      theme: "auto",
+      default_period: "quincena",
+      period_budget_cents: 600000,
+      private_on_open: false,
+    })
+    .eq("user_id", data.user.id);
+  if (updateError) throw new Error(`No se pudo restaurar prefs: ${updateError.message}`);
+});
+
+async function openSettings(page: Page): Promise<void> {
+  await page.goto("/ajustes");
+  await expect(page.getByRole("heading", { level: 1, name: "Ajustes" })).toBeVisible();
+  await page.waitForLoadState("networkidle"); // hidratado: los controles ya responden
+}
+
+test("las ventanas siguen el orden del plan", async ({ page }) => {
+  await loginAsPrefs(page);
+  await openSettings(page);
+  const titles = [
+    "cuenta.usr",
+    "apariencia.cfg",
+    "presupuesto.cfg",
+    "rubros.txt",
+    "cuentas.dat",
+    "atajo_ios.lnk",
+  ];
+  const positions = await Promise.all(
+    titles.map(async (t) => (await page.getByText(t, { exact: true }).boundingBox())?.y ?? -1),
+  );
+  expect(positions.every((y) => y >= 0)).toBe(true);
+  expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+  await expect(page.locator("#presupuesto")).toBeVisible();
+});
+
+test("OSCURO aplica el tema y sobrevive a recargar", async ({ page }) => {
+  await loginAsPrefs(page);
+  await openSettings(page);
+  await page.getByRole("radio", { name: "OSCURO" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect
+    .poll(
+      async () => (await page.context().cookies()).find((c) => c.name === "duckfi_theme")?.value,
+    )
+    .toBe("dark");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByRole("radio", { name: "OSCURO" })).toHaveAttribute("aria-checked", "true");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("radio", { name: "AUTO" }).click();
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.*/);
+});
+
+test("MES como periodo por defecto abre Movimientos en mes", async ({ page }) => {
+  await loginAsPrefs(page);
+  await openSettings(page);
+  await page.getByRole("radio", { name: "MES" }).click();
+  await expect(page.getByRole("radio", { name: "MES" })).toHaveAttribute("aria-checked", "true");
+  await expect
+    .poll(async () => {
+      await page.goto("/movimientos");
+      return page.locator('nav[aria-label="Periodo"] [aria-current="true"]').first().innerText();
+    })
+    .toMatch(/mes/i);
+  await openSettings(page);
+  await page.getByRole("radio", { name: "QUINCENA" }).click();
+  await expect(page.getByRole("radio", { name: "QUINCENA" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+});
+
+test("presupuesto: guarda 7,500 y rechaza 0", async ({ page }) => {
+  await loginAsPrefs(page);
+  await openSettings(page);
+  const field = page.getByLabel("Presupuesto por quincena");
+  await expect(field).toHaveValue("6000");
+  await field.fill("7,500");
+  await page.getByRole("button", { name: "GUARDAR" }).click();
+  await expect
+    .poll(async () => {
+      await page.reload();
+      return page.getByLabel("Presupuesto por quincena").inputValue();
+    })
+    .toBe("7500");
+
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Presupuesto por quincena").fill("0");
+  await page.getByRole("button", { name: "GUARDAR" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(BUDGET_ERROR);
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`axe sin violaciones serious/critical en /ajustes (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await loginAsPrefs(page);
+    await openSettings(page);
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    const blocking = results.violations.filter(
+      (v) => v.impact === "serious" || v.impact === "critical",
+    );
+    expect(blocking.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) }))).toEqual([]);
+  });
+}
