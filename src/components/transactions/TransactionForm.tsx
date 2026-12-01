@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
 import { IconButton } from "@/components/ui/IconButton";
 import { PixelNumber } from "@/components/ui/PixelNumber";
@@ -58,6 +59,46 @@ function amountSize(display: string): string {
   return "text-[36px]!";
 }
 
+const SETUP_LINK =
+  "flex h-11 flex-1 items-center justify-center border-2 border-(--line) bg-(--accent) px-3 text-sm font-bold text-(--on-accent) shadow-[3px_3px_0_0_var(--shadow)]";
+
+function SetupNeeded({
+  kind,
+  categories,
+  accounts,
+}: {
+  kind: Kind;
+  categories: boolean;
+  accounts: boolean;
+}) {
+  const missing = [
+    categories && `un rubro de ${kind === "expense" ? "gasto" : "ingreso"}`,
+    accounts && "una cuenta",
+  ].filter(Boolean);
+  return (
+    <div
+      role="status"
+      className="flex flex-col gap-2.5 border-2 border-(--line) bg-(--surface) p-3 shadow-[4px_4px_0_0_var(--shadow)]"
+    >
+      <p className="text-sm font-semibold text-(--ink)">
+        Para registrar un movimiento necesitas {missing.join(" y ")}.
+      </p>
+      <div className="flex gap-2">
+        {categories && (
+          <Link href="/ajustes/rubros" className={SETUP_LINK}>
+            Crear rubros
+          </Link>
+        )}
+        {accounts && (
+          <Link href="/ajustes/cuentas" className={SETUP_LINK}>
+            Crear cuentas
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function TransactionFormBody({
   categories,
   accounts,
@@ -102,6 +143,11 @@ function TransactionFormBody({
   const sign = kind === "expense" ? "−" : "+";
   const tone = kind === "expense" ? "default" : "up";
   const size = amountSize(`${sign}${formatMXN(unitCents)}${suffix}`);
+
+  // Primer uso: sin rubros del tipo o sin cuentas no se puede guardar; se ofrece la salida.
+  const missingCategories = visibleCategories.length === 0;
+  const missingAccounts = accounts.length === 0;
+  const needsSetup = missingCategories || missingAccounts;
 
   const canSave = Boolean(selectedCategory && selectedAccount) && !pending;
   const saveLabel =
@@ -277,21 +323,27 @@ function TransactionFormBody({
       </div>
 
       <div className="mt-auto flex flex-col gap-2.5 pt-1">
-        <AmountKeypad value={amount} onChange={setAmount} />
+        {needsSetup ? (
+          <SetupNeeded kind={kind} categories={missingCategories} accounts={missingAccounts} />
+        ) : (
+          <>
+            <AmountKeypad value={amount} onChange={setAmount} />
 
-        <input type="hidden" name="kind" value={kind} />
-        <input type="hidden" name="amount" value={amount.replace(/\.$/, "")} />
-        <input type="hidden" name="occurredAt" value={occurredAt} />
-        <input type="hidden" name="accountId" value={selectedAccount?.id ?? ""} />
-        <input type="hidden" name="categoryId" value={selectedCategory?.id ?? ""} />
+            <input type="hidden" name="kind" value={kind} />
+            <input type="hidden" name="amount" value={amount.replace(/\.$/, "")} />
+            <input type="hidden" name="occurredAt" value={occurredAt} />
+            <input type="hidden" name="accountId" value={selectedAccount?.id ?? ""} />
+            <input type="hidden" name="categoryId" value={selectedCategory?.id ?? ""} />
 
-        <button
-          type="submit"
-          disabled={!canSave}
-          className="h-14 cursor-pointer truncate border-2 border-(--line) bg-(--accent) px-3 text-[15px] font-bold text-(--on-accent) shadow-[3px_3px_0_0_var(--shadow)] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {pending ? "GUARDANDO…" : saveLabel}
-        </button>
+            <button
+              type="submit"
+              disabled={!canSave}
+              className="h-14 cursor-pointer truncate border-2 border-(--line) bg-(--accent) px-3 text-[15px] font-bold text-(--on-accent) shadow-[3px_3px_0_0_var(--shadow)] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {pending ? "GUARDANDO…" : saveLabel}
+            </button>
+          </>
+        )}
 
         {onDelete &&
           (confirming ? (

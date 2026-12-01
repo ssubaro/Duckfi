@@ -103,3 +103,36 @@ describe("TransactionForm", () => {
     expect(del).toHaveBeenCalledOnce();
   });
 });
+
+describe("TransactionForm sin catálogo (primer uso)", () => {
+  it("sin rubros del tipo elegido muestra «Crear rubros» en vez del formulario deshabilitado", () => {
+    renderForm({ categories: [cat("c4", "Sueldo", "income")] });
+    expect(screen.getByRole("link", { name: "Crear rubros" })).toHaveAttribute(
+      "href",
+      "/ajustes/rubros",
+    );
+    expect(screen.queryByRole("link", { name: "Crear cuentas" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^GUARDAR/ })).toBeNull();
+
+    // Con Ingreso sí hay rubro: vuelve el formulario.
+    fireEvent.click(screen.getByRole("radio", { name: "INGRESO" }));
+    expect(screen.queryByRole("link", { name: "Crear rubros" })).toBeNull();
+    expect(screen.getByRole("button", { name: /^GUARDAR EN SUELDO/ })).toBeEnabled();
+  });
+
+  it("sin cuentas activas muestra «Crear cuentas»", () => {
+    renderForm({ accounts: [], defaultAccountId: null });
+    expect(screen.getByRole("link", { name: "Crear cuentas" })).toHaveAttribute(
+      "href",
+      "/ajustes/cuentas",
+    );
+    expect(screen.queryByRole("link", { name: "Crear rubros" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^GUARDAR/ })).toBeNull();
+  });
+
+  it("sin rubros ni cuentas muestra ambos enlaces", () => {
+    renderForm({ categories: [], accounts: [], defaultAccountId: null });
+    expect(screen.getByRole("link", { name: "Crear rubros" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Crear cuentas" })).toBeInTheDocument();
+  });
+});
