@@ -17,7 +17,7 @@ export type ChartsWindowProps = {
   hidden: boolean;
   /** Whether the viewed period is the current one (last bar reads "N% AHORA"). */
   isCurrent: boolean;
-  windowProps?: Partial<Pick<WindowProps, "minimized" | "onToggleMinimize">>;
+  windowProps?: Partial<Pick<WindowProps, "minimized" | "onToggleMinimize" | "dragHandle">>;
 };
 
 export function ChartsWindow({

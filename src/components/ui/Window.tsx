@@ -1,6 +1,17 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
+import type { DraggableAttributes, DraggableSyntheticListeners } from "@dnd-kit/core";
+
+/** Grip that moves the window (WindowBoard passes what dnd-kit's useSortable returns). */
+export interface WindowDragHandle {
+  /** Accessible name, e.g. "Mover graficas.exe". */
+  label: string;
+  attributes: DraggableAttributes;
+  listeners: DraggableSyntheticListeners;
+  /** dnd-kit's setActivatorNodeRef, so keyboard focus returns to the grip after a drag. */
+  bindActivator?: (element: HTMLElement | null) => void;
+}
 
 export interface WindowProps {
   title: string;
@@ -11,6 +22,8 @@ export interface WindowProps {
   /** Controlled state. If omitted, the window manages its own minimized state. */
   minimized?: boolean;
   onToggleMinimize?: () => void;
+  /** Makes the ⠿ grip a real "Mover {title}" button, to the left of the toggle bar. */
+  dragHandle?: WindowDragHandle;
   children?: ReactNode;
   className?: string;
 }
@@ -23,12 +36,38 @@ const BAR = {
     "bg-(--bar-secondary) text-(--bar-secondary-ink) focus-visible:outline-(--bar-secondary-ink)",
 } as const;
 
+const FOCUS_RING = "focus-visible:outline-3 focus-visible:-outline-offset-4";
+
+/** The ⠿ grip as a button. touch-manipulation: a long press drags, a quick swipe still scrolls. */
+function DragGrip({
+  label,
+  attributes,
+  listeners,
+  bindActivator,
+  className,
+  children,
+}: WindowDragHandle & { className: string; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      ref={bindActivator}
+      {...attributes}
+      {...listeners}
+      aria-label={label}
+      className={className}
+    >
+      {children}
+    </button>
+  );
+}
+
 /**
  * Retro OS-style window: 2px border, 4px solid shadow, minimizable.
  *
  * The whole 32px title bar is the toggle button (mockups). Touch-target ruling: the bar is
  * full-width, so 32px of height is accepted instead of 44px (width makes it easy to hit);
- * the >=44px rule is intentionally not applied to it.
+ * the >=44px rule is intentionally not applied to it. With `dragHandle`, the ⠿ grip becomes
+ * a separate 32x32 button beside the toggle (buttons can't be nested).
  */
 export function Window({
   title,
@@ -36,6 +75,7 @@ export function Window({
   aside,
   minimized,
   onToggleMinimize,
+  dragHandle,
   children,
   className,
 }: WindowProps) {
@@ -47,39 +87,68 @@ export function Window({
   // WCAG 2.5.3: visible text must be part of the accessible name, so a text aside is appended.
   const asideText = typeof aside === "string" || typeof aside === "number" ? ` ${aside}` : "";
   const label = `${isMinimized ? "Restaurar" : "Minimizar"} ${title}${asideText}`;
+  const barBorder = isMinimized ? "" : "border-b-2 border-(--line)";
 
   function handleToggle() {
     if (!isControlled) setInternalMinimized((m) => !m);
     onToggleMinimize?.();
   }
 
+  const grip = (
+    <span aria-hidden="true" className="text-sm tracking-[-2px] opacity-80">
+      ⠿
+    </span>
+  );
+  const barContent = (
+    <>
+      <span className="truncate">{title}</span>
+      {aside !== undefined && <span className="shrink-0">{aside}</span>}
+      <span
+        aria-hidden="true"
+        className="ml-auto flex size-[18px] shrink-0 items-center justify-center border-2 border-(--line) bg-(--surface) text-[11px] leading-none text-(--ink)"
+      >
+        {isMinimized ? "□" : "_"}
+      </span>
+    </>
+  );
+  const toggleProps = {
+    type: "button" as const,
+    onClick: handleToggle,
+    "aria-expanded": !isMinimized,
+    "aria-controls": isMinimized ? undefined : bodyId,
+    "aria-label": label,
+  };
+
   return (
     <section
       aria-label={title}
       className={`border-2 border-(--line) bg-(--surface) text-(--ink) shadow-[4px_4px_0_0_var(--shadow)] ${className ?? ""}`}
     >
-      <button
-        type="button"
-        onClick={handleToggle}
-        aria-expanded={!isMinimized}
-        aria-controls={isMinimized ? undefined : bodyId}
-        aria-label={label}
-        className={`flex h-8 w-full cursor-pointer items-center gap-2 px-2 text-left font-mono text-xs font-bold focus-visible:outline-3 focus-visible:-outline-offset-4 ${BAR[variant]} ${
-          isMinimized ? "" : "border-b-2 border-(--line)"
-        }`}
-      >
-        <span aria-hidden="true" className="text-sm tracking-[-2px] opacity-80">
-          ⠿
-        </span>
-        <span className="truncate">{title}</span>
-        {aside !== undefined && <span className="shrink-0">{aside}</span>}
-        <span
-          aria-hidden="true"
-          className="ml-auto flex size-[18px] shrink-0 items-center justify-center border-2 border-(--line) bg-(--surface) text-[11px] leading-none text-(--ink)"
+      {dragHandle ? (
+        // No fixed height: the grip stays a full 32x32 and the 2px line sits below it.
+        <div className={`flex ${BAR[variant]} ${barBorder}`}>
+          <DragGrip
+            {...dragHandle}
+            className={`flex size-8 shrink-0 cursor-grab touch-manipulation items-center justify-center select-none [-webkit-touch-callout:none] active:cursor-grabbing ${FOCUS_RING} ${BAR[variant]}`}
+          >
+            {grip}
+          </DragGrip>
+          <button
+            {...toggleProps}
+            className={`flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 pr-2 text-left font-mono text-xs font-bold ${FOCUS_RING} ${BAR[variant]}`}
+          >
+            {barContent}
+          </button>
+        </div>
+      ) : (
+        <button
+          {...toggleProps}
+          className={`flex h-8 w-full cursor-pointer items-center gap-2 px-2 text-left font-mono text-xs font-bold ${FOCUS_RING} ${BAR[variant]} ${barBorder}`}
         >
-          {isMinimized ? "□" : "_"}
-        </span>
-      </button>
+          {grip}
+          {barContent}
+        </button>
+      )}
       {!isMinimized && (
         <div id={bodyId} className="p-3">
           {children}
