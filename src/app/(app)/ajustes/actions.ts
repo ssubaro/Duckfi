@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "@/lib/action-result";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { generateCaptureToken } from "@/lib/tokens";
 import { accountInputSchema, categoryInputSchema } from "@/lib/validation/catalog";
 
 const SAVE_ERROR = "No se pudo guardar. Intenta de nuevo.";
@@ -149,4 +150,38 @@ export async function setDefaultAccount(id: string): Promise<ActionResult> {
   if (error) return { ok: false, error: SAVE_ERROR };
   refresh();
   return { ok: true };
+}
+
+export type TokenResult = { ok: true; token: string } | { ok: false; error: string };
+
+/**
+ * Genera un token nuevo del Atajo y revoca los anteriores. Inserta primero el nuevo: si falla,
+ * el anterior sigue activo. El token en claro solo viaja en esta respuesta; en BD queda su hash.
+ */
+export async function regenerateCaptureToken(): Promise<TokenResult> {
+  const supabase = await createServerSupabase();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) return { ok: false, error: "Sesión expirada. Vuelve a entrar." };
+  const { token, hash } = generateCaptureToken();
+  const { data: created, error } = await supabase
+    .from("api_tokens")
+    .insert({ token_hash: hash })
+    .select("id")
+    .single();
+  if (error) return { ok: false, error: SAVE_ERROR };
+  const { error: revokeError } = await supabase
+    .from("api_tokens")
+    .update({ revoked_at: new Date().toISOString() })
+    .is("revoked_at", null)
+    .neq("id", created.id);
+  if (revokeError) {
+    // No dejar dos tokens activos: se descarta el nuevo y se conserva el anterior.
+    await supabase
+      .from("api_tokens")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("id", created.id);
+    return { ok: false, error: SAVE_ERROR };
+  }
+  revalidatePath("/ajustes", "layout");
+  return { ok: true, token };
 }

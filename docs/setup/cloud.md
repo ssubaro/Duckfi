@@ -18,7 +18,7 @@ Repite para **`duckfi-qa`** y **`duckfi-prod`** (Supabase Free permite 2 proyect
    - Project URL (`https://<ref>.supabase.co`) -> `SUPABASE_URL_QA` o `SUPABASE_URL_PROD` (variable de repo) y `NEXT_PUBLIC_SUPABASE_URL` en Vercel
    - Publishable key (`sb_publishable_...`) -> `SUPABASE_PUBLISHABLE_KEY_QA` o `_PROD` (variable de repo) y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` en Vercel
    - Project ref (Project Settings > General > Reference ID) -> `SUPABASE_PROJECT_REF`
-8. Crea un access token personal en <https://supabase.com/dashboard/account/tokens> -> `SUPABASE_ACCESS_TOKEN` (el mismo sirve para ambos ambientes).
+8. Crea un access token personal en <https://supabase.com/dashboard/account/tokens> -> `SUPABASE_ACCESS_TOKEN` (el mismo sirve para ambos ambientes). Debe tener permiso sobre **Edge Functions** además de migraciones: `db-migrate` despliega la función `capture` del Atajo solo (`supabase functions deploy capture`) después de aplicar las migraciones, así que no hay que desplegarla a mano.
 
 **Nunca** uses ni copies la llave secreta (`sb_secret_...` / `service_role`) en Vercel ni en GitHub.
 

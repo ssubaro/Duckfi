@@ -31,11 +31,15 @@ type RpcResult =
         | "no_default_account";
     };
 
-const supabase = createClient(
-  Deno.env.get("SUPABASE_URL") ?? "",
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
-  { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
-);
+// El cliente se crea dentro del handler: si faltan variables de entorno, createClient lanza y
+// el catch responde el 500 en español en vez de tumbar el módulo al cargar.
+function createAdminClient() {
+  return createClient(
+    Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+    { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
+  );
+}
 
 function text(status: number, body: string, headers: Record<string, string> = {}): Response {
   return new Response(body, {
@@ -77,6 +81,7 @@ Deno.serve(async (req) => {
   const note = input.note?.trim() ? input.note.trim() : null;
 
   try {
+    const supabase = createAdminClient();
     const { data, error } = await supabase.rpc("capture_transaction", {
       p_token_hash: await sha256Hex(token),
       p_amount_cents: amountCents,

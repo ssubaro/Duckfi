@@ -5,7 +5,11 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    alias: { "@": path.resolve(__dirname, "src") },
+    alias: {
+      "@": path.resolve(__dirname, "src"),
+      // server-only lanza fuera de un Server Component; en pruebas es un no-op.
+      "server-only": path.resolve(__dirname, "src/test/server-only-stub.ts"),
+    },
   },
   test: {
     environment: "jsdom",
