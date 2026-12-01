@@ -47,6 +47,9 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
 
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
+    // Solo una contraseña incorrecta cuenta como intento; otros errores de Auth (rate limit,
+    // red, correo sin confirmar) no deben acercar al bloqueo.
+    if (error.code !== "invalid_credentials") return unavailable(email);
     const { error: recordError } = await supabase.rpc("record_login_failure", { p_email: email });
     if (recordError) return unavailable(email);
     const { data: lockedNow, error: lockedNowError } = await supabase.rpc("login_locked_until", {
@@ -67,6 +70,7 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
 
 export async function signOut(): Promise<void> {
   const supabase = await createServerSupabase();
-  await supabase.auth.signOut();
+  // scope local: cierra solo esta sesión; la global revocaría también la del iPhone y otras.
+  await supabase.auth.signOut({ scope: "local" });
   redirect("/login");
 }
