@@ -168,7 +168,7 @@
 - Create: `src/lib/validation/transaction.ts` (+ `.test.ts`), `src/components/transactions/TransactionForm.tsx` (+ `.test.tsx`), `src/app/(app)/nuevo/page.tsx`, `src/app/(app)/movimientos/[id]/page.tsx`, `src/app/(app)/movimientos/actions.ts`, `tests/e2e/transactions.spec.ts`
 
 **Interfaces:**
-- Consumes: `parseAmountToCents`, `fromDateTimeLocalInput`, `toDateTimeLocalInput`, `periodContaining`, `isPeriodClosed` (Task 2); `listCategories`, `listAccounts`, `getProfile`, `Segmented` (Task 5).
+- Consumes: `parseAmountToCents`, `fromDateTimeLocalInput`, `toDateTimeLocalInput`, `periodContaining`, `isPeriodClosed` (Task 2); `listCategories`, `listAccounts`, `getProfile` (Task 5); `Segmented` (Task 0).
 - Produces:
   - `transactionInputSchema` → `{ kind, amountCents, occurredAt (ISO UTC), accountId (uuid), categoryId (uuid), note: string | null (≤ 280) }` a partir de los campos del form `kind, amount, occurredAt, accountId, categoryId, note`.
   - Actions: `createTransaction(prev, fd): Promise<ActionResult>` (redirige a `/movimientos?period=<start>` del periodo del movimiento), `updateTransaction(id, prev, fd)`, `deleteTransaction(id)`. `source` siempre `'web'`.
