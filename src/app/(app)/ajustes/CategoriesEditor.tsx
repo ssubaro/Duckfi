@@ -3,8 +3,9 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { Segmented } from "@/components/ui/Segmented";
 import { Window } from "@/components/ui/Window";
+import type { ActionResult } from "@/lib/action-result";
 import type { Category } from "@/lib/data/catalog";
-import { createCategory, setCategoryArchived, updateCategory, type ActionResult } from "./actions";
+import { createCategory, setCategoryArchived, updateCategory } from "./actions";
 import {
   ACTION_BUTTON,
   ADD_BUTTON,

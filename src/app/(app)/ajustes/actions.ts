@@ -2,10 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import type { ActionResult } from "@/lib/action-result";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { accountInputSchema, categoryInputSchema } from "@/lib/validation/catalog";
-
-export type ActionResult = { ok: true } | { ok: false; error: string };
 
 const SAVE_ERROR = "No se pudo guardar. Intenta de nuevo.";
 const idSchema = z.uuid();

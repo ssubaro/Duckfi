@@ -3,15 +3,10 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { Segmented } from "@/components/ui/Segmented";
 import { Window } from "@/components/ui/Window";
+import type { ActionResult } from "@/lib/action-result";
 import type { Account } from "@/lib/data/catalog";
 import { formatMXN } from "@/lib/domain/money";
-import {
-  createAccount,
-  setAccountArchived,
-  setDefaultAccount,
-  updateAccount,
-  type ActionResult,
-} from "./actions";
+import { createAccount, setAccountArchived, setDefaultAccount, updateAccount } from "./actions";
 import {
   ACTION_BUTTON,
   ADD_BUTTON,
