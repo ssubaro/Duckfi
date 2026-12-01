@@ -12,7 +12,13 @@ const credentialsSchema = z.object({
   password: z.string().min(1).max(200),
 });
 
+const UNAVAILABLE_ERROR = "No se pudo iniciar sesión. Intenta de nuevo en un momento.";
+
 const GENERIC_ERROR = "Correo o contraseña incorrectos";
+
+function unavailable(email: string): SignInState {
+  return { error: UNAVAILABLE_ERROR, lockedUntil: null, email };
+}
 
 function locked(until: string, email: string): SignInState {
   return { error: lockedMessage(new Date(until)), lockedUntil: until, email };
@@ -32,16 +38,27 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
   const supabase = await createServerSupabase();
 
   // Bloqueado: no se llama a Auth (no se revela si el correo existe).
-  const { data: lockedBefore } = await supabase.rpc("login_locked_until", { p_email: email });
+  // Si la guarda falla, no se llama a Auth (falla cerrado).
+  const { data: lockedBefore, error: lockError } = await supabase.rpc("login_locked_until", {
+    p_email: email,
+  });
+  if (lockError) return unavailable(email);
   if (lockedBefore) return locked(lockedBefore, email);
 
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
-    await supabase.rpc("record_login_failure", { p_email: email });
-    const { data: lockedNow } = await supabase.rpc("login_locked_until", { p_email: email });
+    const { error: recordError } = await supabase.rpc("record_login_failure", { p_email: email });
+    if (recordError) return unavailable(email);
+    const { data: lockedNow, error: lockedNowError } = await supabase.rpc("login_locked_until", {
+      p_email: email,
+    });
+    if (lockedNowError) return unavailable(email);
     if (lockedNow) return locked(lockedNow, email);
-    const { data: failures } = await supabase.rpc("login_failures_count", { p_email: email });
-    return { error: remainingAttemptsMessage(failures ?? 1), lockedUntil: null, email };
+    const { data: failures, error: countError } = await supabase.rpc("login_failures_count", {
+      p_email: email,
+    });
+    if (countError || failures === null) return unavailable(email);
+    return { error: remainingAttemptsMessage(failures), lockedUntil: null, email };
   }
 
   await supabase.rpc("clear_login_failures");
