@@ -3,6 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const rpc = vi.fn();
 const signInWithPassword = vi.fn();
 const authSignOut = vi.fn();
+const profileSingle = vi.fn();
+const cookieSet = vi.fn();
+const cookieDelete = vi.fn();
+
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ set: cookieSet, delete: cookieDelete }),
+}));
 
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
@@ -13,6 +20,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createServerSupabase: async () => ({
     rpc,
     auth: { signInWithPassword, signOut: authSignOut },
+    from: () => ({ select: () => ({ single: profileSingle }) }),
   }),
 }));
 
@@ -36,6 +44,9 @@ beforeEach(() => {
   rpc.mockReset();
   signInWithPassword.mockReset();
   authSignOut.mockReset();
+  profileSingle.mockReset();
+  cookieSet.mockReset();
+  cookieDelete.mockReset();
 });
 
 describe("signIn falla cerrado", () => {
@@ -112,5 +123,28 @@ describe("signOut", () => {
     authSignOut.mockResolvedValue({ error: null });
     await expect(signOut()).rejects.toThrow("REDIRECT:/login");
     expect(authSignOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+});
+
+describe("signIn exitoso", () => {
+  it("escribe la cookie de tema desde el perfil y reinicia el modo privado antes de ir a /", async () => {
+    rpc.mockResolvedValue(ok(null));
+    signInWithPassword.mockResolvedValue({ error: null });
+    profileSingle.mockResolvedValue(ok({ theme: "dark" }));
+    await expect(signIn(prev, form())).rejects.toThrow("REDIRECT:/");
+    expect(cookieSet).toHaveBeenCalledWith(
+      "duckfi_theme",
+      "dark",
+      expect.objectContaining({ maxAge: 60 * 60 * 24 * 365, httpOnly: false }),
+    );
+    expect(cookieDelete).toHaveBeenCalledWith("duckfi_private");
+  });
+
+  it("si no se puede leer el perfil, entra igual sin cookie de tema", async () => {
+    rpc.mockResolvedValue(ok(null));
+    signInWithPassword.mockResolvedValue({ error: null });
+    profileSingle.mockResolvedValue(fail);
+    await expect(signIn(prev, form())).rejects.toThrow("REDIRECT:/");
+    expect(cookieSet).not.toHaveBeenCalled();
   });
 });

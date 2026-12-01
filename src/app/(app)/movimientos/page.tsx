@@ -4,6 +4,7 @@ import { DayWindow } from "@/components/transactions/DayWindow";
 import { PeriodNav } from "@/components/ui/PeriodNav";
 import { Segmented } from "@/components/ui/Segmented";
 import { getProfile } from "@/lib/data/catalog";
+import { isPrivate } from "@/lib/data/prefs";
 import { listTransactionRows } from "@/lib/data/transactions";
 import { formatMXN } from "@/lib/domain/money";
 import {
@@ -22,6 +23,7 @@ import {
   TX_FILTERS,
   type TxFilter,
 } from "@/lib/domain/transactions";
+import { HeaderActions } from "../HeaderActions";
 import { ScreenHeader } from "../ScreenHeader";
 
 const MAX_PERIODS_BACK = 12;
@@ -83,7 +85,7 @@ async function Content({
   searchParams: PageProps<"/movimientos">["searchParams"];
 }) {
   const params = await searchParams;
-  const profile = await getProfile();
+  const [profile, hidden] = await Promise.all([getProfile(), isPrivate()]);
   const type = parseType(first(params.type), profile.default_period === "mes" ? "mes" : "quincena");
   const today = todayLocal();
   const current = periodContaining(today, type);
@@ -153,11 +155,19 @@ async function Content({
         </nav>
 
         <dl className="grid grid-cols-3 gap-3 px-0.5">
-          <Total label="Ingresos" value={formatMXN(sum.incomeCents)} tone="text-(--up)" />
-          <Total label="Gastos" value={formatMXN(-sum.expenseCents)} tone="text-(--expense)" />
+          <Total
+            label="Ingresos"
+            value={formatMXN(sum.incomeCents, { hidden })}
+            tone="text-(--up)"
+          />
+          <Total
+            label="Gastos"
+            value={formatMXN(-sum.expenseCents, { hidden })}
+            tone="text-(--expense)"
+          />
           <Total
             label="Neto"
-            value={formatMXN(sum.incomeCents - sum.expenseCents)}
+            value={formatMXN(sum.incomeCents - sum.expenseCents, { hidden })}
             tone="text-(--accent)"
           />
         </dl>
@@ -174,7 +184,7 @@ async function Content({
       ) : (
         <div className="flex flex-col gap-3">
           {days.map((d) => (
-            <DayWindow key={d.date} date={d.date} rows={d.rows} />
+            <DayWindow key={d.date} date={d.date} rows={d.rows} hidden={hidden} />
           ))}
         </div>
       )}
@@ -185,7 +195,7 @@ async function Content({
 export default function MovimientosPage(props: PageProps<"/movimientos">) {
   return (
     <>
-      <ScreenHeader title="Movimientos" />
+      <ScreenHeader title="Movimientos" actions={<HeaderActions />} />
       <Suspense fallback={<p className="text-sm text-(--muted)">Cargando…</p>}>
         <Content searchParams={props.searchParams} />
       </Suspense>
