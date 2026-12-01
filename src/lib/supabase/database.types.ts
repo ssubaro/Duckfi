@@ -34,6 +34,64 @@ export type Database = {
         };
         Relationships: [];
       };
+      api_token_hits: {
+        Row: {
+          hits: number;
+          minute: string;
+          token_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          hits?: number;
+          minute: string;
+          token_id: string;
+        };
+        Update: {
+          hits?: number;
+          minute?: string;
+          token_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "api_token_hits_token_id_fkey";
+            columns: ["token_id"];
+            isOneToOne: false;
+            referencedRelation: "api_tokens";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      api_tokens: {
+        Row: {
+          created_at: string;
+          id: string;
+          last_used_at: string | null;
+          name: string;
+          revoked_at: string | null;
+          token_hash: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          last_used_at?: string | null;
+          name?: string;
+          revoked_at?: string | null;
+          token_hash: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          last_used_at?: string | null;
+          name?: string;
+          revoked_at?: string | null;
+          token_hash?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       categories: {
         Row: {
           archived: boolean;
@@ -65,6 +123,28 @@ export type Database = {
           kind?: string;
           name?: string;
           user_id?: string;
+        };
+        Relationships: [];
+      };
+      login_attempts: {
+        Row: {
+          attempted_at: string;
+          email: string;
+          id: number;
+          success: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempted_at?: string;
+          email: string;
+          id?: never;
+          success: boolean;
+        };
+        Update: {
+          attempted_at?: string;
+          email?: string;
+          id?: never;
+          success?: boolean;
         };
         Relationships: [];
       };
@@ -176,6 +256,19 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      capture_transaction: {
+        Args: {
+          p_amount_cents: number;
+          p_category: string;
+          p_idempotency_key: string;
+          p_note: string;
+          p_token_hash: string;
+        };
+        Returns: Json;
+      };
+      clear_login_failures: { Args: Record<PropertyKey, never>; Returns: undefined };
+      login_failures_count: { Args: { p_email: string }; Returns: number };
+      login_locked_until: { Args: { p_email: string }; Returns: string };
       period_bounds: {
         Args: { d: string; period_type: string };
         Returns: {
@@ -183,6 +276,7 @@ export type Database = {
           start_date: string;
         }[];
       };
+      record_login_failure: { Args: { p_email: string }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;
