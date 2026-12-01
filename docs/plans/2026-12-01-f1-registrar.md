@@ -32,7 +32,28 @@
 4. **El email del bloqueo con otra capitalización o espacios** (`" Demo@Duckfi.test"`) cuenta como el mismo email. Prueba: Task 3 (integración).
 5. **Rubro o cuenta archivados:** no se ofrecen en el formulario ni los acepta `capture`, pero los movimientos viejos que los usan se siguen mostrando y editando. Prueba: Task 5 y Task 8.
 
+**Fidelidad visual:** los mockups mandan. Cada pantalla se construye contra su archivo en `.claude/mockups/` (copia local del canvas) y `docs/design/mockups-gap.md`; antes del commit, captura en 402×874 (claro y oscuro) y compárala con el mockup.
+
 ---
+
+### Task 0: Alinear el sistema de diseño con los mockups
+
+**Files:**
+- Modify: `src/styles/tokens.css`, `src/components/ui/Window.tsx` (+ test), `src/components/ui/GlassNav.tsx` (+ test)
+- Create: `src/components/ui/Segmented.tsx`, `src/components/ui/Toggle.tsx`, `src/components/ui/IconButton.tsx`, `src/components/ui/DuckMark.tsx` (+ tests)
+
+**Interfaces:**
+- Produces:
+  - Tokens nuevos: `--grid`, `--tab-on`, `--tab-on-ink`, `--fab`, `--fab-ink`, `--glass-bg`, `--glass-edge`, `--glass-hi`, `--glass-lo`, `--glass-drop`, `--glass-spec`, `--glass-lens` (valores en `docs/design/mockups-gap.md`).
+  - `Window({ title, variant?: "primary" | "secondary", aside?: ReactNode, minimized?, onToggleMinimize?, children, className })` — barra de 32 px que es en sí el botón de minimizar (`aria-expanded`, `aria-label` "Minimizar {title}" / "Restaurar {title}"); `aside` a la derecha de la barra.
+  - `GlassNav({ items: { href: string; label: string }[], fab: { href: string; label: string } })` — píldora de vidrio; el FAB va al centro.
+  - `Segmented<T extends string>({ name, options: { value: T; label: string }[], value: T, onChange?: (v: T) => void, hrefFor?: (v: T) => string })` — radiogroup (o enlaces si `hrefFor`), opciones 32 px dentro de una píldora de 44 px total.
+  - `Toggle({ checked, onChange, label, description? })` — `role="switch"`, fila de 52 px.
+  - `IconButton({ label, shape: "round" | "square", href? | onClick?, children })` — 44 px, borde 2 px.
+  - `DuckMark({ size: "login" | "icon" })` — pixel art de los mockups (`LoginRetro`, `Icono`) en SVG `<rect>`, `role="img" aria-label="Pato de Duckfi"`.
+- [ ] **Step 1: Failing tests:** `Window` (clic en la barra alterna `aria-expanded`; variante `secondary` usa `--bar-secondary`); `GlassNav` (`aria-current` en el activo; FAB con `aria-label`); `Segmented` (flechas cambian la opción; `aria-checked`); `Toggle` (`aria-checked`); `DuckMark` (role img).
+- [ ] **Step 2: Implement** con los valores exactos de `mockups-gap.md`. La vitrina de F0 (`src/app/page.tsx`) se actualiza a los componentes nuevos hasta que Task 4 la reemplace.
+- [ ] **Step 3:** `npm test && npm run test:e2e` → PASS; capturas claro/oscuro comparadas con `DashRetro`/`DashOscuro`. **Commit** `feat(ui): sistema de diseño alineado a los mockups`.
 
 ### Task 1: Endurecer el esquema (pendientes de F0)
 
@@ -99,14 +120,14 @@
   - `public.record_login_failure(p_email text) returns void` — `execute` a `anon, authenticated`.
   - `public.clear_login_failures() returns void` — borra fallos de `lower(auth.jwt() ->> 'email')`; `execute` solo a `authenticated`.
   - Las tres normalizan con `lower(btrim(p_email))`; `security definer`, `search_path = ''`. No hay función para registrar éxitos (un anónimo no debe poder "desbloquear").
-  - `signIn(prev: SignInState, formData: FormData): Promise<SignInState>` en `actions.ts`, con `type SignInState = { error: string | null }`. Mensajes exactos: `"Correo o contraseña incorrectos."` y `"Demasiados intentos. Intenta de nuevo en {n} min."` (`n` = minutos restantes redondeados hacia arriba, mínimo 1).
+  - `signIn(prev: SignInState, formData: FormData): Promise<SignInState>` en `actions.ts`, con `type SignInState = { error: string | null }`. Mensajes exactos (copy de `LoginRetro`): `"Correo o contraseña incorrectos · quedan {n} intentos"` (`n` = 3 − fallos en la ventana; "1 intento" en singular) y `"Demasiados intentos. Intenta de nuevo en {mm:ss}"`. `SignInState` lleva además `lockedUntil: string | null` para que el botón diga "BLOQUEADO" y se deshabilite. Necesita `public.login_failures_count(p_email text) returns int` (mismas reglas y grants que `login_locked_until`).
   - `signOut(): Promise<void>` (en `src/app/(auth)/login/actions.ts`, redirige a `/login`).
   - `loginAsDemo(page: Page): Promise<void>` en `tests/e2e/auth.ts` (demo del seed: `demo@duckfi.test` / `demo-duckfi-local`).
 
 - [ ] **Step 1: Write the failing integration tests** (`login-lock.test.ts`, cliente con la publishable sin sesión): 2 fallos → `login_locked_until` es `null`; 3 fallos → fecha ≈ ahora + 15 min; fallos registrados con `" Demo@Duckfi.test "` bloquean `"demo@duckfi.test"`; `clear_login_failures` como anon → error de permiso; anon no puede `select` de `login_attempts`.
 - [ ] **Step 2:** FAIL; luego escribe la migración; `npm run db:reset && npm run test:int -- login-lock` → PASS.
 - [ ] **Step 3: Server action `signIn`:** Zod (`email` válido, `password` 1–200) → `login_locked_until` → si bloqueado, devolver mensaje de bloqueo **sin** llamar a Auth → `signInWithPassword` → en fallo `record_login_failure` y, si ahora está bloqueado, mensaje de bloqueo; si no, el genérico → en éxito `clear_login_failures` y `redirect("/")`.
-- [ ] **Step 4: Página `/login`:** `Window` con título `login.exe`, campos Correo y Contraseña (`autoComplete` `email` / `current-password`), botón "Entrar" ≥ 44 px, error en `role="alert"`; `useActionState`. Sin enlace de registro.
+- [ ] **Step 4: Página `/login`** según `LoginRetro`: `DuckMark`, "DUCKFI", subtítulo, `Window` `login.exe`, Correo y Contraseña (`autoComplete` `email` / `current-password`), error en `role="alert"` color `--warn`, botón "ENTRAR" / "BLOQUEADO", pie de texto. Sin Face ID (F7) ni enlace de registro. `useActionState`.
 - [ ] **Step 5: `proxy.ts`:** tras `getClaims()`, sin sesión y ruta ≠ `/login` → redirect a `/login`; con sesión en `/login` → redirect a `/`. Copia las cookies de `response` al redirect.
 - [ ] **Step 6: E2E en CI:** `scripts/write-local-env.mjs` lee `npx supabase status -o json` y escribe `.env.local` con `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_APP_ENV=local`. Script npm `env:local`. En `ci.yml` job `e2e`: `npx supabase start` + `npx supabase db reset` + `npm run env:local` en lugar de `cp .env.example .env.local`; `supabase stop` en `always()`.
 - [ ] **Step 7: Write e2e** `login.spec.ts`: sin sesión `/movimientos` redirige a `/login`; demo entra y llega a `/`; con email inventado (`bloqueo-<uuid>@duckfi.test`), 3 contraseñas malas → el 3.er intento ya muestra `/Demasiados intentos/` y el 4.º también; axe claro/oscuro en `/login`. Mueve las pruebas de `smoke.spec.ts` que apliquen detrás de `loginAsDemo`.
@@ -120,25 +141,24 @@
 - Modify: `src/components/ui/GlassNav.test.tsx`, `tests/e2e/smoke.spec.ts`
 
 **Interfaces:**
-- Produces: layout autenticado con `GlassNav` de 4 rutas reales: `/` Inicio, `/movimientos` Movimientos, `/nuevo` Nuevo, `/ajustes` Ajustes (Hábitos/Metas llegan en F3/F4; no hay enlaces muertos). `<main>` con `pb` que respeta la altura del nav + `env(safe-area-inset-bottom)`. `EnvBadge` en el layout.
+- Produces: layout autenticado con `GlassNav` como en los mockups: INICIO `/`, MOVS `/movimientos`, FAB + `/nuevo`, HÁBITOS `/habitos`, METAS `/metas`. `/habitos` y `/metas` son páginas provisionales con `h1` y "Llega en la Fase 3/4" (no hay 404). Ajustes se abre con un `IconButton` de engrane en el encabezado de Inicio y de Movimientos. `/nuevo` no muestra el nav (pantalla completa con ×, como `CapturaRetro`). `<main>` con `pb` que respeta el nav + `env(safe-area-inset-bottom)`. `EnvBadge` en el layout.
 
-- [ ] **Step 1: Failing tests:** en `GlassNav.test.tsx`, con `usePathname` mockeado: `/movimientos/abc` marca Movimientos con `aria-current="page"` y no Inicio; `/nuevo` marca solo Nuevo. En e2e (tras `loginAsDemo`): el nav tiene 4 enlaces ≥ 44 px y cada uno lleva a una página con `h1` (sin 404).
-- [ ] **Step 2: Implement** el layout, los íconos (los de la vitrina, extraídos) y un Inicio provisional: `Window` `inicio.exe` con "El tablero llega en la Fase 2" y enlaces a Nuevo y Movimientos.
+- [ ] **Step 1: Failing tests:** en `GlassNav.test.tsx`, con `usePathname` mockeado: `/movimientos/abc` marca MOVS con `aria-current="page"` y no INICIO. En e2e (tras `loginAsDemo`): el nav tiene 5 destinos ≥ 44 px y cada uno lleva a una página con `h1` (sin 404).
+- [ ] **Step 2: Implement** el layout y un Inicio provisional: encabezado con engrane, `Window` `inicio.exe` con "El tablero llega en la Fase 2" y enlaces a Nuevo y Movimientos.
 - [ ] **Step 3:** `npm test && npm run test:e2e` → PASS. **Commit** `feat(app): layout autenticado y navegación de F1`.
 
 ### Task 5: Rubros y cuentas (Ajustes)
 
 **Files:**
-- Create: `src/lib/validation/catalog.ts` (+ `.test.ts`), `src/lib/data/catalog.ts`, `src/app/(app)/ajustes/page.tsx`, `src/app/(app)/ajustes/rubros/page.tsx`, `src/app/(app)/ajustes/cuentas/page.tsx`, `src/app/(app)/ajustes/actions.ts`, `src/components/ui/Segmented.tsx` (+ `.test.tsx`), `tests/e2e/catalog.spec.ts`
+- Create: `src/lib/validation/catalog.ts` (+ `.test.ts`), `src/lib/data/catalog.ts`, `src/app/(app)/ajustes/page.tsx`, `src/app/(app)/ajustes/rubros/page.tsx`, `src/app/(app)/ajustes/cuentas/page.tsx`, `src/app/(app)/ajustes/actions.ts`, `tests/e2e/catalog.spec.ts`
 
 **Interfaces:**
 - Produces:
   - Zod: `categoryInputSchema` `{ name: 1–40 tras trim, kind: "income"|"expense", colorIndex: 0–5 }`; `accountInputSchema` `{ name: 1–60, type: "cash"|"debit"|"credit", initialBalance: string → cents }`. El saldo usa `parseSignedAmountToCents(input: string): number | null`, nuevo en `money.ts`: como `parseAmountToCents` pero acepta `0` y negativos (`"-1,500"` → `-150000`; deuda de tarjeta).
   - Actions (`type ActionResult = { ok: true } | { ok: false; error: string }`): `createCategory`, `updateCategory(id, …)`, `setCategoryArchived(id, archived)`, `createAccount`, `updateAccount(id, …)`, `setAccountArchived(id, archived)`, `setDefaultAccount(id)`. Todas con `revalidatePath`.
-  - `Segmented<T extends string>({ options: {value: T; label: string}[]; value: T; onChange; name: string })` — radiogroup accesible, cada opción ≥ 44 px.
   - Helpers de lectura en `src/lib/data/catalog.ts`: `listCategories(opts?: { includeArchived?: boolean }): Promise<Category[]>`, `listAccounts(…)`, `getProfile(): Promise<Profile>` (tipos derivados de `Database`).
-- [ ] **Step 1: Failing tests:** schemas (nombre vacío/41 chars → error; `colorIndex` 6 → error); `parseSignedAmountToCents` (`"0"` → 0, `"-1,500"` → -150000, `"1.234"` → null); `Segmented` (flechas cambian la opción; `aria-checked`).
-- [ ] **Step 2: Implement** schemas, `Segmented`, helpers, actions y páginas: `/ajustes` (menú: Rubros ›, Cuentas ›, Atajo de iOS ›, Salir); `/ajustes/rubros` lista por tipo con muestra del color `--cat-N`, alta, renombrar, archivar/restaurar; `/ajustes/cuentas` igual + "Usar en el Atajo" (marca `default_account_id`). Archivar la cuenta por defecto la quita como predeterminada.
+- [ ] **Step 1: Failing tests:** schemas (nombre vacío/41 chars → error; `colorIndex` 6 → error); `parseSignedAmountToCents` (`"0"` → 0, `"-1,500"` → -150000, `"1.234"` → null).
+- [ ] **Step 2: Implement** schemas, helpers, actions y páginas según `AjustesRetro`: `/ajustes` con ventanas `cuenta.usr` (SALIR), `rubros.txt` (chips → `/ajustes/rubros`), `cuentas.dat` (→ `/ajustes/cuentas`), `atajo_ios.lnk` (→ `/ajustes/atajo`); `/ajustes/rubros` lista por tipo con muestra del color `--cat-N`, alta, renombrar, archivar/restaurar; `/ajustes/cuentas` igual + "Usar en el Atajo" (marca `default_account_id`). Archivar la cuenta por defecto la quita como predeterminada.
 - [ ] **Step 3: E2E** `catalog.spec.ts`: crear rubro "Prueba-<n>" de gasto, archivarlo y comprobar que ya no aparece en `/nuevo`; axe claro/oscuro en `/ajustes`, `/ajustes/rubros`, `/ajustes/cuentas`.
 - [ ] **Step 4:** unit + e2e → PASS. **Commit** `feat(ajustes): rubros y cuentas`.
 
@@ -154,7 +174,7 @@
   - Actions: `createTransaction(prev, fd): Promise<ActionResult>` (redirige a `/movimientos?period=<start>` del periodo del movimiento), `updateTransaction(id, prev, fd)`, `deleteTransaction(id)`. `source` siempre `'web'`.
   - `TransactionForm({ categories, accounts, defaultAccountId, initial?, closedPeriodWarning?: boolean, action })`.
 - [ ] **Step 1: Failing tests:** schema (`amount "0"` → error "Escribe un monto mayor a 0"; nota de 281 → error); `TransactionForm`: con Gasto solo lista rubros `expense` no archivados (más el rubro actual si se edita y está archivado); el botón dice `GUARDAR EN COMIDA · DÉBITO` y cambia al elegir otro rubro/cuenta; el monto usa `PixelNumber` y **no** se oculta (spec §15).
-- [ ] **Step 2: Implement.** Form: `Segmented` Gasto/Ingreso; monto con `inputMode="decimal"` (teclado nativo; sin teclado propio); fecha-hora `datetime-local` por defecto ahora (CDMX); cuenta por defecto del perfil; rubros con su color; nota. Edición: si el periodo está cerrado, aviso `"Este periodo está cerrado. Los cambios modifican su resultado."`; borrar en dos pasos ("Borrar" → "Confirmar borrado").
+- [ ] **Step 2: Implement** según `CapturaRetro`: × cerrar; `Segmented` GASTO/INGRESO; monto DotGothic 58 px con **teclado propio** 3×4 (1–9 . 0 ⌫; máx. 8 dígitos; un solo punto; 2 decimales) en un componente `AmountKeypad({ value: string, onChange })` con su prueba; fecha-hora (botón "Hoy · HH:MM ▾" que abre un `datetime-local`, por defecto ahora en CDMX); chips de cuenta (por defecto la del perfil); ventana `rubro.sel` con rejilla de 4 columnas; nota; botón "GUARDAR EN {RUBRO} · {CUENTA}". El monto viaja como texto en un `<input type="hidden" name="amount">`. Edición: si el periodo está cerrado, aviso `"Este periodo está cerrado. Los cambios modifican su resultado."`; borrar en dos pasos ("Borrar" → "Confirmar borrado").
 - [ ] **Step 3: E2E** `transactions.spec.ts`: capturar un gasto de `145.50` en Comida y verlo en Movimientos con `−$145.50`; editarlo a `150`; borrarlo; axe claro/oscuro en `/nuevo`.
 - [ ] **Step 4:** PASS. **Commit** `feat(movimientos): alta, edición y borrado`.
 
