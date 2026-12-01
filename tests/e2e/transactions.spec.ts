@@ -157,3 +157,68 @@ test("al volver a /nuevo desde la app el formulario está limpio", async ({ page
   await expect(page.locator("[data-testid=amount-display]:visible")).toHaveText("−$0");
   await expect(page.locator("input[aria-label=Nota]:visible")).toHaveValue("");
 });
+
+test("un periodo atrás muestra PERIODO CERRADO y el actual no", async ({ page }) => {
+  await loginAsDemo(page);
+  await page.goto("/movimientos");
+  await expect(page.getByRole("heading", { level: 1, name: "Movimientos" })).toBeVisible();
+  await expect(page.getByText("PERIODO CERRADO")).toHaveCount(0);
+  await expect(page.getByLabel("Periodo siguiente")).toHaveAttribute("aria-disabled", "true");
+  await page.getByLabel("Periodo anterior").click();
+  await expect(page).toHaveURL(/period=\d{4}-\d{2}-\d{2}/);
+  await expect(page.getByText("PERIODO CERRADO")).toBeVisible();
+  await expect(page.getByLabel("Periodo siguiente")).toHaveAttribute("href", /movimientos/);
+});
+
+test("el filtro Gastos oculta los ingresos y la búsqueda conserva el filtro", async ({ page }) => {
+  await loginAsDemo(page);
+  await page.goto("/movimientos?type=mes&period=2026-11-01");
+  const rows = page.locator("main a[href^='/movimientos/']");
+  await expect(rows.first()).toBeVisible();
+  expect(await rows.filter({ hasText: "+$" }).count()).toBeGreaterThan(0);
+
+  await page
+    .getByRole("navigation", { name: "Filtro" })
+    .getByRole("link", { name: "Gastos" })
+    .click();
+  await expect(page).toHaveURL(/filter=gastos/);
+  await expect(rows.first()).toBeVisible();
+  await expect(rows.filter({ hasText: "+$" })).toHaveCount(0);
+
+  await page.getByLabel("Buscar movimientos").fill("zzzz-sin-resultados");
+  await page.getByLabel("Buscar movimientos").press("Enter");
+  await expect(page).toHaveURL(/filter=gastos/);
+  await expect(page).toHaveURL(/q=zzzz/);
+  await expect(page).toHaveURL(/period=2026-11-01/);
+  await expect(page.getByText("Sin movimientos en este periodo.")).toBeVisible();
+});
+
+test("un period fuera de rango cae al periodo actual", async ({ page }) => {
+  await loginAsDemo(page);
+  await page.goto("/movimientos?type=quincena&period=2020-01-01");
+  await expect(page.getByLabel("Periodo siguiente")).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByText("PERIODO CERRADO")).toHaveCount(0);
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`axe sin violaciones serious/critical en /movimientos (${colorScheme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await loginAsDemo(page);
+    await page.goto("/movimientos?type=mes&period=2026-11-01");
+    await expect(page.locator("main a[href^='/movimientos/']").first()).toBeVisible();
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    const blocking = results.violations.filter(
+      (v) => v.impact === "serious" || v.impact === "critical",
+    );
+    expect(
+      blocking.map((v) => ({
+        id: v.id,
+        nodes: v.nodes.map((n) => ({ target: n.target, summary: n.failureSummary })),
+      })),
+    ).toEqual([]);
+  });
+}

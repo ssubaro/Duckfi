@@ -1,3 +1,5 @@
+import type { TxRow } from "@/lib/domain/transactions";
+import { fetchTransactionRows } from "./transactions-queries";
 import { connection } from "next/server";
 import type { Database } from "@/lib/supabase/database.types";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -15,4 +17,10 @@ export async function getTransaction(id: string): Promise<Transaction | null> {
     .maybeSingle();
   if (error) throw new Error(`No se pudo cargar el movimiento: ${error.message}`);
   return data;
+}
+
+/** Movimientos del usuario en un rango UTC [from, to), con rubro y cuenta. */
+export async function listTransactionRows(range: { from: string; to: string }): Promise<TxRow[]> {
+  await connection();
+  return fetchTransactionRows(await createServerSupabase(), range);
 }

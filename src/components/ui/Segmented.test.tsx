@@ -54,4 +54,16 @@ describe("Segmented", () => {
       "/movimientos?p=quincena",
     );
   });
+
+  it("con hrefs (serializable) también renderiza enlaces", () => {
+    render(
+      <Segmented
+        name="Periodo"
+        options={options}
+        value="mes"
+        hrefs={{ quincena: "/a", mes: "/b" }}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Quincena" })).toHaveAttribute("href", "/a");
+  });
 });

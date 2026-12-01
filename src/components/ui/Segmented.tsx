@@ -15,6 +15,8 @@ export interface SegmentedProps<T extends string> {
   onChange?: (value: T) => void;
   /** When given, options render as links (server-driven navigation) instead of radios. */
   hrefFor?: (value: T) => string;
+  /** Serializable alternative to `hrefFor` for Server Components (functions cannot cross to the client). */
+  hrefs?: Record<T, string>;
 }
 
 const ITEM =
@@ -33,16 +35,18 @@ export function Segmented<T extends string>({
   value,
   onChange,
   hrefFor,
+  hrefs,
 }: SegmentedProps<T>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  if (hrefFor) {
+  const linkFor = hrefFor ?? (hrefs ? (v: T) => hrefs[v] : undefined);
+  if (linkFor) {
     return (
       <nav aria-label={name} className={PILL}>
         {options.map((o) => (
           <Link
             key={o.value}
-            href={hrefFor(o.value)}
+            href={linkFor(o.value)}
             aria-current={o.value === value ? "true" : undefined}
             className={`${ITEM} ${tone(o.value === value)}`}
           >
