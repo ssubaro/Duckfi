@@ -28,6 +28,21 @@ export function formatMXN(cents: number | bigint, opts: FormatMXNOptions = {}): 
   return `${negative ? MINUS : ""}$${units}${decimals}`;
 }
 
+/**
+ * Compact amount for chart axes/labels: "$850", "$9.8k", "$12k", "$1.2M" (no trailing ".0").
+ * Hidden mode returns "■■■" (no "$").
+ */
+export function formatCompactMXN(cents: number, opts: FormatMXNOptions = {}): string {
+  if (opts.hidden) return "■■■";
+  const sign = cents < 0 ? MINUS : "";
+  const units = Math.abs(cents) / 100;
+  const trim = (n: number) => n.toFixed(1).replace(/\.0$/, "");
+  if (units < 1000) return `${sign}$${Math.round(units)}`;
+  const k = Math.round((units / 1000) * 10) / 10;
+  if (k < 1000) return `${sign}$${trim(k)}k`;
+  return `${sign}$${trim(units / 1_000_000)}M`;
+}
+
 const MAX_INPUT_CENTS = 1_000_000_000; // $10,000,000.00
 const MAX_NUMBER_CENTS = 10_000_000; // $100,000.00
 
