@@ -31,6 +31,7 @@ type CaptureBody = {
   amount?: unknown;
   category?: unknown;
   note?: unknown;
+  account?: unknown;
   idempotency_key?: unknown;
 };
 
@@ -70,6 +71,7 @@ describe("Edge Function capture (Atajo iOS)", () => {
   const userIds: string[] = [];
   let userId: string;
   let accountId: string;
+  let creditId: string;
   let token: string;
 
   beforeAll(async () => {
@@ -84,6 +86,16 @@ describe("Edge Function capture (Atajo iOS)", () => {
       .single();
     if (accountError) throw accountError;
     accountId = account.id;
+
+    const { data: others, error: othersError } = await user.client
+      .from("accounts")
+      .insert([
+        { name: "Crédito", type: "credit", archived: false },
+        { name: "Vieja", type: "cash", archived: true },
+      ])
+      .select("id, name");
+    if (othersError) throw othersError;
+    creditId = others.find((a) => a.name === "Crédito")!.id;
 
     const { error: profileError } = await user.client
       .from("profiles")
@@ -109,7 +121,7 @@ describe("Edge Function capture (Atajo iOS)", () => {
     const payload = body({ note: "tacos" });
     const res = await capture(token, payload);
     expect(res.status).toBe(200);
-    expect(res.text).toBe("✓ Comida −$145.50");
+    expect(res.text).toBe("✓ Comida −$145.50 · Débito");
     expect(res.contentType).toBe("text/plain; charset=utf-8");
 
     const rows = await rowsFor(userId, payload.idempotency_key as string);
@@ -121,7 +133,7 @@ describe("Edge Function capture (Atajo iOS)", () => {
   it("ingreso → signo más", async () => {
     const res = await capture(token, body({ amount: 1000, category: "Sueldo" }));
     expect(res.status).toBe(200);
-    expect(res.text).toBe("✓ Sueldo +$1,000");
+    expect(res.text).toBe("✓ Sueldo +$1,000 · Débito");
   });
 
   it("sin token → 401", async () => {
@@ -171,14 +183,14 @@ describe("Edge Function capture (Atajo iOS)", () => {
     const payload = body({ amount: "145.50" });
     const res = await capture(token, payload);
     expect(res.status).toBe(200);
-    expect(res.text).toBe("✓ Comida −$145.50");
+    expect(res.text).toBe("✓ Comida −$145.50 · Débito");
     expect((await rowsFor(userId, payload.idempotency_key as string))[0]?.amount_cents).toBe(14550);
   });
 
   it('category "comida" (minúsculas y espacios) → 200 con el nombre real', async () => {
     const res = await capture(token, body({ category: "  comida " }));
     expect(res.status).toBe(200);
-    expect(res.text).toBe("✓ Comida −$145.50");
+    expect(res.text).toBe("✓ Comida −$145.50 · Débito");
   });
 
   it.each(["Viajes", "Viejo"])("rubro inexistente o archivado (%s) → 422 sin fila", async (cat) => {
@@ -195,16 +207,59 @@ describe("Edge Function capture (Atajo iOS)", () => {
     expect(a.status).toBe(200);
     expect(b.status).toBe(200);
     expect([a.text, b.text].sort()).toEqual([
-      "✓ Comida −$99.90",
-      "✓ Ya registrado: Comida −$99.90",
+      "✓ Comida −$99.90 · Débito",
+      "✓ Ya registrado: Comida −$99.90 · Débito",
     ]);
     expect(await rowsFor(userId, payload.idempotency_key as string)).toHaveLength(1);
 
     // Un reintento posterior (aunque cambie el monto) devuelve lo ya registrado.
     const retry = await capture(token, { ...payload, amount: 1 });
     expect(retry.status).toBe(200);
-    expect(retry.text).toBe("✓ Ya registrado: Comida −$99.90");
+    expect(retry.text).toBe("✓ Ya registrado: Comida −$99.90 · Débito");
     expect(await rowsFor(userId, payload.idempotency_key as string)).toHaveLength(1);
+  });
+
+  it("account «crédito» (minúsculas y espacios) → 200 en esa cuenta con su nombre real", async () => {
+    const payload = body({ account: "  crédito " });
+    const res = await capture(token, payload);
+    expect(res.status).toBe(200);
+    expect(res.text).toBe("✓ Comida −$145.50 · Crédito");
+    const rows = await rowsFor(userId, payload.idempotency_key as string);
+    expect(rows.map((r) => r.account_id)).toEqual([creditId]);
+  });
+
+  it.each([null, "", "   "])("account %j → cuenta predeterminada", async (account) => {
+    const payload = body({ account });
+    const res = await capture(token, payload);
+    expect(res.status).toBe(200);
+    expect(res.text).toBe("✓ Comida −$145.50 · Débito");
+    const rows = await rowsFor(userId, payload.idempotency_key as string);
+    expect(rows.map((r) => r.account_id)).toEqual([accountId]);
+  });
+
+  it.each(["Ahorro", "Vieja"])(
+    "cuenta inexistente o archivada (%s) → 422 sin fila",
+    async (acct) => {
+      const payload = body({ account: acct });
+      const res = await capture(token, payload);
+      expect(res.status).toBe(422);
+      expect(res.text).toBe(`No existe la cuenta «${acct}».`);
+      expect(await rowsFor(userId, payload.idempotency_key as string)).toEqual([]);
+    },
+  );
+
+  it("account > 60 caracteres → 422 cuerpo inválido", async () => {
+    const res = await capture(token, body({ account: "x".repeat(61) }));
+    expect(res.status).toBe(422);
+    expect(res.text).toBe("Faltan datos: monto, rubro e idempotency_key.");
+  });
+
+  it("duplicado muestra la cuenta donde quedó la primera captura", async () => {
+    const payload = body({ amount: 12, account: "Crédito" });
+    expect((await capture(token, payload)).text).toBe("✓ Comida −$12 · Crédito");
+    const retry = await capture(token, { ...payload, account: undefined });
+    expect(retry.status).toBe(200);
+    expect(retry.text).toBe("✓ Ya registrado: Comida −$12 · Crédito");
   });
 
   it("perfil sin cuenta por defecto → 422", async () => {
@@ -221,6 +276,15 @@ describe("Edge Function capture (Atajo iOS)", () => {
     expect(res.status).toBe(422);
     expect(res.text).toBe("Elige una cuenta para el Atajo en Ajustes › Cuentas.");
     expect(await rowsFor(other.userId, payload.idempotency_key as string)).toEqual([]);
+
+    // Con account explícita no hace falta cuenta predeterminada.
+    const { error: acctError } = await other.client
+      .from("accounts")
+      .insert({ name: "Efectivo", type: "cash" });
+    if (acctError) throw acctError;
+    const withAccount = await capture(otherToken, body({ account: "Efectivo" }));
+    expect(withAccount.status).toBe(200);
+    expect(withAccount.text).toBe("✓ Comida −$145.50 · Efectivo");
   });
 
   it("31 llamadas en el mismo minuto → la 31.ª es 429", async () => {
