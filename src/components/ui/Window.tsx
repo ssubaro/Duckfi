@@ -67,7 +67,7 @@ function DragGrip({
  * The whole 32px title bar is the toggle button (mockups). Touch-target ruling: the bar is
  * full-width, so 32px of height is accepted instead of 44px (width makes it easy to hit);
  * the >=44px rule is intentionally not applied to it. With `dragHandle`, the ⠿ grip becomes
- * a separate 32x32 button beside the toggle (buttons can't be nested).
+ * a separate 32px-wide button beside the toggle (buttons can't be nested).
  */
 export function Window({
   title,
@@ -125,17 +125,17 @@ export function Window({
       className={`border-2 border-(--line) bg-(--surface) text-(--ink) shadow-[4px_4px_0_0_var(--shadow)] ${className ?? ""}`}
     >
       {dragHandle ? (
-        // No fixed height: the grip stays a full 32x32 and the 2px line sits below it.
-        <div className={`flex ${BAR[variant]} ${barBorder}`}>
+        // 32px bar like the plain one, line included: the grip is 32x30 open, 32x32 minimized.
+        <div className={`flex h-8 ${BAR[variant]} ${barBorder}`}>
           <DragGrip
             {...dragHandle}
-            className={`flex size-8 shrink-0 cursor-grab touch-manipulation items-center justify-center select-none [-webkit-touch-callout:none] active:cursor-grabbing ${FOCUS_RING} ${BAR[variant]}`}
+            className={`flex h-full w-8 shrink-0 cursor-grab touch-manipulation items-center justify-center select-none [-webkit-touch-callout:none] active:cursor-grabbing ${FOCUS_RING} ${BAR[variant]}`}
           >
             {grip}
           </DragGrip>
           <button
             {...toggleProps}
-            className={`flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 pr-2 text-left font-mono text-xs font-bold ${FOCUS_RING} ${BAR[variant]}`}
+            className={`flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 pr-2 text-left font-mono text-xs font-bold ${FOCUS_RING} ${BAR[variant]}`}
           >
             {barContent}
           </button>
