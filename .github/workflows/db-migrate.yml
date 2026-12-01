@@ -1,0 +1,112 @@
+name: DB migrate
+
+on:
+  push:
+    branches: [qa, main]
+
+# Nunca cancelar una migración en curso.
+concurrency:
+  group: db-migrate-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    name: migrate (${{ github.ref_name == 'main' && 'prod' || 'qa' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # main -> environment prod (configurar "Required reviewers" en GitHub); qa -> environment qa
+    environment: ${{ github.ref_name == 'main' && 'prod' || 'qa' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Los secretos se pasan solo a los pasos que los usan (no a `npm ci` y sus install scripts).
+      - name: Enlazar proyecto
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: npx supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+      - name: Aplicar migraciones
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        # CLI 3: `db push` apunta a la BD local por defecto; --remote usa el proyecto enlazado arriba.
+        run: npx supabase db push --remote --yes --password "$SUPABASE_DB_PASSWORD"
+
+      # Seed solo en qa y solo si la BD está vacía (0 usuarios en auth.users).
+      # Nunca se ejecuta en prod. Nunca usa `db reset --linked` (borraría datos).
+      # SUPABASE_DB_URL: cadena del session pooler SIN contraseña (secret del environment qa).
+      # La contraseña viaja solo por PGPASSWORD (env), nunca en argv.
+      - name: Instalar cliente de Postgres (qa)
+        if: github.ref_name == 'qa'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
+
+      - name: Seed de qa (solo si la BD está vacía)
+        if: github.ref_name == 'qa'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for v in SUPABASE_DB_URL PGPASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::Falta el secret para $v en el environment qa"; exit 1; fi
+          done
+          USERS="$(psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -tA -c 'select count(*) from auth.users')"
+          echo "Usuarios existentes en qa: $USERS"
+          if [ "$USERS" = "0" ]; then
+            echo "BD vacía: aplicando seed."
+            psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/seed.sql
+          else
+            echo "BD con datos: se omite el seed."
+          fi
+
+      # Rotación idempotente: corre SIEMPRE en qa (el seed del repo es público, así que la
+      # contraseña demo nunca debe quedar con el valor del seed; un reintento tras un fallo
+      # también rota). Falla si no actualiza exactamente 1 fila. Nunca en prod.
+      # La contraseña entra por \getenv (no por argv ni por -v); \gset/\if validan el conteo.
+      - name: Rotar contraseña del usuario demo (qa)
+        if: github.ref_name == 'qa'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          QA_DEMO_PASSWORD: ${{ secrets.QA_DEMO_PASSWORD }}
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for v in SUPABASE_DB_URL QA_DEMO_PASSWORD PGPASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::Falta el secret para $v en el environment qa"; exit 1; fi
+          done
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q <<'SQL'
+          \getenv pw QA_DEMO_PASSWORD
+          with u as (
+            update auth.users
+               set encrypted_password = extensions.crypt(:'pw', extensions.gen_salt('bf'))
+             where email = 'demo@duckfi.test'
+            returning 1
+          )
+          select (count(*) = 1) as ok from u \gset
+          \if :ok
+            \echo Contraseña demo rotada (1 fila).
+          \else
+            do $$ begin raise exception 'Rotación demo: no se actualizó exactamente 1 fila'; end $$;
+          \endif
+          SQL
+
+      # Despliegue: Vercel NO despliega por git push (vercel.json); se dispara el Deploy Hook
+      # solo después de migrar con éxito. La URL del hook es secreta: no se imprime.
+      - name: Desplegar en Vercel (Deploy Hook)
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "$VERCEL_DEPLOY_HOOK_URL" ]; then
+            echo "::error::Falta el secret VERCEL_DEPLOY_HOOK_URL"; exit 1
+          fi
+          curl -fsS -o /dev/null -X POST "$VERCEL_DEPLOY_HOOK_URL"
+          echo "Deploy Hook disparado."
