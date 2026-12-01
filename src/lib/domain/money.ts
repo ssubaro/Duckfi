@@ -50,7 +50,7 @@ export function parseAmountToCents(input: string): number | null {
 export function amountNumberToCents(n: number): number | null {
   if (!Number.isFinite(n) || n <= 0) return null;
   const cents = Math.round(n * 100);
-  if (Math.abs(cents - n * 100) > 1e-9 * Math.max(1, cents)) return null;
+  if (Math.abs(cents - n * 100) > Number.EPSILON * Math.max(1, cents) * 8) return null;
   if (cents <= 0 || cents > MAX_NUMBER_CENTS) return null;
   return cents;
 }

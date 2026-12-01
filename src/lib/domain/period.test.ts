@@ -105,3 +105,10 @@ describe("datetime-local", () => {
   it("midnight is 00:00, not 24:00", () =>
     expect(toDateTimeLocalInput("2027-01-01T06:00:00.000Z")).toBe("2027-01-01T00:00"));
 });
+
+describe("DST (offset derived from the zone)", () => {
+  it("uses UTC-5 during Mexico's 2021 summer time", () => {
+    expect(fromDateTimeLocalInput("2021-07-01T12:00")).toBe("2021-07-01T17:00:00.000Z");
+    expect(toDateTimeLocalInput("2021-07-01T17:00:00.000Z")).toBe("2021-07-01T12:00");
+  });
+});

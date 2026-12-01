@@ -41,10 +41,18 @@ describe("amountNumberToCents", () => {
     [0.3, 30],
     [0.1 + 0.2, 30],
     [100000, 10000000],
+    [99999.99, 9999999],
   ])("converts %s", (n, expected) => expect(amountNumberToCents(n)).toBe(expected));
 
-  it.each([[0.001], [100000.01], [-5], [0], [Number.NaN], [Number.POSITIVE_INFINITY]])(
-    "rejects %s",
-    (n) => expect(amountNumberToCents(n)).toBeNull(),
-  );
+  it.each([
+    [0.001],
+    [99999.99999],
+    [5000.000001],
+    [1.0000001],
+    [100000.01],
+    [-5],
+    [0],
+    [Number.NaN],
+    [Number.POSITIVE_INFINITY],
+  ])("rejects %s", (n) => expect(amountNumberToCents(n)).toBeNull());
 });
