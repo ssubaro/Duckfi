@@ -16,6 +16,7 @@ import {
   type Period,
   type PeriodType,
 } from "@/lib/domain/period";
+import { parsePeriodType, resolvePeriod } from "@/lib/domain/period-query";
 import {
   filterTransactions,
   groupByLocalDay,
@@ -36,23 +37,6 @@ const FILTER_LABELS: Record<TxFilter, string> = {
 
 function first(v: string | string[] | undefined): string {
   return (Array.isArray(v) ? v[0] : v) ?? "";
-}
-
-function parseType(v: string, fallback: PeriodType): PeriodType {
-  return v === "quincena" || v === "mes" ? v : fallback;
-}
-
-/** The `period` param must be a real period start within the last 12; else the current one. */
-function resolvePeriod(param: string, type: PeriodType, today: string): Period {
-  const current = periodContaining(today, type);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(param)) return current;
-  const candidate = periodContaining(param, type);
-  const oldest = shiftPeriod(current, -MAX_PERIODS_BACK);
-  const valid =
-    candidate.start === param &&
-    candidate.start >= oldest.start &&
-    candidate.start <= current.start;
-  return valid ? candidate : current;
 }
 
 interface Query {
@@ -86,10 +70,13 @@ async function Content({
 }) {
   const params = await searchParams;
   const [profile, hidden] = await Promise.all([getProfile(), isPrivate()]);
-  const type = parseType(first(params.type), profile.default_period === "mes" ? "mes" : "quincena");
+  const type = parsePeriodType(
+    first(params.type),
+    profile.default_period === "mes" ? "mes" : "quincena",
+  );
   const today = todayLocal();
   const current = periodContaining(today, type);
-  const period = resolvePeriod(first(params.period), type, today);
+  const period = resolvePeriod(first(params.period), type, today, MAX_PERIODS_BACK);
   const filterParam = first(params.filter);
   const filter = TX_FILTERS.find((f) => f === filterParam) ?? "todos";
   const q = first(params.q).trim().slice(0, 100);

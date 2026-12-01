@@ -130,3 +130,26 @@ export function quincenaSavings(rows: TxRow[], endQuincena: Period, count = 8) {
   }
   return result;
 }
+
+const RELATIVE_SCALE = 1_000_000;
+
+/**
+ * Privacy mode: chart data that reaches the client must not carry amounts. Category slices
+ * keep only their percentages; the trend is rescaled so its peak is 1,000,000 (same shape
+ * and month-to-month changes, no real amounts).
+ */
+export function maskChartAmounts(data: {
+  breakdown: CategorySlice[];
+  trend: { label: string; incomeCents: number; expenseCents: number }[];
+}) {
+  const max = Math.max(0, ...data.trend.flatMap((t) => [t.incomeCents, t.expenseCents]));
+  const scale = (v: number) => (max === 0 ? 0 : Math.round((v / max) * RELATIVE_SCALE));
+  return {
+    breakdown: data.breakdown.map((s) => ({ ...s, cents: 0 })),
+    trend: data.trend.map((t) => ({
+      label: t.label,
+      incomeCents: scale(t.incomeCents),
+      expenseCents: scale(t.expenseCents),
+    })),
+  };
+}

@@ -9,17 +9,17 @@ const DESTINATIONS = [
   { label: "METAS", path: "/metas" },
 ];
 
-test("Inicio carga con su encabezado y la ventana provisional", async ({ page }) => {
+test("Inicio carga con su encabezado y el tablero", async ({ page }) => {
   await loginAsDemo(page);
-  await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible();
-  await expect(page.getByText("El tablero llega en la Fase 2")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "DUCKFI" })).toBeVisible();
+  await expect(page.getByText("Disponible hoy")).toBeVisible();
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`axe sin violaciones serious/critical (${colorScheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await loginAsDemo(page);
-    await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "DUCKFI" })).toBeVisible();
     await expect(page).toHaveTitle(/Duckfi/); // el título llega por streaming
     for (const { path } of DESTINATIONS) {
       if (path !== "/") await page.goto(path);
@@ -95,17 +95,22 @@ test("la insignia de ambiente no se superpone con el engrane", async ({ page }) 
 // La barra de título de Window (32 px, ancho completo) queda fuera de la regla de 44 px: ver Window.tsx.
 test("la barra de título de Window es de 32 px y es el botón de minimizar", async ({ page }) => {
   await loginAsDemo(page);
+  await page.goto("/ajustes"); // ventanas sin asa (en Inicio la barra lleva el asa: ver inicio.spec)
   const bar = page.getByRole("button", { name: /minimizar/i }).first();
   const box = await bar.boundingBox();
   expect(Math.round(box?.height ?? 0)).toBe(32);
 });
 
+// En Ajustes (ventanas sin estado guardado): minimizar en Inicio guarda ui_prefs y el demo es de
+// solo lectura (Ruling 1).
 test("hidratación OK bajo la CSP: el botón minimizar alterna a restaurar", async ({ page }) => {
   const cspErrors: string[] = [];
   page.on("console", (m) => {
     if (m.type() === "error" && /content security policy/i.test(m.text())) cspErrors.push(m.text());
   });
   await loginAsDemo(page);
+  await page.goto("/ajustes");
+  await page.waitForLoadState("networkidle");
   const button = page.getByRole("button", { name: /minimizar/i }).first();
   await expect(button).toHaveAttribute("aria-expanded", "true");
   await button.click();
@@ -117,22 +122,25 @@ test("hidratación OK bajo la CSP: el botón minimizar alterna a restaurar", asy
   expect(cspErrors).toEqual([]);
 });
 
-test("hidratación bajo la CSP: minimizar inicio.exe oculta su contenido", async ({ page }) => {
+test("hidratación bajo la CSP: minimizar una ventana oculta su contenido", async ({ page }) => {
   const cspErrors: string[] = [];
   page.on("console", (m) => {
     if (m.type() === "error" && /content security policy/i.test(m.text())) cspErrors.push(m.text());
   });
   await loginAsDemo(page);
-  const bar = page.getByRole("button", { name: /minimizar inicio\.exe/i });
-  const body = page.getByText("El tablero llega en la Fase 2");
+  await page.goto("/ajustes");
+  await page.waitForLoadState("networkidle");
+  const bar = page.getByRole("button", { name: /^minimizar /i }).first();
   await expect(bar).toHaveAttribute("aria-expanded", "true");
+  const bodyId = await bar.getAttribute("aria-controls");
+  const body = page.locator(`[id="${bodyId}"]`);
   await expect(body).toBeVisible();
   await bar.click();
-  await expect(page.getByRole("button", { name: /restaurar inicio\.exe/i })).toHaveAttribute(
+  await expect(page.getByRole("button", { name: /^restaurar /i }).first()).toHaveAttribute(
     "aria-expanded",
     "false",
   );
-  await expect(body).toBeHidden();
+  await expect(body).toHaveCount(0);
   expect(cspErrors).toEqual([]);
 });
 

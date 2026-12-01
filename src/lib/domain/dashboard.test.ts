@@ -3,6 +3,7 @@ import {
   availableTodayCents,
   categoryBreakdown,
   daysRemaining,
+  maskChartAmounts,
   monthlyTrend,
   percentChange,
   periodBudgetCents,
@@ -128,5 +129,40 @@ describe("quincenaSavings", () => {
     expect(out[7]?.label).toBe("Q2 NOV");
     expect(out[7]?.rate).toBe(75);
     expect(out[6]?.rate).toBeNull();
+  });
+});
+
+describe("maskChartAmounts", () => {
+  const breakdown = [
+    { name: "Comida", colorIndex: 0, cents: 300000, pct: 75 },
+    { name: "Otros", colorIndex: 4, cents: 100000, pct: 25 },
+  ];
+  const trend = [
+    { label: "OCT", incomeCents: 2900000, expenseCents: 2000000 },
+    { label: "NOV", incomeCents: 2900000, expenseCents: 2200000 },
+  ];
+
+  it("quita los centavos de los rubros y deja los porcentajes", () => {
+    const masked = maskChartAmounts({ breakdown, trend });
+    expect(masked.breakdown).toEqual([
+      { name: "Comida", colorIndex: 0, cents: 0, pct: 75 },
+      { name: "Otros", colorIndex: 4, cents: 0, pct: 25 },
+    ]);
+  });
+
+  it("escala la tendencia: conserva la forma y las variaciones, no los montos", () => {
+    const masked = maskChartAmounts({ breakdown, trend });
+    expect(masked.trend).toEqual([
+      { label: "OCT", incomeCents: 1_000_000, expenseCents: 689_655 },
+      { label: "NOV", incomeCents: 1_000_000, expenseCents: 758_621 },
+    ]);
+    const change = (t: typeof trend) =>
+      percentChange(t[1]?.expenseCents ?? 0, t[0]?.expenseCents ?? 0);
+    expect(change(masked.trend)).toBe(change(trend));
+  });
+
+  it("sin movimientos deja la tendencia en cero", () => {
+    const empty = [{ label: "NOV", incomeCents: 0, expenseCents: 0 }];
+    expect(maskChartAmounts({ breakdown: [], trend: empty }).trend).toEqual(empty);
   });
 });

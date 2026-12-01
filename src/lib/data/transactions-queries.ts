@@ -3,19 +3,33 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { TxRow } from "@/lib/domain/transactions";
 import type { Database } from "@/lib/supabase/database.types";
 
+// PostgREST corta cada respuesta en max_rows (1000): se pide por páginas de ese tamaño.
+const PAGE_SIZE = 1000;
+
 export async function fetchTransactionRows(
   client: SupabaseClient<Database>,
   range: { from: string; to: string },
 ): Promise<TxRow[]> {
-  const { data, error } = await client
-    .from("transactions")
-    .select(
-      "id, kind, amount_cents, occurred_at, note, source, categories(name, color_index), accounts(name)",
-    )
-    .gte("occurred_at", range.from)
-    .lt("occurred_at", range.to)
-    .order("occurred_at", { ascending: false });
-  if (error) throw new Error(`No se pudieron cargar los movimientos: ${error.message}`);
+  const page = (offset: number) =>
+    client
+      .from("transactions")
+      .select(
+        "id, kind, amount_cents, occurred_at, note, source, categories(name, color_index), accounts(name)",
+      )
+      .gte("occurred_at", range.from)
+      .lt("occurred_at", range.to)
+      .order("occurred_at", { ascending: false })
+      // Desempate por id: el orden debe ser total para que las páginas no se traslapen.
+      .order("id", { ascending: false })
+      .range(offset, offset + PAGE_SIZE - 1);
+
+  const data = [];
+  for (let offset = 0; ; offset += PAGE_SIZE) {
+    const { data: rows, error } = await page(offset);
+    if (error) throw new Error(`No se pudieron cargar los movimientos: ${error.message}`);
+    data.push(...rows);
+    if (rows.length < PAGE_SIZE) break;
+  }
   return data.map((t) => ({
     id: t.id,
     kind: t.kind === "income" ? "income" : "expense",
