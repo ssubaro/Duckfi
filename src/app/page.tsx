@@ -1,35 +1,19 @@
+import { DuckMark } from "@/components/ui/DuckMark";
 import { GlassNav, type GlassNavItem } from "@/components/ui/GlassNav";
+import { IconButton } from "@/components/ui/IconButton";
 import { PixelNumber } from "@/components/ui/PixelNumber";
 import { Window } from "@/components/ui/Window";
+import { VitrinaControls } from "./VitrinaControls";
 
-// Vitrina temporal (F0) de los componentes base con datos ficticios.
-
-function Icon({ d }: { d: string }) {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      width="20"
-      height="20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-    >
-      <path d={d} strokeLinecap="square" />
-    </svg>
-  );
-}
+// Vitrina temporal de los componentes base con datos ficticios (Task 4 de F1 la reemplaza).
 
 const navItems: GlassNavItem[] = [
-  { href: "/", label: "Inicio", icon: <Icon d="M3 9 10 3l7 6v8H3z" /> },
-  { href: "/movimientos", label: "Movimientos", icon: <Icon d="M3 6h14M3 10h14M3 14h9" /> },
-  { href: "/habitos", label: "Hábitos", icon: <Icon d="M4 10l4 4 8-9" /> },
-  { href: "/metas", label: "Metas", icon: <Icon d="M10 3v14M4 17h12M10 4l6 3-6 3" /> },
-  {
-    href: "/ajustes",
-    label: "Ajustes",
-    icon: <Icon d="M10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM10 1v3M10 16v3M1 10h3M16 10h3" />,
-  },
+  { href: "/", label: "Inicio" },
+  { href: "/movimientos", label: "Movs" },
+  { href: "/habitos", label: "Hábitos" },
+  { href: "/metas", label: "Metas" },
 ];
+const fab: GlassNavItem = { href: "/movimientos/nuevo", label: "Nuevo movimiento" };
 
 const summary = [
   { label: "Ingresos", cents: 1850000, tone: "up" as const, note: "▲ 4% vs quincena anterior" },
@@ -52,11 +36,20 @@ function budgetStatus(spent: number, limit: number): string {
 export default function Home() {
   return (
     <>
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pt-6 pb-32">
-        <header>
-          <h1 className="font-mono text-sm font-bold tracking-widest uppercase">Duckfi</h1>
-          <p className="text-sm text-(--muted)">Vitrina de componentes · datos ficticios</p>
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pt-6 pb-40">
+        <header className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <DuckMark size="icon" className="h-auto w-10" />
+            <h1 className="text-[26px] leading-tight font-bold">Inicio</h1>
+          </div>
+          <IconButton label="Ajustes" shape="square" href="/ajustes">
+            <span aria-hidden="true" className="font-mono text-lg font-bold">
+              ⋯
+            </span>
+          </IconButton>
         </header>
+
+        <VitrinaControls />
 
         <section aria-labelledby="hero-label">
           <p id="hero-label" className="font-mono text-xs tracking-widest text-(--muted) uppercase">
@@ -107,22 +100,11 @@ export default function Home() {
           </ul>
         </Window>
 
-        <Window title="rubros.cfg">
-          <ul className="grid grid-cols-3 gap-2 text-xs">
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <li key={i} className="flex items-center gap-1.5">
-                <span
-                  aria-hidden="true"
-                  className="size-4 shrink-0 border border-(--line)"
-                  style={{ background: `var(--cat-${i})` }}
-                />
-                <span className="font-mono">cat-{i}</span>
-              </li>
-            ))}
-          </ul>
+        <Window title="por_pagar · 7 días" variant="secondary" aside="$2,340">
+          <p className="text-sm text-(--muted)">Renta · vence en 3 días</p>
         </Window>
       </main>
-      <GlassNav items={navItems} />
+      <GlassNav items={navItems} fab={fab} />
     </>
   );
 }

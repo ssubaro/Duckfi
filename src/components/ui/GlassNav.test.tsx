@@ -7,23 +7,35 @@ vi.mock("next/navigation", () => ({
 }));
 
 const items = [
-  { href: "/", label: "Inicio", icon: <span>I</span> },
-  { href: "/movimientos", label: "Movimientos", icon: <span>M</span> },
-  { href: "/habitos", label: "Hábitos", icon: <span>H</span> },
+  { href: "/", label: "Inicio" },
+  { href: "/movimientos", label: "Movs" },
+  { href: "/habitos", label: "Hábitos" },
+  { href: "/metas", label: "Metas" },
 ];
+const fab = { href: "/nuevo", label: "Nuevo movimiento" };
 
 describe("GlassNav", () => {
   it("marca con aria-current='page' el enlace de la ruta actual", () => {
-    render(<GlassNav items={items} />);
-    expect(screen.getByRole("link", { name: /movimientos/i })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    render(<GlassNav items={items} fab={fab} />);
+    expect(screen.getByRole("link", { name: /movs/i })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: /inicio/i })).not.toHaveAttribute("aria-current");
   });
 
   it("es una navegación etiquetada", () => {
-    render(<GlassNav items={items} />);
+    render(<GlassNav items={items} fab={fab} />);
     expect(screen.getByRole("navigation", { name: /principal/i })).toBeInTheDocument();
+  });
+
+  it("el FAB es un enlace con aria-label y queda en el centro", () => {
+    render(<GlassNav items={items} fab={fab} />);
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(5);
+    expect(links[2]).toHaveAccessibleName("Nuevo movimiento");
+    expect(links[2]).toHaveAttribute("href", "/nuevo");
+  });
+
+  it("deja la píldora sobre el indicador de inicio (safe area)", () => {
+    render(<GlassNav items={items} fab={fab} />);
+    expect(screen.getByRole("navigation").className).toContain("env(safe-area-inset-bottom)");
   });
 });

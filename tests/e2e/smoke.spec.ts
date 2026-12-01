@@ -27,14 +27,29 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-test("los elementos interactivos de GlassNav miden al menos 44 px de alto", async ({ page }) => {
+test("GlassNav muestra INICIO, MOVS, HÁBITOS, METAS y el FAB, todos de al menos 44 px", async ({
+  page,
+}) => {
   await page.goto("/");
-  const items = page.locator("nav").getByRole("link");
+  const nav = page.getByRole("navigation", { name: /principal/i });
+  for (const label of ["INICIO", "MOVS", "HÁBITOS", "METAS"]) {
+    await expect(nav.getByRole("link", { name: new RegExp(label, "i") })).toBeVisible();
+  }
+  await expect(nav.getByRole("link", { name: "Nuevo movimiento" })).toBeVisible();
+  const items = nav.getByRole("link");
   await expect(items).toHaveCount(5);
   for (const item of await items.all()) {
     const box = await item.boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
   }
+});
+
+// La barra de título de Window (32 px, ancho completo) queda fuera de la regla de 44 px: ver Window.tsx.
+test("la barra de título de Window es de 32 px y es el botón de minimizar", async ({ page }) => {
+  await page.goto("/");
+  const bar = page.getByRole("button", { name: /minimizar/i }).first();
+  const box = await bar.boundingBox();
+  expect(Math.round(box?.height ?? 0)).toBe(32);
 });
 
 test("hidratación OK bajo la CSP: el botón minimizar alterna a restaurar", async ({ page }) => {

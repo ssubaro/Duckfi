@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
 
 export interface GlassNavItem {
   href: string;
   label: string;
-  icon: ReactNode;
 }
 
 export interface GlassNavProps {
+  /** Text-only destinations; the FAB is rendered in the middle (after the first two). */
   items: GlassNavItem[];
+  fab: GlassNavItem;
 }
 
 function isActive(pathname: string, href: string): boolean {
@@ -19,36 +19,64 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Bottom navigation with a liquid-glass effect, respecting the home-indicator safe area. */
-export function GlassNav({ items }: GlassNavProps) {
+// Items are 44px tall (the mockup draws 40px) to honor the >=44px touch-target rule;
+// the 48px FAB still defines the pill height (48 + 2*6 padding).
+const ITEM = "relative flex h-11 items-center font-mono text-[11px] uppercase text-(--ink)";
+
+/**
+ * Floating liquid-glass pill. Bottom offset = the mockup's 34px design offset, or the device
+ * safe-area inset when larger, so on iPhone the pill always sits above the home indicator.
+ */
+export function GlassNav({ items, fab }: GlassNavProps) {
   const pathname = usePathname();
+  const half = Math.ceil(items.length / 2);
+
+  function renderItem(item: GlassNavItem) {
+    const active = isActive(pathname, item.href);
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        aria-current={active ? "page" : undefined}
+        className={`${ITEM} ${
+          active
+            ? "rounded-[22px] border border-(--glass-edge) bg-(--glass-lens) px-3 font-bold shadow-[inset_0_1px_0_var(--glass-hi)]"
+            : "px-2"
+        }`}
+      >
+        {item.label}
+      </Link>
+    );
+  }
 
   return (
     <nav
       aria-label="Navegación principal"
-      className="fixed inset-x-0 bottom-0 z-40 px-3 pt-2 pb-[max(env(safe-area-inset-bottom),0.5rem)]"
+      className="fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),34px)] z-40 mx-auto flex max-w-md items-center justify-between overflow-hidden rounded-[32px] border border-(--glass-edge) bg-(--glass-bg) p-1.5 shadow-[inset_0_1px_0_var(--glass-hi),inset_0_-1px_1px_var(--glass-lo),0_10px_30px_var(--glass-drop)] backdrop-blur-[18px] backdrop-saturate-[180%]"
     >
-      <ul className="mx-auto flex max-w-md items-stretch justify-around gap-1 rounded-3xl border border-[color-mix(in_srgb,var(--line)_35%,transparent)] bg-[color-mix(in_srgb,var(--surface)_75%,transparent)] p-1.5 shadow-[0_8px_24px_rgb(0_0_0/0.18),inset_0_1px_0_rgb(255_255_255/0.35)] backdrop-blur-xl backdrop-saturate-150">
-        {items.map((item) => {
-          const active = isActive(pathname, item.href);
-          return (
-            <li key={item.href} className="flex-1">
-              <Link
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={`flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1 text-xs font-medium ${
-                  active ? "bg-(--accent) text-(--on-accent)" : "text-(--ink)"
-                }`}
-              >
-                <span aria-hidden="true" className="flex size-5 items-center justify-center">
-                  {item.icon}
-                </span>
-                <span>{item.label}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-[10%] top-0 h-1/2 rounded-b-[50%] bg-gradient-to-b from-(--glass-spec) to-transparent"
+      />
+      {items.slice(0, half).map(renderItem)}
+      <Link
+        href={fab.href}
+        aria-label={fab.label}
+        className="relative flex size-12 items-center justify-center rounded-full bg-(--fab) text-(--fab-ink) shadow-[inset_0_1px_0_rgb(255_255_255/0.5)]"
+      >
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+          aria-hidden="true"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </Link>
+      {items.slice(half).map(renderItem)}
     </nav>
   );
 }
