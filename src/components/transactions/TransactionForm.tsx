@@ -58,7 +58,7 @@ function amountSize(display: string): string {
   return "text-[36px]!";
 }
 
-export function TransactionForm({
+function TransactionFormBody({
   categories,
   accounts,
   defaultAccountId,
@@ -85,28 +85,6 @@ export function TransactionForm({
     initial?.accountId ?? defaultAccountId ?? accounts[0]?.id ?? "",
   );
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? "");
-
-  // Con cacheComponents, Next conserva la pantalla anterior oculta (Activity) con su estado.
-  // Al ocultarse se ejecuta la limpieza de los efectos: ahí el formulario vuelve a su estado
-  // inicial, para que un nuevo movimiento (o reabrir uno) no herede lo tecleado antes.
-  const initialKind = initial?.kind ?? "expense";
-  const initialAmount = initial?.amount ?? "";
-  const initialAccount = initial?.accountId ?? defaultAccountId ?? accounts[0]?.id ?? "";
-  const initialCategory = initial?.categoryId ?? "";
-  const initialOccurredAt = initial?.occurredAt;
-  useEffect(
-    () => () => {
-      setKind(initialKind);
-      setAmount(initialAmount);
-      setAccountId(initialAccount);
-      setCategoryId(initialCategory);
-      setOccurredAt(initialOccurredAt ?? toDateTimeLocalInput(new Date().toISOString()));
-      setPickingDate(false);
-      setConfirming(false);
-      setDeleteError(null);
-    },
-    [initialKind, initialAmount, initialAccount, initialCategory, initialOccurredAt],
-  );
 
   // Rubros del tipo elegido, sin archivados; al editar se conserva el actual aunque esté archivado.
   const visibleCategories = useMemo(
@@ -346,5 +324,23 @@ export function TransactionForm({
           ))}
       </div>
     </form>
+  );
+}
+
+/**
+ * Con cacheComponents, Next conserva la pantalla anterior oculta (Activity) con su estado.
+ * Al ocultarse corre la limpieza del efecto y cambia la key: el formulario se remonta limpio
+ * (monto, nota, rubro, cuenta, fecha y error de la acción), así un movimiento nuevo no hereda
+ * nada del anterior.
+ */
+export function TransactionForm(props: TransactionFormProps) {
+  const [formKey, setFormKey] = useState(0);
+  useEffect(() => () => setFormKey((k) => k + 1), []);
+  return (
+    <TransactionFormBody
+      key={formKey}
+      {...props}
+      defaultOccurredAt={formKey === 0 ? props.defaultOccurredAt : undefined}
+    />
   );
 }

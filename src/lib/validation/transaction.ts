@@ -4,6 +4,13 @@ import { fromDateTimeLocalInput } from "@/lib/domain/period";
 
 const LOCAL_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
+/** Número bien formado pero por encima del tope que acepta parseAmountToCents. */
+function isOverMax(text: string): boolean {
+  const m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(text);
+  if (!m) return false;
+  return Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0")) > 1_000_000_000;
+}
+
 /**
  * Campos del formulario (texto) → datos listos para la BD. `amount` es el texto del teclado,
  * `occurredAt` el valor de un `datetime-local` en hora de CDMX; sale como ISO UTC.
@@ -22,7 +29,13 @@ export const transactionInputSchema = z
   .transform((v, ctx) => {
     const amountCents = parseAmountToCents(v.amount);
     if (amountCents === null) {
-      ctx.addIssue({ code: "custom", path: ["amount"], message: "Escribe un monto mayor a 0" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["amount"],
+        message: isOverMax(v.amount)
+          ? "El monto máximo es $10,000,000.00"
+          : "Escribe un monto mayor a 0",
+      });
       return z.NEVER;
     }
     const occurredAt = fromDateTimeLocalInput(v.occurredAt);

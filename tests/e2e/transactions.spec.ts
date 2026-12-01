@@ -149,9 +149,11 @@ test("al volver a /nuevo desde la app el formulario está limpio", async ({ page
   await loginAsDemo(page);
   await openNew(page);
   await typeAmount(page, ["7"]);
+  await page.getByLabel("Nota").fill("nota vieja");
   await page.getByRole("link", { name: "Cerrar" }).click();
   await expect(page).toHaveURL(/\/$/);
   await page.getByRole("navigation").getByRole("link", { name: "Nuevo movimiento" }).click();
   await expect(page).toHaveURL(/\/nuevo$/);
   await expect(page.locator("[data-testid=amount-display]:visible")).toHaveText("−$0");
+  await expect(page.locator("input[aria-label=Nota]:visible")).toHaveValue("");
 });

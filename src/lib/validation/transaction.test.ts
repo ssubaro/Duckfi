@@ -41,6 +41,18 @@ describe("transactionInputSchema", () => {
     expect(firstError({ ...valid, amount: "abc" })).toBe("Escribe un monto mayor a 0");
   });
 
+  it("tope de $10,000,000.00: pasa en el límite y da un mensaje propio arriba", () => {
+    expect(transactionInputSchema.parse({ ...valid, amount: "10000000.00" }).amountCents).toBe(
+      1_000_000_000,
+    );
+    expect(firstError({ ...valid, amount: "10000000.01" })).toBe(
+      "El monto máximo es $10,000,000.00",
+    );
+    expect(firstError({ ...valid, amount: "99999999.99" })).toBe(
+      "El monto máximo es $10,000,000.00",
+    );
+  });
+
   it("nota de 281 caracteres → error; 280 pasa", () => {
     expect(firstError({ ...valid, note: "a".repeat(281) })).toBe("Máximo 280 caracteres");
     expect(transactionInputSchema.safeParse({ ...valid, note: "a".repeat(280) }).success).toBe(
