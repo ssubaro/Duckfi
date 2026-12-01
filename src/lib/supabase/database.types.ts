@@ -126,6 +126,101 @@ export type Database = {
         };
         Relationships: [];
       };
+      habit_categories: {
+        Row: {
+          category_id: string;
+          habit_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category_id: string;
+          habit_id: string;
+          user_id?: string;
+        };
+        Update: {
+          category_id?: string;
+          habit_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "habit_categories_category_id_user_id_fkey";
+            columns: ["category_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "habit_categories_habit_id_user_id_fkey";
+            columns: ["habit_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "habits";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      habit_logs: {
+        Row: {
+          created_at: string;
+          date: string;
+          done: boolean;
+          habit_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          date: string;
+          done?: boolean;
+          habit_id: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          date?: string;
+          done?: boolean;
+          habit_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "habit_logs_habit_id_user_id_fkey";
+            columns: ["habit_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "habits";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      habits: {
+        Row: {
+          active: boolean;
+          created_at: string;
+          id: string;
+          name: string;
+          sort_order: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          created_at?: string;
+          id?: string;
+          name: string;
+          sort_order?: number;
+          user_id?: string;
+        };
+        Update: {
+          active?: boolean;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          sort_order?: number;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       login_attempts: {
         Row: {
           attempted_at: string;
@@ -268,6 +363,7 @@ export type Database = {
         Returns: Json;
       };
       clear_login_failures: { Args: Record<PropertyKey, never>; Returns: undefined };
+      habit_streak: { Args: { p_habit_id: string; p_today?: string }; Returns: number };
       login_failures_count: { Args: { p_email: string }; Returns: number };
       login_locked_until: { Args: { p_email: string }; Returns: string };
       period_bounds: {
@@ -278,6 +374,10 @@ export type Database = {
         }[];
       };
       record_login_failure: { Args: { p_email: string }; Returns: undefined };
+      save_habit: {
+        Args: { p_category_ids: string[]; p_id: string; p_name: string };
+        Returns: string;
+      };
     };
     Enums: {
       [_ in never]: never;
