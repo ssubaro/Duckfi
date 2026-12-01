@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { GlassNav } from "./GlassNav";
 
 const nav = vi.hoisted(() => ({ pathname: "/movimientos" }));
@@ -16,6 +16,10 @@ const items = [
 const fab = { href: "/nuevo", label: "Nuevo movimiento" };
 
 describe("GlassNav", () => {
+  afterEach(() => {
+    nav.pathname = "/movimientos";
+  });
+
   it("marca con aria-current='page' el enlace de la ruta actual", () => {
     render(<GlassNav items={items} fab={fab} />);
     expect(screen.getByRole("link", { name: /movs/i })).toHaveAttribute("aria-current", "page");
@@ -27,7 +31,6 @@ describe("GlassNav", () => {
     render(<GlassNav items={items} fab={fab} />);
     expect(screen.getByRole("link", { name: /movs/i })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: /inicio/i })).not.toHaveAttribute("aria-current");
-    nav.pathname = "/movimientos";
   });
 
   it("es una navegación etiquetada", () => {

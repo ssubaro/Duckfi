@@ -116,3 +116,22 @@ test("hidratación OK bajo la CSP: el botón minimizar alterna a restaurar", asy
   );
   expect(cspErrors).toEqual([]);
 });
+
+test("hidratación bajo la CSP: minimizar inicio.exe oculta su contenido", async ({ page }) => {
+  const cspErrors: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error" && /content security policy/i.test(m.text())) cspErrors.push(m.text());
+  });
+  await loginAsDemo(page);
+  const bar = page.getByRole("button", { name: /minimizar inicio\.exe/i });
+  const body = page.getByText("El tablero llega en la Fase 2");
+  await expect(bar).toHaveAttribute("aria-expanded", "true");
+  await expect(body).toBeVisible();
+  await bar.click();
+  await expect(page.getByRole("button", { name: /restaurar inicio\.exe/i })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  await expect(body).toBeHidden();
+  expect(cspErrors).toEqual([]);
+});
