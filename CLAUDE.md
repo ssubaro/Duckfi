@@ -1,0 +1,72 @@
+# CLAUDE.md — Duckfi
+
+App web privada (PWA) de finanzas personales y hábitos, un solo usuario, iPhone. Repo público y portafolio QA → dev. Spec: `docs/specs/2026-11-30-duckfi-design.md`. Planes: `docs/plans/`.
+
+## Stack
+
+Node 22, npm, Next.js 16 (App Router, TypeScript estricto), Tailwind CSS v4, Supabase (Postgres, Auth, Edge Functions; CLI vía npm, requiere Docker Desktop), Zod, Vitest + Testing Library, Playwright + `@axe-core/playwright`, GitHub Actions, Vercel, gitleaks.
+
+Next.js 16 tiene cambios incompatibles: lee `AGENTS.md` y la documentación en `node_modules/next/dist/docs/` antes de escribir código de Next.
+
+## Comandos
+
+- `npm run dev` — Next.js local
+- `npm run dev:lan` — `next dev -H 0.0.0.0` para probar en el iPhone por Wi-Fi
+- `npm test` — unitarias (Vitest)
+- `npm run test:int` — integración contra Supabase local
+- `npm run test:e2e` — Playwright (viewport 402×874) + axe
+- `npm run db:start` — `supabase start` (Docker)
+- `npm run db:stop` — `supabase stop`
+- `npm run db:reset` — recrea la BD local con migraciones y seed
+- `npm run db:types` — regenera los tipos de TypeScript desde la BD
+- `npm run typecheck` — `tsc --noEmit`
+- `npm run lint`
+- `npm run format` — Prettier
+- `npm run test:cov` — unitarias con cobertura
+
+## Estructura de carpetas
+
+```
+src/
+  app/                 rutas (App Router); (auth)/login, (app)/... en F1+
+  components/ui/       componentes base del sistema de diseño
+  lib/domain/          lógica pura: dinero, periodos, rachas… (sin React/Supabase)
+  lib/supabase/        clientes server/browser
+  lib/env.ts           variables de entorno validadas con Zod
+  styles/tokens.css    tokens de color/tipografía
+supabase/
+  migrations/  seed.sql  functions/  config.jsonc
+tests/
+  integration/         Vitest contra Supabase local
+  e2e/                 Playwright
+docs/  specs/ plans/ adr/
+```
+
+## Convenciones
+
+- Nombres en inglés en código; textos de UI y docs en español.
+- TS estricto (`strict`, `noUncheckedIndexedAccess`). Server Actions + Zod.
+- Montos en centavos (`bigint` en BD); zona horaria `America/Mexico_City`; moneda MXN.
+- Toda tabla: `user_id uuid not null default auth.uid() references auth.users` + RLS `user_id = auth.uid()`.
+- Fuentes: DotGothic16 (solo números grandes), Space Grotesk (UI), Space Mono (barras de título/etiquetas).
+- Tokens de color exactamente como la tabla de §6 del spec (claro/oscuro).
+- Botones táctiles ≥ 44 px; `viewport-fit=cover` + `env(safe-area-inset-*)`.
+- Lógica pura en `src/lib/domain` con cobertura ≥ 80%.
+- TDD: cada tarea empieza por la prueba que falla.
+- Commits convencionales (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `ci:`).
+- Costo $0: nada que pida tarjeta.
+
+## Seguridad
+
+- Nunca commitear `.env*` (solo `.env.example` con valores falsos). `gitleaks` corre en CI.
+- Siempre RLS en todas las tablas; la prueba de integración falla si falta.
+- La llave secreta de Supabase (`service_role` / `sb_secret_…`) nunca llega al cliente ni a Next.js.
+- Seed ficticio; el repo es público.
+
+## Flujo de ramas
+
+`main` (prod) · `qa` · `dev` (integración). `feat/*` desde `dev` → PR a `dev` → PR `dev` → `qa` → revisión en iPhone → PR `qa` → `main`. Hotfix desde `main` con back-merge. Ver `docs/environments.md`.
+
+## Definición de terminado
+
+typecheck + lint + unit + integración + e2e/axe en verde, y revisión en qa (iPhone). El PR incluye la sección "Asistencia de IA".
