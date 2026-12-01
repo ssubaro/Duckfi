@@ -25,7 +25,7 @@ export function Donut({ breakdown, hidden }: { breakdown: CategorySlice[]; hidde
       >
         <div className="flex size-16 flex-col items-center justify-center rounded-full bg-(--surface) text-[11px] text-(--muted)">
           <span>Gastado</span>
-          <span className="font-[DotGothic16,monospace] text-[15px] text-(--ink)">
+          <span className="font-pixel text-[15px] text-(--ink)">
             {formatCompactMXN(total, { hidden })}
           </span>
         </div>

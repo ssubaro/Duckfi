@@ -1,12 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
-import { loadEnvConfig } from "@next/env";
 import { expect, test, type Page } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
-import { loginAsDemo, loginAsPrefs, PREFS_EMAIL, PREFS_PASSWORD } from "./auth";
+import { FORMATTED_AMOUNT, loginAsDemo, loginAsPrefs, prefsClient } from "./auth";
 
 const AMOUNT = /\$\d/;
-// Monto con formato en el HTML/payload RSC (ver prefs.spec.ts): con signo, miles o centavos.
-const FORMATTED_AMOUNT = /[−+]\$\d|\$\d{1,3}(?:,\d{3})+|\$\d+\.\d\d/;
 
 async function openInicio(page: Page, path = "/"): Promise<void> {
   if (path !== "/" || !page.url().endsWith("/")) await page.goto(path);
@@ -181,21 +177,6 @@ for (const colorScheme of ["light", "dark"] as const) {
 test.describe("con el usuario prefs", () => {
   test.describe.configure({ mode: "serial" });
   test.skip(({ browserName }) => browserName !== "chromium", "muta ui_prefs: solo chromium");
-
-  async function prefsClient() {
-    loadEnvConfig(process.cwd());
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
-      { auth: { persistSession: false } },
-    );
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: PREFS_EMAIL,
-      password: PREFS_PASSWORD,
-    });
-    if (error || !data.user) throw new Error(`No se pudo entrar como prefs: ${error?.message}`);
-    return { supabase, userId: data.user.id };
-  }
 
   async function resetPrefs() {
     const { supabase, userId } = await prefsClient();

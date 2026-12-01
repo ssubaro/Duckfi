@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { connection } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import {
@@ -27,6 +28,5 @@ export async function listAccounts(opts?: ListOptions): Promise<Account[]> {
   return fetchAccounts(await serverClient(), opts);
 }
 
-export async function getProfile(): Promise<Profile> {
-  return fetchProfile(await serverClient());
-}
+// cache() de React: una sola lectura por petición (Inicio la pide varias veces); nunca cruza usuarios.
+export const getProfile = cache(async (): Promise<Profile> => fetchProfile(await serverClient()));

@@ -1,8 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { loadEnvConfig } from "@next/env";
 import { expect, test, type Page } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
-import { loginAsPrefs, PREFS_EMAIL, PREFS_PASSWORD } from "./auth";
+import { loginAsPrefs, prefsClient } from "./auth";
 
 // Mutan el perfil prefs (Ruling 1): en serie, solo chromium, y se restauran los valores.
 test.describe.configure({ mode: "serial" });
@@ -12,17 +10,7 @@ test.use({ colorScheme: "light" });
 const BUDGET_ERROR = "Escribe un monto mayor a $0 y hasta $1,000,000.";
 
 test.afterAll(async () => {
-  loadEnvConfig(process.cwd());
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
-    { auth: { persistSession: false } },
-  );
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: PREFS_EMAIL,
-    password: PREFS_PASSWORD,
-  });
-  if (error || !data.user) throw new Error(`No se pudo restaurar prefs: ${error?.message}`);
+  const { supabase, userId } = await prefsClient();
   const { error: updateError } = await supabase
     .from("profiles")
     .update({
@@ -31,7 +19,7 @@ test.afterAll(async () => {
       period_budget_cents: 600000,
       private_on_open: false,
     })
-    .eq("user_id", data.user.id);
+    .eq("user_id", userId);
   if (updateError) throw new Error(`No se pudo restaurar prefs: ${updateError.message}`);
 });
 
@@ -83,7 +71,7 @@ test("OSCURO aplica el tema y sobrevive a recargar", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.getByRole("radio", { name: "OSCURO" })).toHaveAttribute("aria-checked", "true");
   await page.waitForLoadState("networkidle");
-  await page.getByRole("radio", { name: "AUTO" }).click();
+  await saveAfter(page, () => page.getByRole("radio", { name: "AUTO" }).click());
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.*/);
 });
 
@@ -99,7 +87,7 @@ test("MES como periodo por defecto abre Movimientos en mes", async ({ page }) =>
     })
     .toMatch(/mes/i);
   await openSettings(page);
-  await page.getByRole("radio", { name: "QUINCENA" }).click();
+  await saveAfter(page, () => page.getByRole("radio", { name: "QUINCENA" }).click());
   await expect(page.getByRole("radio", { name: "QUINCENA" })).toHaveAttribute(
     "aria-checked",
     "true",
@@ -158,3 +146,52 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(blocking.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) }))).toEqual([]);
   });
 }
+
+// Al final: dejan el tema en oscuro (afterAll lo restaura); los axe de arriba corren con `auto`.
+test("el tema oscuro se guarda y se aplica antes de hidratar", async ({ page }) => {
+  await loginAsPrefs(page);
+  await page.goto("/movimientos");
+  await page.waitForLoadState("networkidle"); // hidratado: el botón ya responde
+  const html = page.locator("html");
+  await expect(html).not.toHaveAttribute("data-theme", /.*/);
+
+  const saved = page.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().includes("/movimientos"),
+  );
+  await page.getByRole("button", { name: "Cambiar a modo oscuro" }).click();
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByRole("button", { name: "Cambiar a modo claro" })).toBeVisible();
+  await saved;
+
+  // El script del <head> viene en el HTML del servidor.
+  const serverHtml = await (await page.request.get("/")).text();
+  expect(serverHtml).toMatch(/<head>[\s\S]*<script id="duckfi-theme">[\s\S]*<\/head>/);
+
+  // Tras recargar, el atributo ya está en domcontentloaded.
+  await page.reload({ waitUntil: "domcontentloaded" });
+  expect(await page.content()).toMatch(/<html[^>]*data-theme="dark"/);
+
+  // Prueba fuerte: sin el JS de Next (sin hidratar) el script inline basta.
+  await page.route("**/_next/static/**/*.js", (route) => route.abort());
+  await page.goto("/");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveCount(1);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#0E1D57");
+  await page.unroute("**/_next/static/**/*.js");
+
+  // Ya hidratado sigue habiendo una sola meta (React no administra las de theme-color).
+  await page.goto("/movimientos");
+  await page.waitForLoadState("networkidle");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveCount(1);
+});
+
+test("dispositivo nuevo: sin cookie el tema sale del perfil", async ({ page, context }) => {
+  await loginAsPrefs(page);
+  await context.clearCookies({ name: "duckfi_theme" });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect
+    .poll(async () => (await context.cookies()).find((c) => c.name === "duckfi_theme")?.value)
+    .toBe("dark");
+});
