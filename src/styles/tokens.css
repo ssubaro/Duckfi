@@ -1,0 +1,89 @@
+/*
+ * Tokens de diseño de Duckfi — valores exactos de la tabla §6 del spec.
+ * Tema: claro por defecto; oscuro con [data-theme="dark"] o, sin data-theme,
+ * siguiendo prefers-color-scheme. [data-theme="light"] fuerza claro.
+ */
+
+:root {
+  color-scheme: light;
+
+  --bg: #efeee9;
+  --surface: #ffffff;
+  --ink: #111111;
+  --muted: #4a4a4a;
+  --line: #111111;
+  --shadow: #111111;
+  --accent: #2a2dff;
+  --on-accent: #ffffff;
+  --up: #15803d;
+  --warn: #a3360f;
+  --expense: #c0262d;
+  --bar-primary: #2a2dff;
+  --bar-primary-ink: #ffffff;
+  --bar-secondary: #111111;
+  --bar-secondary-ink: #efeee9;
+  --cat-0: #2a2dff;
+  --cat-1: #cdb8f5;
+  --cat-2: #f2a23a;
+  --cat-3: #9fe3c9;
+  --cat-4: #4a4a4a;
+  --cat-5: #f5a8d8;
+
+  /* Forma "Ventanas retro" */
+  --border-width: 2px;
+  --shadow-offset: 4px;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0e1d57;
+  --surface: #13256a;
+  --ink: #ffffff;
+  --muted: #b9c3e6;
+  --line: #3a51a8;
+  --shadow: #050c2e;
+  --accent: #e4e86f;
+  --on-accent: #0e1d57;
+  --up: #7ee2a8;
+  --warn: #f08a80;
+  --expense: #f27a70;
+  --bar-primary: #e4e86f;
+  --bar-primary-ink: #0e1d57;
+  --bar-secondary: #ffffff;
+  --bar-secondary-ink: #0e1d57;
+  --cat-0: #e4e86f;
+  --cat-1: #f08a80;
+  --cat-2: #9fe3c9;
+  --cat-3: #b9a4f0;
+  --cat-4: #6e7fc0;
+  --cat-5: #f5a8d8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --bg: #0e1d57;
+    --surface: #13256a;
+    --ink: #ffffff;
+    --muted: #b9c3e6;
+    --line: #3a51a8;
+    --shadow: #050c2e;
+    --accent: #e4e86f;
+    --on-accent: #0e1d57;
+    --up: #7ee2a8;
+    --warn: #f08a80;
+    --expense: #f27a70;
+    --bar-primary: #e4e86f;
+    --bar-primary-ink: #0e1d57;
+    --bar-secondary: #ffffff;
+    --bar-secondary-ink: #0e1d57;
+    --cat-0: #e4e86f;
+    --cat-1: #f08a80;
+    --cat-2: #9fe3c9;
+    --cat-3: #b9a4f0;
+    --cat-4: #6e7fc0;
+    --cat-5: #f5a8d8;
+  }
+}

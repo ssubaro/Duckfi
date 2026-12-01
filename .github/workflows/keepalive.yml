@@ -1,0 +1,44 @@
+name: Keepalive Supabase
+
+# Evita la pausa por inactividad (7 días) del plan Free. 15:00 UTC = 9:00 CDMX.
+on:
+  schedule:
+    - cron: "0 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    name: ping (${{ matrix.env }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [qa, prod]
+    env:
+      # Repo-level (Settings > Secrets and variables > Actions), NO environments: así no
+      # esperan aprobación ni restricción de ramas. La publishable key no es secreta.
+      SUPABASE_URL: ${{ matrix.env == 'prod' && vars.SUPABASE_URL_PROD || vars.SUPABASE_URL_QA }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ matrix.env == 'prod' && vars.SUPABASE_PUBLISHABLE_KEY_PROD || vars.SUPABASE_PUBLISHABLE_KEY_QA }}
+    steps:
+      - name: Consulta REST ligera
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::Faltan las variables de repo SUPABASE_URL_* / SUPABASE_PUBLISHABLE_KEY_* de ${{ matrix.env }}"
+            exit 1
+          fi
+          # SELECT ligero vía PostgREST con la llave publishable: toca Postgres de verdad (a
+          # diferencia de /auth/v1/settings). Sin sesión, RLS devuelve 200 con [] (es éxito).
+          # Si la tabla se renombra, actualiza la consulta.
+          code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            "${SUPABASE_URL%/}/rest/v1/categories?select=id&limit=1")"
+          echo "HTTP $code"
+          case "$code" in
+            2??) echo "OK" ;;
+            *) echo "::error::Keepalive de ${{ matrix.env }} falló con HTTP $code"; exit 1 ;;
+          esac
