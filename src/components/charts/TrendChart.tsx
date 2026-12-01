@@ -11,18 +11,27 @@ const W = 320;
 const H = 120;
 const PAD = 10;
 
-function trendNote(trend: TrendPoint[], hidden: boolean): string {
+type Tone = "up" | "expense" | "flat";
+
+function trendNote(trend: TrendPoint[], hidden: boolean): { text: string; tone: Tone } | null {
   const last = trend[trend.length - 1];
-  if (!last) return "";
+  if (!last) return null;
   if (hidden) {
     const prev = trend[trend.length - 2];
     const change = prev ? percentChange(last.expenseCents, prev.expenseCents) : null;
-    if (change === null) return "";
-    return `gastos ${change <= 0 ? "▼" : "▲"} ${Math.abs(change)}%`;
+    if (change === null) return null;
+    if (change === 0) return { text: "gastos sin cambio", tone: "flat" };
+    return {
+      text: `gastos ${change < 0 ? "▼" : "▲"} ${Math.abs(change)}%`,
+      tone: change < 0 ? "up" : "expense",
+    };
   }
   const net = last.incomeCents - last.expenseCents;
   const sign = net >= 0 ? "+" : "";
-  return `${last.label.toLowerCase()}: ${sign}${formatCompactMXN(net)}`;
+  return {
+    text: `${last.label.toLowerCase()}: ${sign}${formatCompactMXN(net)}`,
+    tone: net >= 0 ? "up" : "expense",
+  };
 }
 
 export function TrendChart({ trend, hidden }: { trend: TrendPoint[]; hidden: boolean }) {
@@ -48,7 +57,19 @@ export function TrendChart({ trend, hidden }: { trend: TrendPoint[]; hidden: boo
           <span aria-hidden="true" className="h-[3px] w-3.5 bg-(--expense)" />
           Gastos
         </span>
-        {note && <span className="ml-auto font-semibold text-(--up)">{note}</span>}
+        {note && (
+          <span
+            className={`ml-auto font-semibold ${
+              note.tone === "up"
+                ? "text-(--up)"
+                : note.tone === "expense"
+                  ? "text-(--expense)"
+                  : "text-(--muted)"
+            }`}
+          >
+            {note.text}
+          </span>
+        )}
       </div>
       <svg
         width="100%"

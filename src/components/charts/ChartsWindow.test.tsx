@@ -91,4 +91,41 @@ describe("ChartsWindow", () => {
     fireEvent.click(screen.getByRole("tab", { name: "AHORRO" }));
     expect(screen.getByText("Q2 NOV")).toBeInTheDocument();
   });
+
+  describe("color de la nota de tendencia", () => {
+    const withLast = (income: number, expense: number, prevExpense = 800_000) =>
+      trend.map((t, i) =>
+        i === 5
+          ? { ...t, incomeCents: income, expenseCents: expense }
+          : i === 4
+            ? { ...t, expenseCents: prevExpense }
+            : t,
+      );
+    const open = (props: Partial<Parameters<typeof ChartsWindow>[0]>) => {
+      setup(props);
+      fireEvent.click(screen.getByRole("tab", { name: "TENDENCIA" }));
+    };
+
+    it("neto negativo usa el color de gasto", () => {
+      open({ trend: withLast(500_000, 620_000) });
+      expect(screen.getByText(/^nov: −/)).toHaveClass("text-(--expense)");
+    });
+    it("neto positivo usa el color up", () => {
+      open({});
+      expect(screen.getByText("nov: +$5.1k")).toHaveClass("text-(--up)");
+    });
+    it("privado: gastos ▲ usa el color de gasto", () => {
+      open({ hidden: true, trend: withLast(1_000_000, 872_000) });
+      expect(screen.getByText("gastos ▲ 9%")).toHaveClass("text-(--expense)");
+    });
+    it("privado: gastos ▼ usa el color up", () => {
+      open({ hidden: true });
+      expect(screen.getByText("gastos ▼ 23%")).toHaveClass("text-(--up)");
+    });
+    it("privado: 0% se lee sin cambio, no ▼ 0%", () => {
+      open({ hidden: true, trend: withLast(1_000_000, 800_000) });
+      expect(screen.getByText("gastos sin cambio")).toBeInTheDocument();
+      expect(screen.queryByText(/▼ 0%/)).toBeNull();
+    });
+  });
 });
