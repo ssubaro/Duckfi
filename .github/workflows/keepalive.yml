@@ -31,12 +31,12 @@ jobs:
             echo "::error::Faltan las variables de repo SUPABASE_URL_* / SUPABASE_PUBLISHABLE_KEY_* de ${{ matrix.env }}"
             exit 1
           fi
-          # GET público a la API del proyecto con la llave publishable. Se usa /auth/v1/settings
-          # porque el root de /rest/v1/ (OpenAPI) puede exigir la llave secreta. Cuando existan
-          # tablas (F1) conviene cambiar a un SELECT ligero: /rest/v1/<tabla>?select=id&limit=1
+          # SELECT ligero vía PostgREST con la llave publishable: toca Postgres de verdad (a
+          # diferencia de /auth/v1/settings). Sin sesión, RLS devuelve 200 con [] (es éxito).
+          # Si la tabla se renombra, actualiza la consulta.
           code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 \
             -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
-            "${SUPABASE_URL%/}/auth/v1/settings")"
+            "${SUPABASE_URL%/}/rest/v1/categories?select=id&limit=1")"
           echo "HTTP $code"
           case "$code" in
             2??) echo "OK" ;;

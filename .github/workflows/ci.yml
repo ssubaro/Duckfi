@@ -80,6 +80,9 @@ jobs:
     name: gitleaks
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read # gitleaks-action lista los commits del PR; verificar en el primer PR
     steps:
       - uses: actions/checkout@v4
         with:
