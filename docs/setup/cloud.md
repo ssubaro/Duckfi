@@ -22,6 +22,14 @@ Repite para **`duckfi-qa`** y **`duckfi-prod`** (Supabase Free permite 2 proyect
 
 **Nunca** uses ni copies la llave secreta (`sb_secret_...` / `service_role`) en Vercel ni en GitHub.
 
+### Bloqueo de login: solo protección de UX
+
+El bloqueo de 3 intentos en 15 minutos (`login_attempts`) vive en la Server Action de `/login`. **No es una defensa contra fuerza bruta**: la publishable key es pública y permite llamar a Supabase Auth directamente (`POST /auth/v1/token?grant_type=password`) sin pasar por Duckfi. Por eso, en **cada** proyecto:
+
+- Usa una contraseña **larga y aleatoria** (gestor de contraseñas, 20+ caracteres) para el único usuario de prod y para el demo de qa (`QA_DEMO_PASSWORD`).
+- Baja los rate limits de Auth: Authentication > Rate Limits (p. ej. el de inicios de sesión/verificaciones por IP al mínimo razonable para un solo usuario).
+- Activa CAPTCHA si lo necesitas: Authentication > Attack Protection > Enable CAPTCHA protection (hCaptcha o Turnstile). Ojo: con CAPTCHA activo, `/login` tendría que enviar el `captchaToken`; F1 no lo hace, así que activarlo requiere ese cambio primero.
+
 ## 2. Secrets de GitHub por environment
 
 En el repo: Settings > Environments > New environment: **`qa`** y **`prod`**.
@@ -101,4 +109,14 @@ Si instalas `gh` (<https://cli.github.com>) y haces `gh auth login`, puedes crea
 2. Prueba negativa de gitleaks: en una rama desechable commitea una llave falsa con formato realista; el job `gitleaks` debe fallar. Borra la rama.
 3. Actions > Keepalive Supabase > Run workflow: ambos jobs en verde.
 4. PR `dev` -> `qa`: migración aplicada en `duckfi-qa`; Vercel qa muestra la vitrina con badge "QA".
-5. PR `qa` -> `main`: aprueba el environment `prod`; despliegue de producción sin badge.
+5. **Prueba de humo de la Edge Function `capture` en qa (antes de promover a `main`).** Tras el primer despliegue de qa, inicia sesión en Vercel qa, genera un token en Ajustes › Atajo de iOS y haz una captura real (sustituye los marcadores; no pegues el token en ningún archivo ni chat):
+
+   ```bash
+   curl -i -X POST "https://<qa-project-ref>.supabase.co/functions/v1/capture" \
+     -H "Authorization: Bearer <token-dfk-de-qa>" \
+     -H "Content-Type: application/json" \
+     -d '{"amount": 1.5, "category": "Comida", "idempotency_key": "smoke-<fecha-y-hora>-<aleatorio>"}'
+   ```
+
+   Esperado: `HTTP 200` y el cuerpo `✓ Comida −$1.50`; el movimiento aparece en MOVS › filtro iPhone. Repetir el mismo comando debe responder `✓ Ya registrado: Comida −$1.50` sin crear otro. Un `500` «No se guardó…» suele indicar que falta `SUPABASE_SERVICE_ROLE_KEY`: la función la lee de `Deno.env` y depende de que el runtime hospedado de Edge Functions la inyecte automáticamente (no se configura como secret; revisa Edge Functions > capture > Logs). Borra el movimiento de prueba y, si quieres, regenera el token.
+6. PR `qa` -> `main`: aprueba el environment `prod`; despliegue de producción sin badge.
