@@ -12,7 +12,7 @@ Repite para **`duckfi-qa`** y **`duckfi-prod`** (Supabase Free permite 2 proyect
 2. Nombre: `duckfi-qa` / `duckfi-prod`. Región: la más cercana (p. ej. `us-east-1` o `us-west-1`; para CDMX suele ser la de EE. UU. más cercana disponible).
 3. Genera una contraseña de base de datos fuerte y guárdala en tu gestor de contraseñas (la usarás como `SUPABASE_DB_PASSWORD`).
 4. **Deshabilitar signup**: Authentication > Sign In / Providers > desactiva "Allow new users to sign up" (y deja solo Email).
-5. **prod**: crea el único usuario desde el Dashboard (Authentication > Users > Add user > Create new user, marca "Auto Confirm User").
+5. **prod**: crea el único usuario desde el Dashboard (Authentication > Users > Add user > Create new user, marca "Auto Confirm User"). Ese usuario aún no tiene fila en `profiles`: F1 añade el trigger/upsert que la crea.
 6. **qa**: el usuario demo lo crea el seed (lo corre el workflow `db-migrate` solo si la BD está vacía).
 7. Anota por proyecto (Project Settings > API / General):
    - Project URL (`https://<ref>.supabase.co`) -> `SUPABASE_URL_QA` o `SUPABASE_URL_PROD` (variable de repo) y `NEXT_PUBLIC_SUPABASE_URL` en Vercel
@@ -49,9 +49,9 @@ El keepalive **no usa environments** (los Required reviewers de `prod` lo bloque
 Nota: GitHub desactiva los workflows programados tras 60 días sin actividad en el repo; si pasa, reactívalo en la pestaña Actions (o haz cualquier commit).
 
 Los workflows (`.github/workflows/`):
-- `ci.yml`: `quality`, `integration`, `e2e`, `gitleaks` en PRs a `dev`/`qa`/`main` y push a `dev`.
+- `ci.yml` (el job `gitleaks` pide `pull-requests: read`; verifícalo en el primer PR): `quality`, `integration`, `e2e`, `gitleaks` en PRs a `dev`/`qa`/`main` y push a `dev`.
 - `db-migrate.yml`: push a `qa` -> migra `duckfi-qa`; push a `main` -> migra `duckfi-prod` (con aprobación). En qa corre el seed **solo si `auth.users` está vacío**; en prod nunca. Nunca se usa `db reset --linked`.
-- `keepalive.yml` (usa variables de **repo**, ver abajo): diario 15:00 UTC (9:00 CDMX) consulta ambos proyectos para evitar la pausa de 7 días. Puedes lanzarlo a mano desde la pestaña Actions (`workflow_dispatch`).
+- `keepalive.yml` (usa variables de **repo**, ver arriba): diario 15:00 UTC (9:00 CDMX) hace `GET /rest/v1/categories?select=id&limit=1` (toca Postgres de verdad; `200 []` es éxito) en ambos proyectos para evitar la pausa de 7 días. Puedes lanzarlo a mano desde la pestaña Actions (`workflow_dispatch`).
 
 ## 3. Vercel
 
@@ -67,8 +67,18 @@ Los workflows (`.github/workflows/`):
 
    Para "Preview rama `qa`": al agregar la variable elige el entorno **Preview** y limítala a la rama `qa` (Branch: `qa`). No definas variables de Preview para otras ramas.
 4. **Dominio fijo para qa**: Settings > Domains > Add > `duckfi-qa.vercel.app` (o el nombre libre que prefieras) y asígnalo a la rama Git `qa`. Producción usa el dominio de Production (`duckfi.vercel.app` o el disponible).
-5. **Deploy Hooks** (Settings > Git > Deploy Hooks): crea dos. `qa-deploy` con rama `qa` (despliega como Preview, con las variables de Preview de qa) y `prod-deploy` con rama `main` (despliega como Production). Copia cada URL al secret `VERCEL_DEPLOY_HOOK_URL` del environment GitHub correspondiente (`qa` / `prod`). Trata la URL como secreta: cualquiera con ella puede disparar despliegues.
-6. Primer despliegue: empuja `qa` y `main` cuando existan (el workflow `db-migrate` dispara el hook); verifica que qa muestre el badge "QA" y prod no.
+5. **Production Branch** (Settings > Git > Production Branch = `main`). Vercel toma por defecto la rama por defecto de GitHub (`dev`) al importar; sin este paso el hook de `main` construiría un Preview sin las variables de Production. Hazlo **antes** de crear los hooks.
+6. **Deploy Hooks** (Settings > Git > Deploy Hooks): crea dos. `qa-deploy` con rama `qa` (despliega como Preview, con las variables de Preview de qa) y `prod-deploy` con rama `main` (despliega como Production). Copia cada URL al secret `VERCEL_DEPLOY_HOOK_URL` del environment GitHub correspondiente (`qa` / `prod`). Trata la URL como secreta: cualquiera con ella puede disparar despliegues.
+7. Primer despliegue: ver "Primer arranque" abajo; verifica que qa muestre el badge "QA" y prod no.
+
+   Nota: si Vercel ignorara los Deploy Hooks por `deploymentEnabled: false`, la alternativa es quitar esa clave de `vercel.json` y usar un `ignoreCommand` (p. ej. `exit 1` salvo que se defina una variable de despliegue) para bloquear los builds por git push, dejando que solo el hook construya.
+
+## Primer arranque (orden obligatorio)
+
+1. Empuja `dev` y `qa` desde el `main` actual (`ca5caed`, sin workflows: nada se dispara): `git push origin main:dev main:qa`.
+2. En GitHub, pon `dev` como rama por defecto.
+3. Completa las secciones 1 a 3 **por completo** (proyectos, environments, Required reviewers en `prod`, todos los secrets y variables, Production Branch de Vercel) **antes** de cualquier push a `qa` o `main`.
+4. Abre el PR `feat/f0-base` -> `dev`; activa la protección de ramas (sección 4) cuando los checks estén en verde; luego PR `dev` -> `qa` -> `main`.
 
 ## 4. Protección de ramas
 
@@ -79,7 +89,7 @@ Settings > Branches > Add branch ruleset (o classic rule) para **`main`**, **`qa
 - Require branches to be up to date before merging (recomendado).
 - Block force pushes; Restrict deletions.
 
-Nota: `integration` falla hasta que existan `supabase/` y los scripts `db:*` / `test:int` (tarea 3 de F0); no actives la regla hasta que el CI esté verde.
+Activa la regla cuando el CI esté verde (los 4 checks existen desde el inicio, incluido `integration`).
 
 ## 5. GitHub CLI (opcional)
 

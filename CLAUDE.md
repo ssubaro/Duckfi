@@ -10,18 +10,19 @@ Next.js 16 tiene cambios incompatibles: lee `AGENTS.md` y la documentación en `
 
 ## Comandos
 
-(Algunos scripts los crean tareas posteriores de F0.)
-
 - `npm run dev` — Next.js local
 - `npm run dev:lan` — `next dev -H 0.0.0.0` para probar en el iPhone por Wi-Fi
 - `npm test` — unitarias (Vitest)
 - `npm run test:int` — integración contra Supabase local
 - `npm run test:e2e` — Playwright (viewport 402×874) + axe
 - `npm run db:start` — `supabase start` (Docker)
+- `npm run db:stop` — `supabase stop`
 - `npm run db:reset` — recrea la BD local con migraciones y seed
 - `npm run db:types` — regenera los tipos de TypeScript desde la BD
 - `npm run typecheck` — `tsc --noEmit`
 - `npm run lint`
+- `npm run format` — Prettier
+- `npm run test:cov` — unitarias con cobertura
 
 ## Estructura de carpetas
 
@@ -34,7 +35,7 @@ src/
   lib/env.ts           variables de entorno validadas con Zod
   styles/tokens.css    tokens de color/tipografía
 supabase/
-  migrations/  seed.sql  functions/  config.toml
+  migrations/  seed.sql  functions/  config.jsonc
 tests/
   integration/         Vitest contra Supabase local
   e2e/                 Playwright
