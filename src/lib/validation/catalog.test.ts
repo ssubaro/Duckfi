@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { accountInputSchema, categoryInputSchema } from "./catalog";
+
+describe("categoryInputSchema", () => {
+  const valid = { name: "Comida", kind: "expense", colorIndex: 0 };
+
+  it("acepta un rubro válido y recorta el nombre", () => {
+    const r = categoryInputSchema.safeParse({ ...valid, name: "  Café  " });
+    expect(r.success && r.data.name).toBe("Café");
+  });
+  it("rechaza nombre vacío o solo espacios", () => {
+    expect(categoryInputSchema.safeParse({ ...valid, name: "" }).success).toBe(false);
+    expect(categoryInputSchema.safeParse({ ...valid, name: "   " }).success).toBe(false);
+  });
+  it("acepta 40 caracteres y rechaza 41", () => {
+    expect(categoryInputSchema.safeParse({ ...valid, name: "a".repeat(40) }).success).toBe(true);
+    expect(categoryInputSchema.safeParse({ ...valid, name: "a".repeat(41) }).success).toBe(false);
+  });
+  it("rechaza colorIndex fuera de 0–5 o no entero", () => {
+    expect(categoryInputSchema.safeParse({ ...valid, colorIndex: 5 }).success).toBe(true);
+    expect(categoryInputSchema.safeParse({ ...valid, colorIndex: 6 }).success).toBe(false);
+    expect(categoryInputSchema.safeParse({ ...valid, colorIndex: -1 }).success).toBe(false);
+    expect(categoryInputSchema.safeParse({ ...valid, colorIndex: 1.5 }).success).toBe(false);
+  });
+  it("rechaza un kind desconocido", () => {
+    expect(categoryInputSchema.safeParse({ ...valid, kind: "transfer" }).success).toBe(false);
+  });
+});
+
+describe("accountInputSchema", () => {
+  const valid = { name: "Débito", type: "debit", initialBalance: "1,200" };
+
+  it("convierte el saldo inicial a centavos", () => {
+    const r = accountInputSchema.safeParse(valid);
+    expect(r.success && r.data.initialBalanceCents).toBe(120000);
+  });
+  it("acepta saldo vacío, 0 y negativo (deuda de tarjeta)", () => {
+    const empty = accountInputSchema.safeParse({ ...valid, initialBalance: "" });
+    expect(empty.success && empty.data.initialBalanceCents).toBe(0);
+    const neg = accountInputSchema.safeParse({
+      ...valid,
+      type: "credit",
+      initialBalance: "-1,500",
+    });
+    expect(neg.success && neg.data.initialBalanceCents).toBe(-150000);
+  });
+  it("rechaza saldo mal formado", () => {
+    expect(accountInputSchema.safeParse({ ...valid, initialBalance: "1.234" }).success).toBe(false);
+    expect(accountInputSchema.safeParse({ ...valid, initialBalance: "abc" }).success).toBe(false);
+  });
+  it("valida nombre 1–60 y tipo", () => {
+    expect(accountInputSchema.safeParse({ ...valid, name: " " }).success).toBe(false);
+    expect(accountInputSchema.safeParse({ ...valid, name: "a".repeat(60) }).success).toBe(true);
+    expect(accountInputSchema.safeParse({ ...valid, name: "a".repeat(61) }).success).toBe(false);
+    expect(accountInputSchema.safeParse({ ...valid, type: "crypto" }).success).toBe(false);
+  });
+});

@@ -465,6 +465,13 @@
     // },
   },
 
+  // Edge Functions. `capture` se autentica con el token del Atajo (no con JWT de Supabase).
+  "functions": {
+    "capture": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
