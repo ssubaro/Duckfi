@@ -63,8 +63,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Variables de entorno falsas (solo para build)
-        run: cp .env.example .env.local
+      - name: Iniciar Supabase local
+        run: npx supabase start
+      - name: Recrear BD con migraciones y seed
+        run: npx supabase db reset
+      - name: Escribir .env.local con el Supabase local
+        run: npm run env:local
       - name: Instalar navegadores de Playwright
         run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
@@ -75,6 +79,9 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+      - name: Detener Supabase
+        if: always()
+        run: npx supabase stop --no-backup
 
   gitleaks:
     name: gitleaks

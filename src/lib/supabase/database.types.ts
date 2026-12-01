@@ -68,6 +68,28 @@ export type Database = {
         };
         Relationships: [];
       };
+      login_attempts: {
+        Row: {
+          attempted_at: string;
+          email: string;
+          id: number;
+          success: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempted_at?: string;
+          email: string;
+          id?: never;
+          success: boolean;
+        };
+        Update: {
+          attempted_at?: string;
+          email?: string;
+          id?: never;
+          success?: boolean;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           ant_threshold_cents: number;
@@ -176,6 +198,9 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      clear_login_failures: { Args: Record<PropertyKey, never>; Returns: undefined };
+      login_failures_count: { Args: { p_email: string }; Returns: number };
+      login_locked_until: { Args: { p_email: string }; Returns: string };
       period_bounds: {
         Args: { d: string; period_type: string };
         Returns: {
@@ -183,6 +208,7 @@ export type Database = {
           start_date: string;
         }[];
       };
+      record_login_failure: { Args: { p_email: string }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;
