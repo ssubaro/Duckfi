@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { publicEnv } from "@/lib/env";
 
-// Refresca la sesión de Supabase en cada request. Sin redirects (login llega en F1).
+// Refresca la sesión de Supabase en cada request y protege las rutas: sin sesión → /login;
+// con sesión en /login → /.
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -25,11 +26,30 @@ export async function proxy(request: NextRequest) {
   );
 
   // No ejecutar lógica entre createServerClient y getClaims().
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+  const isLoggedIn = Boolean(data?.claims);
+  const { pathname } = request.nextUrl;
+  const isLoginRoute = pathname === "/login";
+
+  if (isLoggedIn === isLoginRoute) {
+    // (sin sesión y fuera de /login) o (con sesión y en /login)
+    const target = request.nextUrl.clone();
+    target.pathname = isLoginRoute ? "/" : "/login";
+    target.search = "";
+    const redirect = NextResponse.redirect(target);
+    // Conserva las cookies de sesión refrescadas.
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    response.headers.forEach((value, key) => {
+      if (key.toLowerCase().startsWith("cache-control")) redirect.headers.set(key, value);
+    });
+    return redirect;
+  }
 
   return response;
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+  ],
 };

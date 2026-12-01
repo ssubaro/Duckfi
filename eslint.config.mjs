@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     "coverage/**",
     "build/**",
     "next-env.d.ts",
+    // Edge Functions (Deno, imports npm:): se revisan con `deno check`.
+    "supabase/functions/*/index.ts",
   ]),
 ]);
 

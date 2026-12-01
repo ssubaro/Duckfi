@@ -28,6 +28,29 @@
   --cat-3: #9fe3c9;
   --cat-4: #4a4a4a;
   --cat-5: #f5a8d8;
+  --grid: #e2e1db;
+  --tab-on: #111111;
+  --tab-on-ink: #ffffff;
+  --fab: #2a2dff;
+  --fab-ink: #ffffff;
+  --glass-bg: rgba(255, 255, 255, 0.38);
+  --glass-edge: rgba(255, 255, 255, 0.7);
+  --glass-hi: rgba(255, 255, 255, 0.95);
+  --glass-lo: rgba(0, 0, 0, 0.08);
+  --glass-drop: rgba(17, 17, 17, 0.18);
+  --glass-spec: rgba(255, 255, 255, 0.65);
+  --glass-lens: rgba(255, 255, 255, 0.6);
+  /* Pato pixel: login (letras del arte K R C O G W) e ícono (X W B E) */
+  --duck-k: #2a2dff;
+  --duck-r: #7f81ff;
+  --duck-c: #7f81ff;
+  --duck-o: #7f81ff;
+  --duck-g: #cbccff;
+  --duck-w: transparent;
+  --duck-icon-x: #2a2dff;
+  --duck-icon-w: #1a1cb0;
+  --duck-icon-b: #f2a23a;
+  --duck-icon-e: #efeee9;
 
   /* Forma "Ventanas retro" */
   --border-width: 2px;
@@ -58,6 +81,28 @@
   --cat-3: #b9a4f0;
   --cat-4: #6e7fc0;
   --cat-5: #f5a8d8;
+  --grid: #22357d;
+  --tab-on: #e4e86f;
+  --tab-on-ink: #0e1d57;
+  --fab: #e4e86f;
+  --fab-ink: #0e1d57;
+  --glass-bg: rgba(19, 37, 106, 0.42);
+  --glass-edge: rgba(255, 255, 255, 0.22);
+  --glass-hi: rgba(255, 255, 255, 0.35);
+  --glass-lo: rgba(0, 0, 0, 0.25);
+  --glass-drop: rgba(0, 0, 0, 0.45);
+  --glass-spec: rgba(255, 255, 255, 0.18);
+  --glass-lens: rgba(255, 255, 255, 0.14);
+  --duck-k: #b5ba3a;
+  --duck-r: #f08a80;
+  --duck-c: #b5ba3a;
+  --duck-o: #f08a80;
+  --duck-g: #9ca14e;
+  --duck-w: #e4e86f;
+  --duck-icon-x: #e4e86f;
+  --duck-icon-w: #b5ba3a;
+  --duck-icon-b: #f08a80;
+  --duck-icon-e: #0e1d57;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -85,5 +130,27 @@
     --cat-3: #b9a4f0;
     --cat-4: #6e7fc0;
     --cat-5: #f5a8d8;
+    --grid: #22357d;
+    --tab-on: #e4e86f;
+    --tab-on-ink: #0e1d57;
+    --fab: #e4e86f;
+    --fab-ink: #0e1d57;
+    --glass-bg: rgba(19, 37, 106, 0.42);
+    --glass-edge: rgba(255, 255, 255, 0.22);
+    --glass-hi: rgba(255, 255, 255, 0.35);
+    --glass-lo: rgba(0, 0, 0, 0.25);
+    --glass-drop: rgba(0, 0, 0, 0.45);
+    --glass-spec: rgba(255, 255, 255, 0.18);
+    --glass-lens: rgba(255, 255, 255, 0.14);
+    --duck-k: #b5ba3a;
+    --duck-r: #f08a80;
+    --duck-c: #b5ba3a;
+    --duck-o: #f08a80;
+    --duck-g: #9ca14e;
+    --duck-w: #e4e86f;
+    --duck-icon-x: #e4e86f;
+    --duck-icon-w: #b5ba3a;
+    --duck-icon-b: #f08a80;
+    --duck-icon-e: #0e1d57;
   }
 }

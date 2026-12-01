@@ -63,11 +63,14 @@ insert into public.categories (id, user_id, name, kind, color_index, icon) value
 on conflict (id) do nothing;
 
 -- ---------------------------------------------------------------------------
--- Perfil (después de las cuentas: default_account_id apunta a Débito).
+-- Perfil (después de las cuentas: default_account_id apunta a Débito). El trigger
+-- on_auth_user_created ya creó la fila, por eso el upsert.
 -- ---------------------------------------------------------------------------
 insert into public.profiles (user_id, display_name, default_account_id) values
   ('d0c0f1d0-0000-4000-8000-000000000001', 'Demo', 'd0c0f1d0-0000-4000-8000-0000000000a2')
-on conflict (user_id) do nothing;
+on conflict (user_id) do update set
+  display_name = excluded.display_name,
+  default_account_id = excluded.default_account_id;
 
 -- ---------------------------------------------------------------------------
 -- Movimientos: los últimos 6 meses (del día 1 de hace 5 meses a hoy, hora de

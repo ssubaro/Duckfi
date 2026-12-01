@@ -27,3 +27,44 @@ export function formatMXN(cents: number | bigint, opts: FormatMXNOptions = {}): 
 
   return `${negative ? MINUS : ""}$${units}${decimals}`;
 }
+
+const MAX_INPUT_CENTS = 1_000_000_000; // $10,000,000.00
+const MAX_NUMBER_CENTS = 10_000_000; // $100,000.00
+
+/**
+ * Parses user-typed text ("145", "145.5", "1,234.50", "$1,234.50") into integer cents.
+ * Returns null when empty, ≤ 0, more than 2 decimals, malformed or above $10,000,000.00.
+ */
+export function parseAmountToCents(input: string): number | null {
+  const cleaned = input.replace(/\s/g, "").replace(/^\$/, "");
+  const match = /^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?$/.exec(cleaned);
+  if (!match) return null;
+  const units = Number((match[1] ?? "").replace(/,/g, ""));
+  const decimals = Number((match[2] ?? "").padEnd(2, "0"));
+  const cents = units * 100 + decimals;
+  if (!Number.isSafeInteger(cents) || cents <= 0 || cents > MAX_INPUT_CENTS) return null;
+  return cents;
+}
+
+/**
+ * Like parseAmountToCents but also accepts 0 and negatives (e.g. credit-card debt: "-1,500").
+ * Returns null when empty, malformed, more than 2 decimals or beyond ±$10,000,000.00.
+ */
+export function parseSignedAmountToCents(input: string): number | null {
+  const cleaned = input.replace(/\s/g, "");
+  const negative = cleaned.startsWith("-");
+  const unsigned = negative ? cleaned.slice(1) : cleaned;
+  if (/^\$?0(?:\.0{1,2})?$/.test(unsigned)) return 0;
+  const abs = parseAmountToCents(unsigned);
+  if (abs === null) return null;
+  return negative ? -abs : abs;
+}
+
+/** Converts a numeric amount (e.g. from a JSON API) to integer cents; null if invalid. */
+export function amountNumberToCents(n: number): number | null {
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const cents = Math.round(n * 100);
+  if (Math.abs(cents - n * 100) > Number.EPSILON * Math.max(1, cents) * 8) return null;
+  if (cents <= 0 || cents > MAX_NUMBER_CENTS) return null;
+  return cents;
+}
