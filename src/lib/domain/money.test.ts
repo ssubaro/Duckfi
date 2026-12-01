@@ -13,7 +13,7 @@ describe("formatMXN", () => {
   it("uses U+2212 for negatives", () => expect(formatMXN(-14500)).toBe("−$145"));
   it("groups thousands", () => expect(formatMXN(123456700)).toBe("$1,234,567"));
   it("supports bigint and pads cents", () => expect(formatMXN(5n)).toBe("$0.05"));
-  it("hides the amount", () => expect(formatMXN(14550, { hidden: true })).toBe("$••••"));
+  it("hides the amount", () => expect(formatMXN(14550, { hidden: true })).toBe("$■■■■"));
   it("formats negative with decimals", () => expect(formatMXN(-5n)).toBe("−$0.05"));
 });
 

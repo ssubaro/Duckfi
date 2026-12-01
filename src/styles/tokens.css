@@ -47,10 +47,6 @@
   --duck-o: #7f81ff;
   --duck-g: #cbccff;
   --duck-w: transparent;
-  --duck-icon-x: #2a2dff;
-  --duck-icon-w: #1a1cb0;
-  --duck-icon-b: #f2a23a;
-  --duck-icon-e: #efeee9;
 
   /* Forma "Ventanas retro" */
   --border-width: 2px;
@@ -99,10 +95,6 @@
   --duck-o: #f08a80;
   --duck-g: #9ca14e;
   --duck-w: #e4e86f;
-  --duck-icon-x: #e4e86f;
-  --duck-icon-w: #b5ba3a;
-  --duck-icon-b: #f08a80;
-  --duck-icon-e: #0e1d57;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -148,9 +140,5 @@
     --duck-o: #f08a80;
     --duck-g: #9ca14e;
     --duck-w: #e4e86f;
-    --duck-icon-x: #e4e86f;
-    --duck-icon-w: #b5ba3a;
-    --duck-icon-b: #f08a80;
-    --duck-icon-e: #0e1d57;
   }
 }

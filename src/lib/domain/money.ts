@@ -1,5 +1,5 @@
 const MINUS = "−";
-const HIDDEN = "$••••";
+const HIDDEN = "$■■■■";
 
 export interface FormatMXNOptions {
   /** Mask the amount (privacy mode). */
