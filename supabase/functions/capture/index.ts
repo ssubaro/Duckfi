@@ -12,6 +12,8 @@ const bodySchema = z.object({
   amount: z.union([z.number(), z.string().trim().regex(NUMERIC)]),
   category: z.string().trim().min(1).max(40),
   note: z.string().max(280).nullish(),
+  /** Nombre de la cuenta (opcional). Vacío u omitido → cuenta predeterminada del perfil. */
+  account: z.string().max(60).nullish(),
   idempotency_key: z.string().min(8).max(100),
 });
 
@@ -21,6 +23,7 @@ type RpcResult =
       category_name: string;
       amount_cents: number;
       kind: "income" | "expense";
+      account_name: string;
     }
   | {
       status:
@@ -28,6 +31,7 @@ type RpcResult =
         | "rate_limited"
         | "invalid_amount"
         | "unknown_category"
+        | "unknown_account"
         | "no_default_account";
     };
 
@@ -79,6 +83,7 @@ Deno.serve(async (req) => {
   if (amountCents === null) return text(422, CAPTURE_ERRORS.invalidAmount);
 
   const note = input.note?.trim() ? input.note.trim() : null;
+  const account = input.account?.trim() ? input.account.trim() : null;
 
   try {
     const supabase = createAdminClient();
@@ -88,6 +93,7 @@ Deno.serve(async (req) => {
       p_category: input.category,
       p_note: note,
       p_idempotency_key: input.idempotency_key,
+      p_account: account,
     });
     if (error) {
       console.error("capture_transaction failed", { code: error.code, message: error.message });
@@ -104,6 +110,7 @@ Deno.serve(async (req) => {
             categoryName: result.category_name,
             amountCents: Number(result.amount_cents),
             kind: result.kind,
+            accountName: result.account_name,
             duplicate: result.status === "duplicate",
           }),
         );
@@ -115,6 +122,8 @@ Deno.serve(async (req) => {
         return text(422, CAPTURE_ERRORS.invalidAmount);
       case "unknown_category":
         return text(422, CAPTURE_ERRORS.unknownCategory(input.category));
+      case "unknown_account":
+        return text(422, CAPTURE_ERRORS.unknownAccount(account ?? ""));
       case "no_default_account":
         return text(422, CAPTURE_ERRORS.noDefaultAccount);
       default:

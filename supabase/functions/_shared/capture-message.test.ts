@@ -31,6 +31,31 @@ describe("formatCaptureMessage", () => {
   });
 });
 
+describe("formatCaptureMessage con cuenta", () => {
+  it("agrega « · cuenta» al final", () => {
+    expect(
+      formatCaptureMessage({
+        categoryName: "Comida",
+        amountCents: 14550,
+        kind: "expense",
+        accountName: "Crédito",
+      }),
+    ).toBe("✓ Comida −$145.50 · Crédito");
+  });
+
+  it("duplicado con cuenta", () => {
+    expect(
+      formatCaptureMessage({
+        categoryName: "Sueldo",
+        amountCents: 100000,
+        kind: "income",
+        duplicate: true,
+        accountName: "Débito",
+      }),
+    ).toBe("✓ Ya registrado: Sueldo +$1,000 · Débito");
+  });
+});
+
 describe("CAPTURE_ERRORS", () => {
   it("mensajes exactos", () => {
     expect(CAPTURE_ERRORS.unauthorized).toBe(
@@ -43,6 +68,7 @@ describe("CAPTURE_ERRORS", () => {
     expect(CAPTURE_ERRORS.noDefaultAccount).toBe(
       "Elige una cuenta para el Atajo en Ajustes › Cuentas.",
     );
+    expect(CAPTURE_ERRORS.unknownAccount("Ahorro")).toBe("No existe la cuenta «Ahorro».");
     expect(CAPTURE_ERRORS.invalidBody).toBe("Faltan datos: monto, rubro e idempotency_key.");
     expect(CAPTURE_ERRORS.rateLimited).toBe("Demasiadas capturas seguidas. Espera un minuto.");
     expect(CAPTURE_ERRORS.internal).toBe(
