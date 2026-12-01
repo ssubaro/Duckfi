@@ -46,6 +46,20 @@ export function parseAmountToCents(input: string): number | null {
   return cents;
 }
 
+/**
+ * Like parseAmountToCents but also accepts 0 and negatives (e.g. credit-card debt: "-1,500").
+ * Returns null when empty, malformed, more than 2 decimals or beyond ±$10,000,000.00.
+ */
+export function parseSignedAmountToCents(input: string): number | null {
+  const cleaned = input.replace(/\s/g, "");
+  const negative = cleaned.startsWith("-");
+  const unsigned = negative ? cleaned.slice(1) : cleaned;
+  if (/^\$?0(?:\.0{1,2})?$/.test(unsigned)) return 0;
+  const abs = parseAmountToCents(unsigned);
+  if (abs === null) return null;
+  return negative ? -abs : abs;
+}
+
 /** Converts a numeric amount (e.g. from a JSON API) to integer cents; null if invalid. */
 export function amountNumberToCents(n: number): number | null {
   if (!Number.isFinite(n) || n <= 0) return null;

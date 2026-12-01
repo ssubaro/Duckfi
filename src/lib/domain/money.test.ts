@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { amountNumberToCents, formatMXN, parseAmountToCents } from "./money";
+import {
+  amountNumberToCents,
+  formatMXN,
+  parseAmountToCents,
+  parseSignedAmountToCents,
+} from "./money";
 
 describe("formatMXN", () => {
   it("formats cents with decimals", () => expect(formatMXN(14550)).toBe("$145.50"));
@@ -55,4 +60,29 @@ describe("amountNumberToCents", () => {
     [Number.NaN],
     [Number.POSITIVE_INFINITY],
   ])("rejects %s", (n) => expect(amountNumberToCents(n)).toBeNull());
+});
+
+describe("parseSignedAmountToCents", () => {
+  it.each([
+    ["0", 0],
+    ["1500", 150000],
+    ["-1,500", -150000],
+    ["-$1,500.50", -150050],
+    ["$1,234.50", 123450],
+    ["-0.05", -5],
+    ["10,000,000", 1000000000],
+    ["-10,000,000", -1000000000],
+  ])("parses %j", (input, expected) => expect(parseSignedAmountToCents(input)).toBe(expected));
+
+  it.each([
+    [""],
+    ["  "],
+    ["1.234"],
+    ["abc"],
+    ["--5"],
+    ["-"],
+    ["1.2.3"],
+    ["10,000,000.01"],
+    ["-10,000,001"],
+  ])("rejects %j", (input) => expect(parseSignedAmountToCents(input)).toBeNull());
 });
