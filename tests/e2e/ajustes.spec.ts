@@ -35,6 +35,15 @@ test.afterAll(async () => {
   if (updateError) throw new Error(`No se pudo restaurar prefs: ${updateError.message}`);
 });
 
+/** Espera la respuesta de la Server Action que dispara `click` (POST a /ajustes). */
+async function saveAfter(page: Page, click: () => Promise<void>): Promise<void> {
+  const saved = page.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().includes("/ajustes"),
+  );
+  await click();
+  await saved;
+}
+
 async function openSettings(page: Page): Promise<void> {
   await page.goto("/ajustes");
   await expect(page.getByRole("heading", { level: 1, name: "Ajustes" })).toBeVisible();
@@ -63,7 +72,7 @@ test("las ventanas siguen el orden del plan", async ({ page }) => {
 test("OSCURO aplica el tema y sobrevive a recargar", async ({ page }) => {
   await loginAsPrefs(page);
   await openSettings(page);
-  await page.getByRole("radio", { name: "OSCURO" }).click();
+  await saveAfter(page, () => page.getByRole("radio", { name: "OSCURO" }).click());
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect
     .poll(
@@ -81,7 +90,7 @@ test("OSCURO aplica el tema y sobrevive a recargar", async ({ page }) => {
 test("MES como periodo por defecto abre Movimientos en mes", async ({ page }) => {
   await loginAsPrefs(page);
   await openSettings(page);
-  await page.getByRole("radio", { name: "MES" }).click();
+  await saveAfter(page, () => page.getByRole("radio", { name: "MES" }).click());
   await expect(page.getByRole("radio", { name: "MES" })).toHaveAttribute("aria-checked", "true");
   await expect
     .poll(async () => {
@@ -103,7 +112,7 @@ test("presupuesto: guarda 7,500 y rechaza 0", async ({ page }) => {
   const field = page.getByLabel("Presupuesto por quincena");
   await expect(field).toHaveValue("6000");
   await field.fill("7,500");
-  await page.getByRole("button", { name: "GUARDAR" }).click();
+  await saveAfter(page, () => page.getByRole("button", { name: "GUARDAR" }).click());
   await expect
     .poll(async () => {
       await page.reload();
