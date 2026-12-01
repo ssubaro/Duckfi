@@ -24,6 +24,12 @@ Next.js 16 tiene cambios incompatibles: lee `AGENTS.md` y la documentación en `
 - `npm run format` — Prettier
 - `npm run test:cov` — unitarias con cobertura
 
+### Edge Functions en local
+
+- `npm run db:start` sirve `supabase/functions/*` en `http://127.0.0.1:54321/functions/v1/<nombre>` (hot reload de código con `policy: per_worker`). `npm run test:int` las llama ahí.
+- El runtime toma la lista de funciones y `config.jsonc` (`functions.<nombre>.verify_jwt`) **al arrancar**: tras crear una función nueva o cambiar su config, `npm run db:stop && npm run db:start` (si responde "Function not found"). No hace falta `supabase functions serve`.
+- Código Deno: `supabase/functions/<nombre>/index.ts` + `deno.json` (imports `npm:`); lo compartido va en `supabase/functions/_shared/` sin imports externos para que Vitest también lo pruebe. `index.ts` queda fuera de `tsc` y ESLint (se revisa con `deno check`).
+
 ## Estructura de carpetas
 
 ```

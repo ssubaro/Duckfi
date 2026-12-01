@@ -34,6 +34,64 @@ export type Database = {
         };
         Relationships: [];
       };
+      api_token_hits: {
+        Row: {
+          hits: number;
+          minute: string;
+          token_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          hits?: number;
+          minute: string;
+          token_id: string;
+        };
+        Update: {
+          hits?: number;
+          minute?: string;
+          token_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "api_token_hits_token_id_fkey";
+            columns: ["token_id"];
+            isOneToOne: false;
+            referencedRelation: "api_tokens";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      api_tokens: {
+        Row: {
+          created_at: string;
+          id: string;
+          last_used_at: string | null;
+          name: string;
+          revoked_at: string | null;
+          token_hash: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          last_used_at?: string | null;
+          name?: string;
+          revoked_at?: string | null;
+          token_hash: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          last_used_at?: string | null;
+          name?: string;
+          revoked_at?: string | null;
+          token_hash?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       categories: {
         Row: {
           archived: boolean;
@@ -198,6 +256,16 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      capture_transaction: {
+        Args: {
+          p_amount_cents: number;
+          p_category: string;
+          p_idempotency_key: string;
+          p_note: string;
+          p_token_hash: string;
+        };
+        Returns: Json;
+      };
       clear_login_failures: { Args: Record<PropertyKey, never>; Returns: undefined };
       login_failures_count: { Args: { p_email: string }; Returns: number };
       login_locked_until: { Args: { p_email: string }; Returns: string };

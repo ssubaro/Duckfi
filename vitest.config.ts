@@ -15,7 +15,7 @@ export default defineConfig({
       NEXT_PUBLIC_APP_ENV: "local",
     },
     setupFiles: ["./vitest.setup.ts"],
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.{ts,tsx}", "supabase/functions/_shared/**/*.test.ts"],
     coverage: {
       provider: "v8",
       include: ["src/lib/domain/**"],
