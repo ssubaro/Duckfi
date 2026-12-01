@@ -72,3 +72,55 @@ describe("bloqueo de login", () => {
     expect(data).toBeNull();
   });
 });
+
+describe("record_login_failure: límites de la tabla", () => {
+  async function rowsFor(email: string) {
+    const { data, error } = await adminClient()
+      .from("login_attempts")
+      .select("id")
+      .eq("email", email);
+    expect(error).toBeNull();
+    return data ?? [];
+  }
+
+  it("un correo de más de 320 caracteres no se guarda", async () => {
+    const email = "a".repeat(321 - "@duckfi.test".length) + "@duckfi.test";
+    expect(email).toHaveLength(321);
+    const { error } = await anon.rpc("record_login_failure", { p_email: email });
+    expect(error).toBeNull();
+    expect(await rowsFor(email)).toEqual([]);
+  });
+
+  it("un correo de 320 caracteres sí se guarda", async () => {
+    const tag = uniqueEmail("len");
+    const email = "b".repeat(320 - tag.length) + tag;
+    expect(email).toHaveLength(320);
+    await fail(email, 1);
+    expect(await rowsFor(email)).toHaveLength(1);
+  });
+
+  it("cada llamada borra los intentos de más de 1 día", async () => {
+    const stale = uniqueEmail("stale");
+    const recent = uniqueEmail("recent");
+    const { error } = await adminClient()
+      .from("login_attempts")
+      .insert([
+        {
+          email: stale,
+          success: false,
+          attempted_at: new Date(Date.now() - 25 * 3600_000).toISOString(),
+        },
+        {
+          email: recent,
+          success: false,
+          attempted_at: new Date(Date.now() - 23 * 3600_000).toISOString(),
+        },
+      ]);
+    expect(error).toBeNull();
+
+    await fail(uniqueEmail("trigger"), 1);
+
+    expect(await rowsFor(stale)).toEqual([]);
+    expect(await rowsFor(recent)).toHaveLength(1);
+  });
+});
