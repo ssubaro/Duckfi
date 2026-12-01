@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { INICIO_WINDOWS, moveWindow, normalizeLayout } from "./layout";
+
+describe("normalizeLayout", () => {
+  it("usa el orden de known cuando no hay nada guardado", () => {
+    expect(normalizeLayout(null, INICIO_WINDOWS)).toEqual({
+      order: ["graficas", "resumen"],
+      minimized: [],
+    });
+  });
+
+  it("quita desconocidos y duplicados, y deja minimized dentro de order", () => {
+    expect(
+      normalizeLayout(
+        { order: ["resumen", "x", "resumen"], minimized: ["x", "graficas"] },
+        INICIO_WINDOWS,
+      ),
+    ).toEqual({ order: ["resumen", "graficas"], minimized: ["graficas"] });
+  });
+
+  it("agrega al final las ventanas nuevas en el orden de known", () => {
+    expect(normalizeLayout({ order: ["c"], minimized: [] }, ["a", "b", "c"])).toEqual({
+      order: ["c", "a", "b"],
+      minimized: [],
+    });
+  });
+
+  it("quita duplicados en minimized", () => {
+    expect(
+      normalizeLayout({ order: ["a", "b"], minimized: ["b", "b"] }, ["a", "b"]).minimized,
+    ).toEqual(["b"]);
+  });
+});
+
+describe("moveWindow", () => {
+  it("mueve de una posición a la de destino", () => {
+    expect(moveWindow(["a", "b", "c"], "a", "c")).toEqual(["b", "c", "a"]);
+    expect(moveWindow(["a", "b", "c"], "c", "a")).toEqual(["c", "a", "b"]);
+  });
+
+  it("devuelve el mismo orden si un id no existe o son iguales", () => {
+    expect(moveWindow(["a", "b"], "x", "a")).toEqual(["a", "b"]);
+    expect(moveWindow(["a", "b"], "a", "a")).toEqual(["a", "b"]);
+  });
+
+  it("no muta la entrada", () => {
+    const input = ["a", "b", "c"];
+    moveWindow(input, "a", "c");
+    expect(input).toEqual(["a", "b", "c"]);
+  });
+});
