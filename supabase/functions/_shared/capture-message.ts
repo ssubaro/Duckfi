@@ -5,18 +5,22 @@ export interface CaptureResult {
   categoryName: string;
   amountCents: number;
   kind: "income" | "expense";
+  /** Cuenta donde quedó el movimiento; se muestra al final si viene. */
+  accountName?: string;
   /** true si la idempotency_key ya existía: no se registró nada nuevo. */
   duplicate?: boolean;
 }
 
 /**
- * "✓ Comida −$145.50" / "✓ Sueldo +$1,000"; si ya existía: "✓ Ya registrado: Comida −$145.50".
+ * "✓ Comida −$145.50 · Débito" / "✓ Sueldo +$1,000 · Débito"; si ya existía:
+ * "✓ Ya registrado: Comida −$145.50 · Débito". Sin accountName se omite " · cuenta".
  * F2–F4 agregan "Te quedan $X hoy", "Comida al N%" y "Racha N días".
  */
 export function formatCaptureMessage(r: CaptureResult): string {
   const sign = r.kind === "expense" ? "−" : "+";
   const prefix = r.duplicate ? "Ya registrado: " : "";
-  return `✓ ${prefix}${r.categoryName} ${sign}${formatMXN(r.amountCents)}`;
+  const account = r.accountName ? ` · ${r.accountName}` : "";
+  return `✓ ${prefix}${r.categoryName} ${sign}${formatMXN(r.amountCents)}${account}`;
 }
 
 export const CAPTURE_ERRORS = {
@@ -24,6 +28,7 @@ export const CAPTURE_ERRORS = {
   invalidAmount: "El monto debe ser mayor a 0 y hasta $100,000, con máximo 2 decimales.",
   unknownCategory: (category: string) => `No existe el rubro «${category}».`,
   noDefaultAccount: "Elige una cuenta para el Atajo en Ajustes › Cuentas.",
+  unknownAccount: (account: string) => `No existe la cuenta «${account}».`,
   invalidBody: "Faltan datos: monto, rubro e idempotency_key.",
   rateLimited: "Demasiadas capturas seguidas. Espera un minuto.",
   internal: "No se guardó. Intenta de nuevo: nada se registró dos veces.",

@@ -258,6 +258,7 @@ export type Database = {
     Functions: {
       capture_transaction: {
         Args: {
+          p_account?: string;
           p_amount_cents: number;
           p_category: string;
           p_idempotency_key: string;
