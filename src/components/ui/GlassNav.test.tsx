@@ -2,8 +2,9 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { GlassNav } from "./GlassNav";
 
+const nav = vi.hoisted(() => ({ pathname: "/movimientos" }));
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/movimientos",
+  usePathname: () => nav.pathname,
 }));
 
 const items = [
@@ -19,6 +20,14 @@ describe("GlassNav", () => {
     render(<GlassNav items={items} fab={fab} />);
     expect(screen.getByRole("link", { name: /movs/i })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: /inicio/i })).not.toHaveAttribute("aria-current");
+  });
+
+  it("una subruta marca su sección y no INICIO", () => {
+    nav.pathname = "/movimientos/abc";
+    render(<GlassNav items={items} fab={fab} />);
+    expect(screen.getByRole("link", { name: /movs/i })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: /inicio/i })).not.toHaveAttribute("aria-current");
+    nav.pathname = "/movimientos";
   });
 
   it("es una navegación etiquetada", () => {

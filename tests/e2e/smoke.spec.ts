@@ -2,48 +2,94 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { loginAsDemo } from "./auth";
 
-test("la home carga y muestra la ventana de la vitrina", async ({ page }) => {
+const DESTINATIONS = [
+  { label: "INICIO", path: "/" },
+  { label: "MOVS", path: "/movimientos" },
+  { label: "HÁBITOS", path: "/habitos" },
+  { label: "METAS", path: "/metas" },
+];
+
+test("Inicio carga con su encabezado y la ventana provisional", async ({ page }) => {
   await loginAsDemo(page);
-  await expect(page.getByRole("button", { name: /minimizar/i }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible();
+  await expect(page.getByText("El tablero llega en la Fase 2")).toBeVisible();
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`axe sin violaciones serious/critical (${colorScheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await loginAsDemo(page);
-    await expect(page.getByRole("button", { name: /minimizar/i }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible();
     await expect(page).toHaveTitle(/Duckfi/); // el título llega por streaming
-    const results = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-      .analyze();
-    const blocking = results.violations.filter(
-      (v) => v.impact === "serious" || v.impact === "critical",
-    );
-    expect(
-      blocking.map((v) => ({
-        id: v.id,
-        impact: v.impact,
-        nodes: v.nodes.map((n) => ({ target: n.target, summary: n.failureSummary })),
-      })),
-    ).toEqual([]);
+    for (const { path } of DESTINATIONS) {
+      if (path !== "/") await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const results = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      const blocking = results.violations.filter(
+        (v) => v.impact === "serious" || v.impact === "critical",
+      );
+      expect(
+        blocking.map((v) => ({
+          path,
+          id: v.id,
+          impact: v.impact,
+          nodes: v.nodes.map((n) => ({ target: n.target, summary: n.failureSummary })),
+        })),
+      ).toEqual([]);
+    }
   });
 }
 
-test("GlassNav muestra INICIO, MOVS, HÁBITOS, METAS y el FAB, todos de al menos 44 px", async ({
+test("GlassNav tiene 5 destinos de al menos 44 px y cada uno lleva a una página con h1", async ({
   page,
 }) => {
   await loginAsDemo(page);
   const nav = page.getByRole("navigation", { name: /principal/i });
-  for (const label of ["INICIO", "MOVS", "HÁBITOS", "METAS"]) {
-    await expect(nav.getByRole("link", { name: new RegExp(label, "i") })).toBeVisible();
-  }
-  await expect(nav.getByRole("link", { name: "Nuevo movimiento" })).toBeVisible();
   const items = nav.getByRole("link");
   await expect(items).toHaveCount(5);
   for (const item of await items.all()) {
     const box = await item.boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
   }
+  await expect(nav.getByRole("link", { name: "Nuevo movimiento" })).toHaveAttribute(
+    "href",
+    "/nuevo",
+  );
+  for (const { label, path } of DESTINATIONS) {
+    await page
+      .getByRole("navigation", { name: /principal/i })
+      .getByRole("link", { name: new RegExp(label, "i") })
+      .click();
+    await expect(page).toHaveURL(new RegExp(`${path === "/" ? "/$" : path}$`));
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText(/404|could not be found/i)).toHaveCount(0);
+  }
+});
+
+test("el engrane de Ajustes enlaza a /ajustes en Inicio y Movimientos", async ({ page }) => {
+  await loginAsDemo(page);
+  const gear = page.getByRole("link", { name: "Ajustes" });
+  await expect(gear).toHaveAttribute("href", "/ajustes");
+  expect((await gear.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await page.goto("/movimientos");
+  await expect(page.getByRole("link", { name: "Ajustes" })).toHaveAttribute("href", "/ajustes");
+});
+
+test("la insignia de ambiente no se superpone con el engrane", async ({ page }) => {
+  await loginAsDemo(page);
+  const gear = await page.getByRole("link", { name: "Ajustes" }).boundingBox();
+  const badge = await page.getByTitle(/^Ambiente /).boundingBox();
+  expect(gear).not.toBeNull();
+  expect(badge).not.toBeNull();
+  const overlap =
+    badge!.x < gear!.x + gear!.width &&
+    badge!.x + badge!.width > gear!.x &&
+    badge!.y < gear!.y + gear!.height &&
+    badge!.y + badge!.height > gear!.y;
+  expect(overlap).toBe(false);
 });
 
 // La barra de título de Window (32 px, ancho completo) queda fuera de la regla de 44 px: ver Window.tsx.

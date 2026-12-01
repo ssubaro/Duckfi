@@ -21,7 +21,8 @@ function isActive(pathname: string, href: string): boolean {
 
 // Items are 44px tall (the mockup draws 40px) to honor the >=44px touch-target rule;
 // the 48px FAB still defines the pill height (48 + 2*6 padding).
-const ITEM = "relative flex h-11 items-center font-mono text-[11px] uppercase text-(--ink)";
+const ITEM =
+  "relative flex h-11 min-w-11 items-center justify-center font-mono text-[11px] uppercase text-(--ink)";
 
 /**
  * Floating liquid-glass pill. Bottom offset = the mockup's 34px design offset, or the device
