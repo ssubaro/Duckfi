@@ -63,7 +63,7 @@ export function GlassNav({ items, fab }: GlassNavProps) {
       <Link
         href={fab.href}
         aria-label={fab.label}
-        className="relative flex size-12 items-center justify-center rounded-full bg-(--fab) text-(--fab-ink) shadow-[inset_0_1px_0_rgb(255_255_255/0.5)]"
+        className="relative flex size-12 touch-manipulation items-center justify-center rounded-full bg-(--fab) text-(--fab-ink) shadow-[inset_0_1px_0_rgb(255_255_255/0.5)]"
       >
         <svg
           width="22"

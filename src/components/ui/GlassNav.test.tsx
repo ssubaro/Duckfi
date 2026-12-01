@@ -46,6 +46,13 @@ describe("GlassNav", () => {
     expect(links[2]).toHaveAttribute("href", "/nuevo");
   });
 
+  it("el FAB usa touch-manipulation", () => {
+    render(<GlassNav items={items} fab={fab} />);
+    expect(screen.getByRole("link", { name: "Nuevo movimiento" })).toHaveClass(
+      "touch-manipulation",
+    );
+  });
+
   it("deja la píldora sobre el indicador de inicio (safe area)", () => {
     render(<GlassNav items={items} fab={fab} />);
     expect(screen.getByRole("navigation").className).toContain("env(safe-area-inset-bottom)");

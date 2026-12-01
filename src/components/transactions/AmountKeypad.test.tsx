@@ -56,4 +56,11 @@ describe("AmountKeypad", () => {
     fireEvent.click(screen.getByRole("button", { name: "Borrar dígito" }));
     expect(screen.getByRole("status")).toHaveTextContent("145.");
   });
+
+  it("las teclas usan touch-manipulation (sin retraso por doble toque en iOS)", () => {
+    render(<Harness />);
+    for (const key of screen.getAllByRole("button")) {
+      expect(key).toHaveClass("touch-manipulation");
+    }
+  });
 });

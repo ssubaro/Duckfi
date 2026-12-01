@@ -41,7 +41,7 @@ export function AmountKeypad({
           type="button"
           aria-label={ARIA[key] ?? key}
           onClick={() => onChange(pressKey(value, key))}
-          className="font-pixel h-[52px] cursor-pointer border-2 border-(--line) bg-(--surface) text-2xl text-(--ink) shadow-[2px_2px_0_0_var(--shadow)] active:translate-x-px active:translate-y-px active:shadow-none"
+          className="font-pixel h-[52px] cursor-pointer touch-manipulation border-2 border-(--line) bg-(--surface) text-2xl text-(--ink) shadow-[2px_2px_0_0_var(--shadow)] active:translate-x-px active:translate-y-px active:shadow-none"
         >
           {key}
         </button>
