@@ -31,6 +31,22 @@ describe("transactionInputSchema", () => {
     });
   });
 
+  it.each(["2026-12-01T18:24:37", "2026-12-01T18:24:37.512"])(
+    "acepta segundos y fracciones (iOS puede enviarlos): %s",
+    (occurredAt) => {
+      expect(transactionInputSchema.parse({ ...valid, occurredAt }).occurredAt).toBe(
+        "2026-12-02T00:24:00.000Z",
+      );
+    },
+  );
+
+  it.each(["2026-12-01T18:24:", "2026-12-01T18:24:3", "2026-12-01T18:24:37.", "2026-12-01T18"])(
+    "rechaza horas mal formadas: %s",
+    (occurredAt) => {
+      expect(firstError({ ...valid, occurredAt })).toBe("Elige fecha y hora válidas");
+    },
+  );
+
   it("recorta la nota y la conserva", () => {
     expect(transactionInputSchema.parse({ ...valid, note: "  tacos  " }).note).toBe("tacos");
   });

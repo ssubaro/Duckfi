@@ -2,7 +2,8 @@ import { z } from "zod";
 import { parseAmountToCents } from "@/lib/domain/money";
 import { fromDateTimeLocalInput } from "@/lib/domain/period";
 
-const LOCAL_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+// Segundos y fracciones opcionales: iOS puede enviarlos en datetime-local; se guardan al minuto.
+const LOCAL_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
 
 /** Número bien formado pero por encima del tope que acepta parseAmountToCents. */
 function isOverMax(text: string): boolean {
