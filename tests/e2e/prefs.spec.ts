@@ -9,6 +9,9 @@ test.skip(({ browserName }) => browserName !== "chromium", "muta el perfil: solo
 test.use({ colorScheme: "light" });
 
 const AMOUNT = /\$\d/;
+// Monto con formato en el HTML/payload RSC: con signo, con miles o con centavos. No usa /\$\d/
+// sobre el documento entero porque el payload RSC tiene referencias como "$1".
+const FORMATTED_AMOUNT = /[−+]\$\d|\$\d{1,3}(?:,\d{3})+|\$\d+\.\d\d/;
 
 test.afterAll(async () => {
   loadEnvConfig(process.cwd());
@@ -37,6 +40,10 @@ test("el ojo oculta los montos de Movimientos durante la sesión", async ({ page
   await expect(main).toContainText(AMOUNT);
   const shown = (await main.locator("dd").allInnerTexts()).filter((t) => AMOUNT.test(t));
   expect(shown.length).toBeGreaterThan(0);
+  // Control positivo: con el modo privado apagado el HTML del servidor sí trae montos con
+  // formato (si esta regex dejara de coincidir, la aserción negativa de abajo no probaría nada).
+  const visibleHtml = await (await page.request.get("/movimientos")).text();
+  expect(visibleHtml).toMatch(FORMATTED_AMOUNT);
 
   await page.getByRole("button", { name: "Ocultar montos" }).click();
   const eye = page.getByRole("button", { name: "Mostrar montos" });
@@ -44,11 +51,10 @@ test("el ojo oculta los montos de Movimientos durante la sesión", async ({ page
   await expect(main).not.toContainText(AMOUNT);
   await expect(main).toContainText("$■■■■");
 
-  // Los montos ocultos no viajan en el HTML ni en el payload RSC. (No basta /$d/ sobre el
-  // documento: el payload usa referencias como "$1".)
+  // Los montos ocultos no viajan en el HTML ni en el payload RSC.
   const html = await (await page.request.get("/movimientos")).text();
   for (const amount of shown) expect(html).not.toContain(amount);
-  expect(html).not.toMatch(/[−+]$d|$d{1,3}(?:,d{3})+|$d+.dd/);
+  expect(html).not.toMatch(FORMATTED_AMOUNT);
 
   // Sigue oculto al navegar y volver.
   await page.goto("/");
