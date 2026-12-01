@@ -18,6 +18,17 @@ describe("formatCaptureMessage", () => {
       formatCaptureMessage({ categoryName: "Sueldo", amountCents: 100000, kind: "income" }),
     ).toBe("✓ Sueldo +$1,000");
   });
+
+  it("duplicado: avisa que ya estaba registrado", () => {
+    expect(
+      formatCaptureMessage({
+        categoryName: "Comida",
+        amountCents: 14550,
+        kind: "expense",
+        duplicate: true,
+      }),
+    ).toBe("✓ Ya registrado: Comida −$145.50");
+  });
 });
 
 describe("CAPTURE_ERRORS", () => {

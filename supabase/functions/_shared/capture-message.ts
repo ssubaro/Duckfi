@@ -5,15 +5,18 @@ export interface CaptureResult {
   categoryName: string;
   amountCents: number;
   kind: "income" | "expense";
+  /** true si la idempotency_key ya existía: no se registró nada nuevo. */
+  duplicate?: boolean;
 }
 
 /**
- * "✓ Comida −$145.50" / "✓ Sueldo +$1,000".
+ * "✓ Comida −$145.50" / "✓ Sueldo +$1,000"; si ya existía: "✓ Ya registrado: Comida −$145.50".
  * F2–F4 agregan "Te quedan $X hoy", "Comida al N%" y "Racha N días".
  */
 export function formatCaptureMessage(r: CaptureResult): string {
   const sign = r.kind === "expense" ? "−" : "+";
-  return `✓ ${r.categoryName} ${sign}${formatMXN(r.amountCents)}`;
+  const prefix = r.duplicate ? "Ya registrado: " : "";
+  return `✓ ${prefix}${r.categoryName} ${sign}${formatMXN(r.amountCents)}`;
 }
 
 export const CAPTURE_ERRORS = {

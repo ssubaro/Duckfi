@@ -189,19 +189,21 @@ describe("Edge Function capture (Atajo iOS)", () => {
     expect(await rowsFor(userId, payload.idempotency_key as string)).toEqual([]);
   });
 
-  it("misma idempotency_key en paralelo → ambas 200, mismo texto y 1 fila", async () => {
+  it("misma idempotency_key en paralelo → ambas 200, una nueva y otra «Ya registrado», 1 fila", async () => {
     const payload = body({ amount: 99.9 });
     const [a, b] = await Promise.all([capture(token, payload), capture(token, payload)]);
     expect(a.status).toBe(200);
     expect(b.status).toBe(200);
-    expect(a.text).toBe("✓ Comida −$99.90");
-    expect(b.text).toBe(a.text);
+    expect([a.text, b.text].sort()).toEqual([
+      "✓ Comida −$99.90",
+      "✓ Ya registrado: Comida −$99.90",
+    ]);
     expect(await rowsFor(userId, payload.idempotency_key as string)).toHaveLength(1);
 
     // Un reintento posterior (aunque cambie el monto) devuelve lo ya registrado.
     const retry = await capture(token, { ...payload, amount: 1 });
     expect(retry.status).toBe(200);
-    expect(retry.text).toBe("✓ Comida −$99.90");
+    expect(retry.text).toBe("✓ Ya registrado: Comida −$99.90");
     expect(await rowsFor(userId, payload.idempotency_key as string)).toHaveLength(1);
   });
 

@@ -104,6 +104,7 @@ Deno.serve(async (req) => {
             categoryName: result.category_name,
             amountCents: Number(result.amount_cents),
             kind: result.kind,
+            duplicate: result.status === "duplicate",
           }),
         );
       case "unauthorized":

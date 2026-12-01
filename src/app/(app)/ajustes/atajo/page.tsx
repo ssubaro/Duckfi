@@ -3,6 +3,7 @@ import { Window } from "@/components/ui/Window";
 import { publicEnv } from "@/lib/env";
 import { getActiveTokenStatus } from "@/lib/data/token-status";
 import { SettingsHeader } from "../SettingsHeader";
+import { SHORTCUT_PREREQ, SHORTCUT_STEPS, SHORTCUT_TROUBLESHOOTING } from "./guide";
 import { TokenPanel } from "./TokenPanel";
 
 const dateFormat = new Intl.DateTimeFormat("es-MX", {
@@ -14,15 +15,6 @@ const dateFormat = new Intl.DateTimeFormat("es-MX", {
 function formatWhen(iso: string): string {
   return dateFormat.format(new Date(iso));
 }
-
-const STEPS = [
-  "Atajos › + › Pedir entrada: «¿Cuánto gastaste?», tipo Número.",
-  "Elegir de la lista: tus rubros (el nombre debe coincidir con Duckfi).",
-  "Texto: genera un UUID (Obtener UUID) para idempotency_key.",
-  "Obtener contenido de URL: método POST, cuerpo JSON con amount, category e idempotency_key; encabezado Authorization: Bearer <tu token>.",
-  "Mostrar notificación con el resultado.",
-  "Ajustes › Botón de Acción › Atajo: elige este Atajo.",
-];
 
 async function TokenWindow() {
   const status = await getActiveTokenStatus();
@@ -67,16 +59,19 @@ export default function AtajoPage() {
           </code>
         </Window>
         <Window title="guia_atajo.txt" variant="secondary">
+          <p className="mb-2 text-sm">{SHORTCUT_PREREQ}</p>
           <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm">
-            {STEPS.map((s) => (
+            {SHORTCUT_STEPS.map((s) => (
               <li key={s}>{s}</li>
             ))}
           </ol>
-          <p className="mt-3 text-xs text-(--muted)">
-            Si falla: 401, el token es inválido o se regeneró; 422, revisa monto y rubro; 429,
-            espera un minuto. Guía completa en{" "}
-            <span className="font-mono">docs/guia-atajo-ios.md</span>.
-          </p>
+        </Window>
+        <Window title="si_falla.txt" variant="secondary">
+          <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm">
+            {SHORTCUT_TROUBLESHOOTING.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
         </Window>
       </div>
     </>
