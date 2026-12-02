@@ -63,4 +63,31 @@ describe("fetchTransactionRows", () => {
       accountName: "Débito",
     });
   });
+
+  // Inicio pide 6 meses de golpe; PostgREST corta cada respuesta en max_rows (1000).
+  it("trae más de 1000 filas (pagina)", async () => {
+    const { data: cat } = await client.from("categories").select("id").limit(1).single();
+    const { data: acc } = await client.from("accounts").select("id").limit(1).single();
+    if (!cat || !acc) throw new Error("faltan rubro o cuenta");
+    const start = Date.parse("2025-01-01T12:00:00Z");
+    const bulk = Array.from({ length: 1005 }, (_, i) => ({
+      category_id: cat.id,
+      account_id: acc.id,
+      kind: "expense",
+      source: "web",
+      amount_cents: 1,
+      // Pares de filas con el mismo instante: el orden debe ser estable entre páginas.
+      occurred_at: new Date(start + Math.floor(i / 2) * 60_000).toISOString(),
+      note: `bulk-${i}`,
+    }));
+    const ins = await client.from("transactions").insert(bulk);
+    if (ins.error) throw ins.error;
+
+    const rows = await fetchTransactionRows(client, {
+      from: "2025-01-01T00:00:00.000Z",
+      to: "2025-02-01T00:00:00.000Z",
+    });
+    expect(rows).toHaveLength(1005);
+    expect(new Set(rows.map((r) => r.id)).size).toBe(1005);
+  });
 });

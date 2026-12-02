@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   amountNumberToCents,
+  formatCompactMXN,
   formatMXN,
   parseAmountToCents,
   parseSignedAmountToCents,
@@ -13,7 +14,7 @@ describe("formatMXN", () => {
   it("uses U+2212 for negatives", () => expect(formatMXN(-14500)).toBe("−$145"));
   it("groups thousands", () => expect(formatMXN(123456700)).toBe("$1,234,567"));
   it("supports bigint and pads cents", () => expect(formatMXN(5n)).toBe("$0.05"));
-  it("hides the amount", () => expect(formatMXN(14550, { hidden: true })).toBe("$••••"));
+  it("hides the amount", () => expect(formatMXN(14550, { hidden: true })).toBe("$■■■■"));
   it("formats negative with decimals", () => expect(formatMXN(-5n)).toBe("−$0.05"));
 });
 
@@ -85,4 +86,17 @@ describe("parseSignedAmountToCents", () => {
     ["10,000,000.01"],
     ["-10,000,001"],
   ])("rejects %j", (input) => expect(parseSignedAmountToCents(input)).toBeNull());
+});
+
+describe("formatCompactMXN", () => {
+  it("formats compact amounts", () => {
+    expect(formatCompactMXN(984000)).toBe("$9.8k");
+    expect(formatCompactMXN(1200000)).toBe("$12k");
+    expect(formatCompactMXN(85000)).toBe("$850");
+    expect(formatCompactMXN(123000000)).toBe("$1.2M");
+    expect(formatCompactMXN(-510000)).toBe("−$5.1k");
+    expect(formatCompactMXN(0)).toBe("$0");
+  });
+  it("promotes rounding overflow to M", () => expect(formatCompactMXN(99996000)).toBe("$1M"));
+  it("hides the amount", () => expect(formatCompactMXN(984000, { hidden: true })).toBe("■■■"));
 });

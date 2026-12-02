@@ -7,9 +7,22 @@ interface BaseProps {
   children: ReactNode;
   className?: string;
 }
-type LinkProps = BaseProps & { href: string; onClick?: never };
-type ButtonProps = BaseProps & { onClick: () => void; href?: never };
-export type IconButtonProps = LinkProps | ButtonProps;
+type LinkProps = BaseProps & { href: string; onClick?: never; type?: never; pressed?: never };
+type ButtonProps = BaseProps & {
+  onClick: () => void;
+  href?: never;
+  type?: "button";
+  /** Botón de alternar (aria-pressed). */
+  pressed?: boolean;
+};
+/** Botón de envío dentro de un <form> (p. ej. una Server Action que funciona sin JS). */
+type SubmitProps = BaseProps & {
+  type: "submit";
+  href?: never;
+  onClick?: never;
+  pressed?: boolean;
+};
+export type IconButtonProps = LinkProps | ButtonProps | SubmitProps;
 
 /** 44px icon button with a 2px border: round (eye, export) or square (back, close). */
 export function IconButton(props: IconButtonProps) {
@@ -25,7 +38,13 @@ export function IconButton(props: IconButtonProps) {
     );
   }
   return (
-    <button type="button" aria-label={label} onClick={props.onClick} className={classes}>
+    <button
+      type={props.type === "submit" ? "submit" : "button"}
+      aria-label={label}
+      aria-pressed={props.pressed}
+      onClick={props.onClick}
+      className={classes}
+    >
       {children}
     </button>
   );

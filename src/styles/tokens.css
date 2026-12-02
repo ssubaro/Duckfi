@@ -33,6 +33,10 @@
   --tab-on-ink: #ffffff;
   --fab: #2a2dff;
   --fab-ink: #ffffff;
+  --heat-0: #ffffff;
+  --heat-1: #cbccff;
+  --heat-2: #7f81ff;
+  --heat-3: #2a2dff;
   --glass-bg: rgba(255, 255, 255, 0.38);
   --glass-edge: rgba(255, 255, 255, 0.7);
   --glass-hi: rgba(255, 255, 255, 0.95);
@@ -47,10 +51,6 @@
   --duck-o: #7f81ff;
   --duck-g: #cbccff;
   --duck-w: transparent;
-  --duck-icon-x: #2a2dff;
-  --duck-icon-w: #1a1cb0;
-  --duck-icon-b: #f2a23a;
-  --duck-icon-e: #efeee9;
 
   /* Forma "Ventanas retro" */
   --border-width: 2px;
@@ -86,6 +86,10 @@
   --tab-on-ink: #0e1d57;
   --fab: #e4e86f;
   --fab-ink: #0e1d57;
+  --heat-0: #0e1d57;
+  --heat-1: #4a5a3a;
+  --heat-2: #9ca14e;
+  --heat-3: #e4e86f;
   --glass-bg: rgba(19, 37, 106, 0.42);
   --glass-edge: rgba(255, 255, 255, 0.22);
   --glass-hi: rgba(255, 255, 255, 0.35);
@@ -99,10 +103,6 @@
   --duck-o: #f08a80;
   --duck-g: #9ca14e;
   --duck-w: #e4e86f;
-  --duck-icon-x: #e4e86f;
-  --duck-icon-w: #b5ba3a;
-  --duck-icon-b: #f08a80;
-  --duck-icon-e: #0e1d57;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -135,6 +135,10 @@
     --tab-on-ink: #0e1d57;
     --fab: #e4e86f;
     --fab-ink: #0e1d57;
+    --heat-0: #0e1d57;
+    --heat-1: #4a5a3a;
+    --heat-2: #9ca14e;
+    --heat-3: #e4e86f;
     --glass-bg: rgba(19, 37, 106, 0.42);
     --glass-edge: rgba(255, 255, 255, 0.22);
     --glass-hi: rgba(255, 255, 255, 0.35);
@@ -148,9 +152,5 @@
     --duck-o: #f08a80;
     --duck-g: #9ca14e;
     --duck-w: #e4e86f;
-    --duck-icon-x: #e4e86f;
-    --duck-icon-w: #b5ba3a;
-    --duck-icon-b: #f08a80;
-    --duck-icon-e: #0e1d57;
   }
 }

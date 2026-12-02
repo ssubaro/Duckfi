@@ -8,7 +8,7 @@ export default function LoginPage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-[22px] px-6 pt-[59px] pb-20">
       <div className="flex flex-col items-center gap-3">
-        <DuckMark size="login" />
+        <DuckMark />
         <h1 className="font-pixel text-[44px] leading-none">DUCKFI</h1>
         <p className="text-[13px] text-(--muted)">Finanzas y hábitos · acceso privado</p>
       </div>

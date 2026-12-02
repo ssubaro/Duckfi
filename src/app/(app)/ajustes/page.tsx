@@ -3,6 +3,9 @@ import { Suspense } from "react";
 import { Window } from "@/components/ui/Window";
 import { getProfile, listAccounts, listCategories } from "@/lib/data/catalog";
 import { signOut } from "@/app/(auth)/login/actions";
+import { parseTheme } from "@/lib/prefs";
+import { AppearanceSettings } from "./AppearanceSettings";
+import { BudgetSetting } from "./BudgetSetting";
 import { Swatch } from "./catalog-ui";
 import { SettingsHeader } from "./SettingsHeader";
 
@@ -38,6 +41,23 @@ async function AccountWindow() {
         </form>
       </div>
     </Window>
+  );
+}
+
+async function PreferencesWindows() {
+  const profile = await getProfile();
+  return (
+    <>
+      <AppearanceSettings
+        theme={parseTheme(profile.theme)}
+        defaultPeriod={profile.default_period === "mes" ? "mes" : "quincena"}
+        privateOnOpen={profile.private_on_open}
+      />
+      <BudgetSetting
+        key={profile.period_budget_cents ?? "none"}
+        budgetCents={profile.period_budget_cents}
+      />
+    </>
   );
 }
 
@@ -109,6 +129,9 @@ export default function AjustesPage() {
       <div className="flex flex-col gap-3">
         <Suspense fallback={<Fallback title="cuenta.usr" />}>
           <AccountWindow />
+        </Suspense>
+        <Suspense fallback={<Fallback title="apariencia.cfg" />}>
+          <PreferencesWindows />
         </Suspense>
         <Suspense fallback={<Fallback title="rubros.txt" />}>
           <CategoriesWindow />
