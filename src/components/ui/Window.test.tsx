@@ -67,4 +67,86 @@ describe("Window", () => {
     fireEvent.click(screen.getByRole("button", { name: /restaurar/i }));
     expect(screen.getByText("contenido")).toBeInTheDocument();
   });
+  it("con dragHandle: el ⠿ es un botón hermano a la izquierda y la barra sigue alternando", () => {
+    const onToggle = vi.fn();
+    const onKeyDown = vi.fn();
+    render(
+      <Window
+        title="graficas.exe"
+        minimized={false}
+        onToggleMinimize={onToggle}
+        dragHandle={{
+          label: "Mover graficas.exe",
+          attributes: {
+            role: "button",
+            tabIndex: 0,
+            "aria-disabled": false,
+            "aria-pressed": undefined,
+            "aria-roledescription": "ventana movible",
+            "aria-describedby": "instrucciones",
+          },
+          listeners: { onKeyDown },
+        }}
+      >
+        contenido
+      </Window>,
+    );
+    const handle = screen.getByRole("button", { name: "Mover graficas.exe" });
+    const toggle = screen.getByRole("button", { name: "Minimizar graficas.exe" });
+    // Hermanos (no anidados): un botón dentro de otro es HTML inválido.
+    expect(toggle).not.toContainElement(handle);
+    expect(handle.parentElement).toBe(toggle.parentElement);
+    expect(handle.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(handle.className).toContain("w-8");
+    expect(handle.className).toContain("h-full");
+    expect(handle).toHaveAttribute("aria-roledescription", "ventana movible");
+    fireEvent.keyDown(handle, { key: " " });
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+    // Pulsar el asa no minimiza.
+    fireEvent.click(handle);
+    expect(onToggle).not.toHaveBeenCalled();
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(toggle);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("con dragHandle la barra mide 32 px (h-8, línea incluida) abierta y minimizada", () => {
+    const dragHandle = {
+      label: "Mover graficas.exe",
+      attributes: {
+        role: "button",
+        tabIndex: 0,
+        "aria-disabled": false,
+        "aria-pressed": undefined,
+        "aria-roledescription": "ventana movible",
+        "aria-describedby": "instrucciones",
+      },
+      listeners: undefined,
+    };
+    const { rerender } = render(
+      <Window title="graficas.exe" minimized={false} dragHandle={dragHandle}>
+        x
+      </Window>,
+    );
+    let bar = screen.getByRole("button", { name: "Mover graficas.exe" }).parentElement!;
+    expect(bar.className).toContain("h-8");
+    expect(bar.className).toContain("border-b-2");
+    expect(screen.getByRole("button", { name: "Minimizar graficas.exe" }).className).toContain(
+      "h-full",
+    );
+    rerender(
+      <Window title="graficas.exe" minimized dragHandle={dragHandle}>
+        x
+      </Window>,
+    );
+    bar = screen.getByRole("button", { name: "Mover graficas.exe" }).parentElement!;
+    expect(bar.className).toContain("h-8");
+    expect(bar.className).not.toContain("border-b-2");
+  });
+
+  it("sin dragHandle no hay botón Mover", () => {
+    render(<Window title="graficas.exe">x</Window>);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /mover/i })).not.toBeInTheDocument();
+  });
 });

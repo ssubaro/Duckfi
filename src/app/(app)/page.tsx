@@ -1,25 +1,198 @@
 import Link from "next/link";
-import { Window } from "@/components/ui/Window";
-import { ScreenHeader } from "./ScreenHeader";
+import { Suspense } from "react";
+import { DuckMark } from "@/components/ui/DuckMark";
+import { IconButton } from "@/components/ui/IconButton";
+import { GearIcon } from "@/components/ui/NavIcons";
+import { PeriodNav } from "@/components/ui/PeriodNav";
+import { Segmented } from "@/components/ui/Segmented";
+import { getProfile } from "@/lib/data/catalog";
+import { isPrivate } from "@/lib/data/prefs";
+import { listTransactionRows } from "@/lib/data/transactions";
+import { getLayout } from "@/lib/data/ui-prefs";
+import {
+  availableTodayCents,
+  categoryBreakdown,
+  daysRemaining,
+  maskChartAmounts,
+  monthlyTrend,
+  periodBudgetCents,
+  quincenaSavings,
+} from "@/lib/domain/dashboard";
+import {
+  localDateOf,
+  periodContaining,
+  periodToUtcRange,
+  shiftPeriod,
+  todayLocal,
+  type Period,
+  type PeriodType,
+} from "@/lib/domain/period";
+import { parsePeriodType, periodsBack, resolvePeriod } from "@/lib/domain/period-query";
+import { totals, type TxRow } from "@/lib/domain/transactions";
+import { HeaderActions } from "./HeaderActions";
+import { InicioBoard } from "./InicioBoard";
+import { InicioHero } from "./InicioHero";
+import { buildSummaryKpis } from "./SummaryWindow";
 
-const LINK =
-  "inline-flex min-h-11 items-center border-2 border-(--line) bg-(--surface) px-3 font-mono text-xs font-bold uppercase";
+const MAX_PERIODS_BACK = 12;
+const TREND_MONTHS = 6;
 
-export default function InicioPage() {
+function first(v: string | string[] | undefined): string {
+  return (Array.isArray(v) ? v[0] : v) ?? "";
+}
+
+function href(type: PeriodType, period?: string): string {
+  const p = new URLSearchParams({ type });
+  if (period) p.set("period", period);
+  return `/?${p.toString()}`;
+}
+
+const inPeriod = (rows: TxRow[], p: Period) =>
+  rows.filter((r) => {
+    const d = localDateOf(r.occurredAt);
+    return d >= p.start && d <= p.end;
+  });
+
+async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
+  const params = await searchParams;
+  const [profile, hidden, layout] = await Promise.all([
+    getProfile(),
+    isPrivate(),
+    getLayout("inicio"),
+  ]);
+  const type = parsePeriodType(
+    first(params.type),
+    profile.default_period === "mes" ? "mes" : "quincena",
+  );
+  const today = todayLocal();
+  const current = periodContaining(today, type);
+  const period = resolvePeriod(first(params.period), type, today, MAX_PERIODS_BACK);
+  const isCurrent = period.start === current.start;
+
+  // Una sola consulta: del día 1 del mes 5 meses antes del mes del periodo, al fin del periodo.
+  const endMonth = periodContaining(period.start, "mes");
+  const firstMonth = shiftPeriod(endMonth, -(TREND_MONTHS - 1));
+  const rows = await listTransactionRows({
+    from: periodToUtcRange(firstMonth).from,
+    to: periodToUtcRange(period).to,
+  });
+
+  const periodTotals = totals(inPeriod(rows, period));
+  const previousTotals = totals(inPeriod(rows, shiftPeriod(period, -1)));
+  const lastQuincena = periodContaining(period.end < today ? period.end : today, "quincena");
+  const breakdown = categoryBreakdown(inPeriod(rows, period));
+  const trend = monthlyTrend(rows, endMonth, TREND_MONTHS);
+  const charts = {
+    ...(hidden ? maskChartAmounts({ breakdown, trend }) : { breakdown, trend }),
+    savings: quincenaSavings(rows, lastQuincena),
+    hidden,
+    isCurrent,
+  };
+  const kpis = buildSummaryKpis({
+    current: periodTotals,
+    previous: previousTotals,
+    type,
+    hidden,
+  });
+
+  const budget = periodBudgetCents(profile.period_budget_cents, type);
+  const daysLeft = daysRemaining(period, today);
+  const periodParam = (p: Period) => (p.start === current.start ? undefined : p.start);
+
   return (
     <>
-      <ScreenHeader title="Inicio" />
-      <Window title="inicio.exe">
-        <p className="text-sm">El tablero llega en la Fase 2</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Link href="/nuevo" className={LINK}>
-            Nuevo movimiento
-          </Link>
-          <Link href="/movimientos" className={LINK}>
-            Movimientos
-          </Link>
+      <div className="relative flex flex-col gap-1.5 px-1 pb-3.5">
+        <div className="mt-1.5 flex items-center justify-between gap-2">
+          <Segmented
+            name="Periodo"
+            value={type}
+            options={[
+              { value: "quincena", label: "Quincena" },
+              { value: "mes", label: "Mes" },
+            ]}
+            hrefs={{ quincena: href("quincena"), mes: href("mes") }}
+          />
+          <PeriodNav
+            period={period}
+            minStart={shiftPeriod(current, -MAX_PERIODS_BACK).start}
+            maxStart={current.start}
+            hrefFor={(p) => href(type, periodParam(p))}
+          />
         </div>
-      </Window>
+
+        {!isCurrent && (
+          <div className="mt-2 flex items-center gap-2 border-2 border-(--line) bg-(--surface) py-1.5 pr-1.5 pl-2.5 text-xs">
+            <p className="grow font-mono font-bold">PERIODO CERRADO · SOLO LECTURA</p>
+            <Link
+              href={href(type)}
+              className="flex h-11 shrink-0 items-center border-2 border-(--line) bg-(--accent) px-2.5 font-mono text-[11px] font-bold text-(--on-accent)"
+            >
+              VOLVER A HOY
+            </Link>
+          </div>
+        )}
+
+        {isCurrent ? (
+          <InicioHero
+            kind="current"
+            availableCents={
+              budget === null
+                ? null
+                : availableTodayCents({
+                    budgetCents: budget,
+                    spentCents: periodTotals.expenseCents,
+                    committedCents: 0, // pagos comprometidos: F5
+                    daysLeft,
+                  })
+            }
+            daysLeft={daysLeft}
+            hidden={hidden}
+          />
+        ) : (
+          <InicioHero
+            kind="closed"
+            resultCents={periodTotals.incomeCents - periodTotals.expenseCents}
+            periodsBack={periodsBack(period, current)}
+            type={type}
+            hidden={hidden}
+          />
+        )}
+      </div>
+
+      <div className="relative">
+        {/* relative: queda por encima del pato de fondo (absolute, antes en el DOM). */}
+        <InicioBoard initial={layout} charts={charts} kpis={kpis} />
+      </div>
     </>
+  );
+}
+
+export default function InicioPage(props: PageProps<"/">) {
+  return (
+    // overflow-x-clip: el pato de fondo sale por la derecha (right: -28px) sin provocar scroll.
+    // -mx-4/px-4: el contenedor llega a los bordes del main, como el marco del mockup.
+    <div className="relative -mx-4 flex flex-col overflow-x-clip px-4">
+      <div
+        aria-hidden="true"
+        data-testid="inicio-duck"
+        className="pointer-events-none absolute top-24 -right-7 opacity-16"
+      >
+        <DuckMark cell={13} />
+      </div>
+
+      <header className="relative flex items-center justify-between gap-3 px-1">
+        <h1 className="font-mono text-[13px] font-bold tracking-[2px]">DUCKFI</h1>
+        <div className="flex shrink-0 items-center gap-2">
+          <IconButton label="Ajustes" shape="round" href="/ajustes">
+            <GearIcon />
+          </IconButton>
+          <HeaderActions />
+        </div>
+      </header>
+
+      <Suspense fallback={<p className="relative mt-3 px-1 text-sm text-(--muted)">Cargando…</p>}>
+        <Dashboard searchParams={props.searchParams} />
+      </Suspense>
+    </div>
   );
 }

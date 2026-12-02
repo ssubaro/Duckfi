@@ -250,6 +250,7 @@ export type Database = {
           default_account_id: string | null;
           default_period: string;
           display_name: string | null;
+          period_budget_cents: number | null;
           private_on_open: boolean;
           theme: string;
           ticker_paused: boolean;
@@ -262,6 +263,7 @@ export type Database = {
           default_account_id?: string | null;
           default_period?: string;
           display_name?: string | null;
+          period_budget_cents?: number | null;
           private_on_open?: boolean;
           theme?: string;
           ticker_paused?: boolean;
@@ -273,6 +275,7 @@ export type Database = {
           default_account_id?: string | null;
           default_period?: string;
           display_name?: string | null;
+          period_budget_cents?: number | null;
           private_on_open?: boolean;
           theme?: string;
           ticker_paused?: boolean;
@@ -345,6 +348,31 @@ export type Database = {
             referencedColumns: ["id", "user_id"];
           },
         ];
+      };
+      ui_prefs: {
+        Row: {
+          minimized: string[];
+          screen: string;
+          updated_at: string;
+          user_id: string;
+          window_order: string[];
+        };
+        ComputedFields: never;
+        Insert: {
+          minimized?: string[];
+          screen: string;
+          updated_at?: string;
+          user_id?: string;
+          window_order?: string[];
+        };
+        Update: {
+          minimized?: string[];
+          screen?: string;
+          updated_at?: string;
+          user_id?: string;
+          window_order?: string[];
+        };
+        Relationships: [];
       };
     };
     Views: {

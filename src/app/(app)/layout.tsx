@@ -1,4 +1,8 @@
+import { Suspense } from "react";
+import { ThemeSync } from "@/components/ThemeSync";
 import { GlassNav, type GlassNavItem } from "@/components/ui/GlassNav";
+import { getProfile } from "@/lib/data/catalog";
+import { parseTheme } from "@/lib/prefs";
 
 // /nuevo es de pantalla completa y vive fuera de este grupo, así que no muestra el nav.
 const NAV_ITEMS: GlassNavItem[] = [
@@ -9,6 +13,15 @@ const NAV_ITEMS: GlassNavItem[] = [
 ];
 const FAB: GlassNavItem = { href: "/nuevo", label: "Nuevo movimiento" };
 
+/** Tema del perfil (por petición): ThemeSync alinea la cookie del dispositivo con él. */
+async function ProfileThemeSync() {
+  const theme = await getProfile().then(
+    (profile) => parseTheme(profile.theme),
+    () => null,
+  );
+  return theme ? <ThemeSync theme={theme} /> : null;
+}
+
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <>
@@ -18,6 +31,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         {children}
       </main>
       <GlassNav items={NAV_ITEMS} fab={FAB} />
+      <Suspense fallback={null}>
+        <ProfileThemeSync />
+      </Suspense>
     </>
   );
 }
