@@ -5,7 +5,6 @@ import { Segmented } from "@/components/ui/Segmented";
 import { Window } from "@/components/ui/Window";
 import type { ActionResult } from "@/lib/action-result";
 import type { Account } from "@/lib/data/catalog";
-import { formatMXN } from "@/lib/domain/money";
 import { createAccount, setAccountArchived, setDefaultAccount, updateAccount } from "./actions";
 import {
   ACTION_BUTTON,
@@ -15,6 +14,15 @@ import {
   FormError,
   PRIMARY_BUTTON,
 } from "./catalog-ui";
+
+/**
+ * Cuenta tal como la manda la página: en modo privado el saldo no viaja al cliente
+ * (initial_balance_cents null) y la fila usa balanceLabel, ya formateado en el servidor.
+ */
+export type AccountRow = Omit<Account, "initial_balance_cents"> & {
+  initial_balance_cents: number | null;
+  balanceLabel: string;
+};
 
 type AccountType = "cash" | "debit" | "credit";
 const TYPE_OPTIONS: { value: AccountType; label: string }[] = [
@@ -42,20 +50,23 @@ function AccountForm({
   onSubmit,
   onCancel,
 }: {
-  initial?: Account;
+  initial?: AccountRow;
   idPrefix: string;
   submitLabel: string;
   onSubmit: (input: {
     name: string;
     type: AccountType;
     initialBalance: string;
+    keepBalance?: boolean;
   }) => Promise<ActionResult>;
   onCancel: () => void;
 }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [type, setType] = useState<AccountType>(toAccountType(initial?.type));
+  // Editar en modo privado: el saldo guardado no llegó; vacío = conservarlo.
+  const balanceHidden = initial !== undefined && initial.initial_balance_cents === null;
   const [balance, setBalance] = useState(
-    initial ? centsToInput(initial.initial_balance_cents) : "",
+    initial?.initial_balance_cents != null ? centsToInput(initial.initial_balance_cents) : "",
   );
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -64,7 +75,12 @@ function AccountForm({
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const result = await onSubmit({ name, type, initialBalance: balance });
+      const result = await onSubmit({
+        name,
+        type,
+        initialBalance: balance,
+        ...(balanceHidden && { keepBalance: true }),
+      });
       if (result.ok) onCancel();
       else setError(result.error);
     });
@@ -94,7 +110,7 @@ function AccountForm({
           id={`${idPrefix}-balance`}
           value={balance}
           onChange={(e) => setBalance(e.target.value)}
-          placeholder="0"
+          placeholder={balanceHidden ? "Oculto en modo privado" : "0"}
           autoComplete="off"
           className={FIELD_INPUT}
         />
@@ -116,7 +132,7 @@ export function AccountsEditor({
   accounts,
   defaultAccountId,
 }: {
-  accounts: Account[];
+  accounts: AccountRow[];
   defaultAccountId: string | null;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
@@ -134,7 +150,7 @@ export function AccountsEditor({
     });
   }
 
-  function renderRow(a: Account) {
+  function renderRow(a: AccountRow) {
     if (editing === a.id) {
       return (
         <li key={a.id} className="border-b border-(--grid) py-3 last:border-b-0">
@@ -154,7 +170,7 @@ export function AccountsEditor({
         <div className="flex items-baseline justify-between gap-2">
           <span className="min-w-0 truncate text-sm font-semibold">{a.name}</span>
           <span className="shrink-0 font-mono text-xs text-(--muted)">
-            {TYPE_LABEL[a.type] ?? a.type} · {formatMXN(a.initial_balance_cents)}
+            {TYPE_LABEL[a.type] ?? a.type} · {a.balanceLabel}
           </span>
         </div>
         {isDefault && (

@@ -215,4 +215,79 @@ describe("WindowBoard", () => {
     );
     expect(screen.queryByText("contenido resumen")).not.toBeInTheDocument();
   });
+
+  describe("arrastre táctil desde la barra", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("una pulsación larga en la barra arrastra y el clic al soltar no minimiza", () => {
+      saveLayout.mockResolvedValue({ ok: true });
+      const { container } = renderBoard({
+        order: ["graficas", "resumen", "habitos"],
+        minimized: [],
+      });
+      const bar = screen.getByRole("button", { name: "Minimizar resumen.dat" });
+      fireEvent.touchStart(bar, { touches: [{ clientX: 10, clientY: 10 }] });
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      const item = container.querySelector<HTMLElement>('[data-window-id="resumen"]')!;
+      expect(item.style.opacity).toBe("0.45");
+      fireEvent.touchEnd(bar, { changedTouches: [{ clientX: 10, clientY: 10 }] });
+      // Ya pasó el bloqueo de 50 ms de dnd-kit: el clic lo frena DRAG_CLICK_GUARD_MS.
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+      fireEvent.click(bar);
+      expect(bar).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByText("contenido resumen")).toBeInTheDocument();
+      expect(saveLayout).not.toHaveBeenCalled();
+    });
+
+    it("un toque corto en la barra minimiza", () => {
+      saveLayout.mockResolvedValue({ ok: true });
+      renderBoard({ order: ["graficas", "resumen", "habitos"], minimized: [] });
+      const bar = screen.getByRole("button", { name: "Minimizar resumen.dat" });
+      fireEvent.touchStart(bar, { touches: [{ clientX: 10, clientY: 10 }] });
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+      fireEvent.touchEnd(bar, { changedTouches: [{ clientX: 10, clientY: 10 }] });
+      fireEvent.click(bar);
+      expect(screen.getByRole("button", { name: "Restaurar resumen.dat" })).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+      expect(saveLayout).toHaveBeenCalledWith({
+        screen: "inicio",
+        order: ["graficas", "resumen", "habitos"],
+        minimized: ["resumen"],
+      });
+    });
+
+    it("Space en la barra minimiza y no arrastra", () => {
+      saveLayout.mockResolvedValue({ ok: true });
+      renderBoard({ order: ["graficas", "resumen", "habitos"], minimized: [] });
+      const bar = screen.getByRole("button", { name: "Minimizar resumen.dat" });
+      const handle = screen.getByRole("button", { name: "Mover resumen.dat" });
+      bar.focus();
+      fireEvent.keyDown(bar, { key: " ", code: "Space" });
+      act(() => {
+        vi.advanceTimersByTime(50);
+      });
+      expect(handle).not.toHaveAttribute("aria-pressed", "true");
+      // El navegador convierte Space en un clic del botón.
+      fireEvent.keyUp(bar, { key: " ", code: "Space" });
+      fireEvent.click(bar);
+      expect(screen.getByRole("button", { name: "Restaurar resumen.dat" })).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+      expect(handle).not.toHaveAttribute("aria-pressed", "true");
+    });
+  });
 });

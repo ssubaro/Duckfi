@@ -18,9 +18,17 @@ export const accountInputSchema = z
     type: z.enum(["cash", "debit", "credit"], { error: "Elige un tipo de cuenta" }),
     /** Texto tecleado; vacío cuenta como 0. Acepta negativos (deuda de tarjeta). */
     initialBalance: z.string().max(40, "Saldo inválido"),
+    /**
+     * Modo privado: el formulario no conoce el saldo guardado. Con true y el campo vacío,
+     * initialBalanceCents queda undefined y la edición no toca el saldo.
+     */
+    keepBalance: z.boolean().optional(),
   })
   .transform((v, ctx) => {
     const raw = v.initialBalance.trim();
+    if (raw === "" && v.keepBalance) {
+      return { name: v.name, type: v.type, initialBalanceCents: undefined };
+    }
     const cents = raw === "" ? 0 : parseSignedAmountToCents(raw);
     if (cents === null) {
       ctx.addIssue({

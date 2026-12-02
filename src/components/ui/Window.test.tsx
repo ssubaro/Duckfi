@@ -2,6 +2,15 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Window } from "./Window";
 
+const GRIP_ATTRIBUTES = {
+  role: "button",
+  tabIndex: 0,
+  "aria-disabled": false,
+  "aria-pressed": undefined,
+  "aria-roledescription": "ventana movible",
+  "aria-describedby": "instrucciones",
+};
+
 describe("Window", () => {
   it("muestra el título en la barra", () => {
     render(<Window title="resumen.dat">contenido</Window>);
@@ -142,6 +151,61 @@ describe("Window", () => {
     bar = screen.getByRole("button", { name: "Mover graficas.exe" }).parentElement!;
     expect(bar.className).toContain("h-8");
     expect(bar.className).not.toContain("border-b-2");
+  });
+
+  it("con dragHandle la barra recibe barListeners (sin onKeyDown) y evita la selección táctil", () => {
+    const onToggle = vi.fn();
+    const onTouchStart = vi.fn();
+    const onKeyDown = vi.fn();
+    render(
+      <Window
+        title="graficas.exe"
+        minimized={false}
+        onToggleMinimize={onToggle}
+        dragHandle={{
+          label: "Mover graficas.exe",
+          attributes: GRIP_ATTRIBUTES,
+          listeners: undefined,
+          barListeners: { onTouchStart, onKeyDown },
+        }}
+      >
+        x
+      </Window>,
+    );
+    const toggle = screen.getByRole("button", { name: "Minimizar graficas.exe" });
+    for (const cls of ["touch-manipulation", "select-none", "[-webkit-touch-callout:none]"]) {
+      expect(toggle.className).toContain(cls);
+    }
+    fireEvent.touchStart(toggle, { touches: [{ clientX: 1, clientY: 1 }] });
+    expect(onTouchStart).toHaveBeenCalledTimes(1);
+    // Space y Enter en la barra siguen siendo "minimizar": el teclado mueve desde el asa.
+    fireEvent.keyDown(toggle, { key: " ", code: "Space" });
+    expect(onKeyDown).not.toHaveBeenCalled();
+    fireEvent.click(toggle);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("con dragHandle.shouldIgnoreClick() en true el clic de la barra no alterna", () => {
+    const onToggle = vi.fn();
+    render(
+      <Window
+        title="graficas.exe"
+        minimized={false}
+        onToggleMinimize={onToggle}
+        dragHandle={{
+          label: "Mover graficas.exe",
+          attributes: GRIP_ATTRIBUTES,
+          listeners: undefined,
+          shouldIgnoreClick: () => true,
+        }}
+      >
+        x
+      </Window>,
+    );
+    const toggle = screen.getByRole("button", { name: "Minimizar graficas.exe" });
+    fireEvent.click(toggle);
+    expect(onToggle).not.toHaveBeenCalled();
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
   });
 
   it("sin dragHandle no hay botón Mover", () => {

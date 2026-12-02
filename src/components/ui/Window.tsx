@@ -11,6 +11,23 @@ export interface WindowDragHandle {
   listeners: DraggableSyntheticListeners;
   /** dnd-kit's setActivatorNodeRef, so keyboard focus returns to the grip after a drag. */
   bindActivator?: (element: HTMLElement | null) => void;
+  /**
+   * Pointer/touch listeners for the whole title bar (long press drags from anywhere on it).
+   * Without onKeyDown: Space/Enter on the bar still minimize; the keyboard moves from the grip.
+   */
+  barListeners?: DraggableSyntheticListeners;
+  /** True right after a drag ends, so the click that follows the drop does not toggle. */
+  shouldIgnoreClick?: () => boolean;
+}
+
+/** dnd-kit listeners minus the keyboard one (the bar keeps Space/Enter for minimizing). */
+export function withoutKeyDown(
+  listeners: DraggableSyntheticListeners,
+): DraggableSyntheticListeners {
+  if (!listeners) return undefined;
+  const rest = { ...listeners };
+  delete rest.onKeyDown;
+  return rest;
 }
 
 export interface WindowProps {
@@ -46,7 +63,10 @@ function DragGrip({
   bindActivator,
   className,
   children,
-}: WindowDragHandle & { className: string; children: ReactNode }) {
+}: Pick<WindowDragHandle, "label" | "attributes" | "listeners" | "bindActivator"> & {
+  className: string;
+  children: ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -67,7 +87,8 @@ function DragGrip({
  * The whole 32px title bar is the toggle button (mockups). Touch-target ruling: the bar is
  * full-width, so 32px of height is accepted instead of 44px (width makes it easy to hit);
  * the >=44px rule is intentionally not applied to it. With `dragHandle`, the ⠿ grip becomes
- * a separate 32px-wide button beside the toggle (buttons can't be nested).
+ * a separate 32px-wide button beside the toggle (buttons can't be nested), and the toggle bar
+ * also drags on long press / mouse drag; a short tap or a click still minimizes.
  */
 export function Window({
   title,
@@ -90,6 +111,8 @@ export function Window({
   const barBorder = isMinimized ? "" : "border-b-2 border-(--line)";
 
   function handleToggle() {
+    // The click that follows a drop (mouse up / touch end on the bar) is not a toggle.
+    if (dragHandle?.shouldIgnoreClick?.()) return;
     if (!isControlled) setInternalMinimized((m) => !m);
     onToggleMinimize?.();
   }
@@ -128,14 +151,21 @@ export function Window({
         // 32px bar like the plain one, line included: the grip is 32x30 open, 32x32 minimized.
         <div className={`flex h-8 ${BAR[variant]} ${barBorder}`}>
           <DragGrip
-            {...dragHandle}
+            label={dragHandle.label}
+            attributes={dragHandle.attributes}
+            listeners={dragHandle.listeners}
+            bindActivator={dragHandle.bindActivator}
             className={`flex h-full w-8 shrink-0 cursor-grab touch-manipulation items-center justify-center select-none [-webkit-touch-callout:none] active:cursor-grabbing ${FOCUS_RING} ${BAR[variant]}`}
           >
             {grip}
           </DragGrip>
+          {/* touch-manipulation keeps a quick vertical swipe scrolling the page (the long press
+              only drags after 250 ms without moving); select-none and no touch callout stop
+              iOS from selecting the title or opening its menu during the long press. */}
           <button
+            {...withoutKeyDown(dragHandle.barListeners)}
             {...toggleProps}
-            className={`flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 pr-2 text-left font-mono text-xs font-bold ${FOCUS_RING} ${BAR[variant]}`}
+            className={`flex h-full min-w-0 flex-1 cursor-pointer touch-manipulation items-center gap-2 pr-2 text-left font-mono text-xs font-bold select-none [-webkit-touch-callout:none] ${FOCUS_RING} ${BAR[variant]}`}
           >
             {barContent}
           </button>

@@ -266,4 +266,67 @@ test.describe("con el usuario prefs", () => {
     await expect(page.getByRole("region", { name: "resumen.dat" })).toBeVisible();
     expect(await windowOrder(page)).toEqual(["resumen", "habitos", "graficas"]);
   });
+
+  test("una pulsación larga en cualquier parte de la barra arrastra; un toque minimiza", async ({
+    page,
+  }) => {
+    await resetPrefs();
+    // Las dos barras a la vista a la vez: el toque viaja por coordenadas de la ventana.
+    await page.setViewportSize({ width: 402, height: 1800 });
+    await loginAsPrefs(page);
+    await openInicio(page);
+    await page.waitForLoadState("networkidle");
+    expect(await windowOrder(page)).toEqual(["habitos", "graficas", "resumen"]);
+
+    // La barra entera (asa + botón): su centro cae en el botón que minimiza, no en el ⠿.
+    const barOf = (title: string) =>
+      page.getByRole("button", { name: `Mover ${title}` }).locator("..");
+    const centerOf = async (title: string) => {
+      const box = await barOf(title).boundingBox();
+      if (!box) throw new Error(`Sin caja para la barra de ${title}`);
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    const from = await centerOf("resumen.dat");
+    const to = await centerOf("hábitos_hoy");
+    expect(from.y).toBeLessThan(1800);
+
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x, y }],
+      });
+
+    await savedAfter(page, async () => {
+      await touch("touchStart", from.x, from.y);
+      await page.waitForTimeout(400); // más que el delay de 250 ms del TouchSensor
+      await expect(page.locator('[data-window-id="resumen"]')).toHaveCSS("opacity", "0.45");
+      for (let step = 1; step <= 10; step++) {
+        const t = step / 10;
+        await touch("touchMove", from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t);
+      }
+      await touch("touchEnd", to.x, to.y);
+    });
+    expect((await windowOrder(page))[0]).toBe("resumen");
+    // Soltar no minimizó la ventana arrastrada.
+    await expect(page.getByRole("button", { name: "Minimizar resumen.dat" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    const order = await windowOrder(page);
+
+    await page.reload();
+    await expect(page.getByRole("region", { name: "resumen.dat" })).toBeVisible();
+    expect(await windowOrder(page)).toEqual(order);
+
+    // Un toque corto en la barra sigue minimizando.
+    await page.waitForLoadState("networkidle");
+    await savedAfter(page, () =>
+      page.getByRole("button", { name: "Minimizar graficas.exe" }).tap(),
+    );
+    await expect(page.getByRole("button", { name: "Restaurar graficas.exe" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
 });
