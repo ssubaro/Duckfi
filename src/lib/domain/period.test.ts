@@ -3,6 +3,7 @@ import {
   fromDateTimeLocalInput,
   isPeriodClosed,
   localDateOf,
+  longDateLabel,
   periodContaining,
   periodLabel,
   periodToUtcRange,
@@ -110,5 +111,13 @@ describe("DST (offset derived from the zone)", () => {
   it("uses UTC-5 during Mexico's 2021 summer time", () => {
     expect(fromDateTimeLocalInput("2021-07-01T12:00")).toBe("2021-07-01T17:00:00.000Z");
     expect(toDateTimeLocalInput("2021-07-01T17:00:00.000Z")).toBe("2021-07-01T12:00");
+  });
+});
+
+describe("longDateLabel", () => {
+  it("día de la semana con mayúscula, día y mes", () => {
+    expect(longDateLabel("2026-11-30")).toBe("Lunes 30 de noviembre");
+    expect(longDateLabel("2026-12-06")).toBe("Domingo 6 de diciembre");
+    expect(longDateLabel("2027-01-02")).toBe("Sábado 2 de enero");
   });
 });

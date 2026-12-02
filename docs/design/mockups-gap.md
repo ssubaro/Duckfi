@@ -59,3 +59,11 @@ Presupuestos y metas (`/metas`) y sus editores. Referencia: `MetasRetro.dc.html`
 - **Coincide:** encabezado (h1 26 px + ojo), píldora de periodo con la etiqueta a la derecha, hero "Te quedan" (DotGothic16 44 px en `accent`, % de 28 px, barra apilada de 14 px con fondo `empty`), `presupuestos.txt` (barra 32 px con "editar ›" de 32 px, filas de 40 px) y `metas.exe` (gráfica de 340×120, selector del simulador), ventanas a 12 px.
 - **Diferencias aceptadas:** botones del simulador de 44 px; segmento "Sin presupuesto"; nombre de meta como enlace; "+ META" y "Metas archivadas (N)" al pie de `metas.exe`; etiqueta de periodo con año.
 - **Se difiere:** `compromisos.dat` (F5).
+
+### Hábitos
+
+Pantalla `/habitos`, alineada en la F4 con `HabitosRetro.dc.html` (la F3 se hizo sin él). Valores medidos y desviaciones: ver [`habitos.md`](habitos.md).
+
+- **Coincide:** encabezado (h1 26 px, fecha de 13 px en `muted`, ojo y "+" de 44 px en `accent`); `hoy · N/M` con barra principal y %, filas de 58 px con casilla de 24 px, nombre de 15 px semibold, chips de rubro de 11 px (o "Sin rubro") y racha "Nd" con flama en `warn`/`muted`; `constancia.exe` (barra secundaria con %, rejilla con `gap` de 3 px, pie "SEP → NOV" y "Menos … Más"); `rachas.dat` (3 celdas en DotGothic16 de 26 px: Racha actual, Récord, vs. mes ant.); `habitos_x_dinero.dat` (filas de 13 px con monto `/día` en bold, barras de 12 px `up`/`warn` y frase con el % en `<strong>`); ventanas fijas (sin minimizar) a 12 px.
+- **Diferencias aceptadas:** se conserva EDITAR HÁBITOS al final; la frase y las etiquetas de `habitos_x_dinero.dat` usan el texto de la F3 ("días con/sin «X»") porque el del mockup conjuga el nombre del hábito; casilla con `role="checkbox"`/`aria-checked` en vez de `aria-pressed`; columnas del heatmap = semanas de lunes a domingo y el rango de meses termina en el mes de hoy; sin datos suficientes se muestra el hábito y la frase sin barras.
+- **Se difiere:** nada.

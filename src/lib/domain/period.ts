@@ -2,6 +2,8 @@ export type PeriodType = "quincena" | "mes";
 /** Calendar date in Mexico City time, `YYYY-MM-DD`. */
 export type LocalDate = string;
 
+const WEEKDAYS_LONG = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+
 export interface Period {
   type: PeriodType;
   start: LocalDate;
@@ -75,6 +77,13 @@ export function periodLabel(p: Period): string {
   const end = parseDate(p.end);
   if (p.type === "mes") return `${MONTHS_LONG[start.month - 1]} ${start.year}`;
   return `${start.day}–${end.day} ${MONTHS_SHORT[start.month - 1]} ${start.year}`;
+}
+
+/** "Lunes 30 de noviembre" (screen headers). */
+export function longDateLabel(d: LocalDate): string {
+  const { year, month, day } = parseDate(d);
+  const weekday = WEEKDAYS_LONG[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+  return `${weekday} ${day} de ${MONTHS_LONG[month - 1]}`;
 }
 
 interface WallTime {
