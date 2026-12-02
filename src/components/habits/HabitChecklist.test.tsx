@@ -37,7 +37,7 @@ describe("HabitChecklist", () => {
     setHabitLog.mockReturnValue(new Promise((r) => (release = r)));
     render(<HabitChecklist items={[item]} today="2026-12-01" />);
     const box = screen.getByRole("checkbox", { name: /Cocinar en casa/ });
-    expect(box).toHaveAttribute("aria-checked", "false");
+    await waitFor(() => expect(box).toHaveAttribute("aria-checked", "false"));
     expect(screen.getByText("4 días")).toBeInTheDocument();
     expect(screen.getByText("Comida y Café")).toBeInTheDocument();
     fireEvent.click(box);
@@ -53,7 +53,7 @@ describe("HabitChecklist", () => {
     const box = screen.getByRole("checkbox", { name: /Cocinar en casa/ });
     fireEvent.click(box);
     expect(await screen.findByText("No se guardó. Intenta de nuevo.")).toBeInTheDocument();
-    expect(box).toHaveAttribute("aria-checked", "false");
+    await waitFor(() => expect(box).toHaveAttribute("aria-checked", "false"));
     expect(screen.getByText("4 días")).toBeInTheDocument();
   });
 
@@ -63,7 +63,7 @@ describe("HabitChecklist", () => {
     const box = screen.getByRole("checkbox", { name: /Cocinar en casa/ });
     fireEvent.click(box);
     expect(await screen.findByText("No se guardó. Intenta de nuevo.")).toBeInTheDocument();
-    expect(box).toHaveAttribute("aria-checked", "false");
+    await waitFor(() => expect(box).toHaveAttribute("aria-checked", "false"));
     expect(screen.getByText("4 días")).toBeInTheDocument();
     expect(refresh).toHaveBeenCalled();
   });
