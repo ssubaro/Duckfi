@@ -97,6 +97,7 @@ test("la barra de título de Window es de 32 px y es el botón de minimizar", as
   await loginAsDemo(page);
   await page.goto("/ajustes"); // ventanas sin asa (en Inicio la barra lleva el asa: ver inicio.spec)
   const bar = page.getByRole("button", { name: /minimizar/i }).first();
+  await expect(bar).toBeVisible();
   const box = await bar.boundingBox();
   expect(Math.round(box?.height ?? 0)).toBe(32);
 });

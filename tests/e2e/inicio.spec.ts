@@ -71,7 +71,7 @@ test("un period fuera de rango cae al periodo actual", async ({ page }) => {
 });
 
 // El ojo solo cambia una cookie de la sesión (no el perfil): puede usar el demo.
-test("el ojo oculta los montos de Inicio y deja los porcentajes", async ({ page }) => {
+test("el ojo oculta los montos de Inicio y deja los porcentajes", async ({ page, browserName }) => {
   await loginAsDemo(page);
   await openInicio(page);
   const main = page.getByRole("main");
@@ -84,6 +84,11 @@ test("el ojo oculta los montos de Inicio y deja los porcentajes", async ({ page 
   await expect(main).not.toContainText(AMOUNT);
   await expect(main).toContainText("$■■■■");
   await expect(main).toContainText(/\d+%/);
+
+  // En e2e la app corre con NODE_ENV=production sobre http://localhost: la cookie de privacidad
+  // lleva Secure y WebKit la descarta en http (Chromium trata localhost como seguro). En el iPhone
+  // la app va por HTTPS, así que esto solo afecta a la prueba: lo que sigue se verifica en Chromium.
+  if (browserName === "webkit") return;
 
   // Los montos ocultos no viajan en el HTML ni en el payload RSC.
   const html = await (await page.request.get("/")).text();
