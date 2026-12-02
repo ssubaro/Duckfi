@@ -58,7 +58,8 @@ export function BudgetSetting({ budgetCents }: { budgetCents: number | null }) {
               className={`${FIELD_INPUT} bg-(--bg)`}
             />
             <span className="text-xs text-(--muted)">
-              El mes usa el doble. Se usa para calcular Disponible hoy.
+              El mes usa el doble. Se usa solo si no tienes presupuestos por rubro (Metas ›
+              Presupuestos).
             </span>
           </div>
           <FormError message={error} />

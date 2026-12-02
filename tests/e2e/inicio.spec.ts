@@ -14,7 +14,9 @@ async function openInicio(page: Page, path = "/"): Promise<void> {
 // Solo lectura: demo (tiene movimientos y presupuesto de $6,000).
 // ---------------------------------------------------------------------------
 
-test("muestra Disponible hoy, hábitos_hoy, resumen.dat y graficas.exe", async ({ page }) => {
+test("muestra Disponible hoy, hábitos_hoy, resumen.dat, graficas.exe y presupuestos.txt", async ({
+  page,
+}) => {
   await loginAsDemo(page);
   await openInicio(page);
   const main = page.getByRole("main");
@@ -25,15 +27,54 @@ test("muestra Disponible hoy, hábitos_hoy, resumen.dat y graficas.exe", async (
   const habits = main.getByRole("region", { name: /^hábitos_hoy · \d+\/\d+$/ });
   await expect(habits.getByRole("checkbox", { name: /Cocinar en casa/ })).toBeVisible();
   const summary = main.getByRole("region", { name: "resumen.dat" });
-  for (const label of ["Ingresos", "Gastos", "Tasa de ahorro", "Neto"]) {
+  // F4: "Para metas" reemplaza a "Neto".
+  for (const label of ["Ingresos", "Gastos", "Tasa de ahorro", "Para metas"]) {
     await expect(summary.getByText(label, { exact: true })).toBeVisible();
   }
+  await expect(summary.getByText("Neto", { exact: true })).toHaveCount(0);
+  await expect(summary.getByText(/^Libre est[ae] (quincena|mes)$/)).toBeVisible();
+  await expect(main.getByRole("region", { name: "presupuestos.txt" })).toBeVisible();
   // Encabezado: Ajustes, ojo y tema, en ese orden.
   const header = page.locator("header").first();
   const names = await header
     .locator("a, button")
     .evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")));
   expect(names).toEqual(["Ajustes", "Ocultar montos", expect.stringMatching(/^Cambiar a modo/)]);
+});
+
+/** aria-label de cada barra de presupuestos.txt: "Comida: 82% · cerca". */
+async function budgetBars(page: Page): Promise<string[]> {
+  const win = page.getByRole("main").getByRole("region", { name: "presupuestos.txt" });
+  const bars = win.getByRole("img", { name: /: \d+%/ });
+  await expect(bars.first()).toBeVisible();
+  return bars.evaluateAll((els) => els.map((el) => el.getAttribute("aria-label") ?? ""));
+}
+
+const pctOf = (label: string) => Number(/: (\d+)%/.exec(label)?.[1]);
+
+test("presupuestos.txt: barras por rubro con %, y texto de alerta desde 80%", async ({ page }) => {
+  await loginAsDemo(page);
+  await openInicio(page);
+  const labels = await budgetBars(page);
+  expect(labels.length).toBeGreaterThan(0);
+  expect(labels.length).toBeLessThanOrEqual(5);
+  for (const label of labels) {
+    if (pctOf(label) >= 80) expect(label).toMatch(/: \d+% · (cerca|excedido)$/);
+    else expect(label).toMatch(/: \d+%$/);
+  }
+  // De mayor a menor % de uso.
+  const pcts = labels.map(pctOf);
+  expect(pcts).toEqual([...pcts].sort((a, b) => b - a));
+  const win = page.getByRole("main").getByRole("region", { name: "presupuestos.txt" });
+  await expect(win.getByRole("img").first().locator("span")).toHaveCount(10);
+});
+
+test("presupuestos.txt sigue al periodo elegido, también si está cerrado", async ({ page }) => {
+  await loginAsDemo(page);
+  await openInicio(page);
+  await page.getByRole("link", { name: "Periodo anterior" }).click();
+  await expect(page.getByText("PERIODO CERRADO · SOLO LECTURA")).toBeVisible();
+  expect((await budgetBars(page)).length).toBeGreaterThan(0);
 });
 
 test("Periodo anterior muestra el periodo cerrado y VOLVER A HOY regresa", async ({ page }) => {
@@ -87,6 +128,10 @@ test("el ojo oculta los montos de Inicio y deja los porcentajes", async ({ page,
   await expect(main).not.toContainText(AMOUNT);
   await expect(main).toContainText("$■■■■");
   await expect(main).toContainText(/\d+%/);
+  // presupuestos.txt solo lleva porcentajes: siguen a la vista con el ojo activo.
+  const budgets = main.getByRole("region", { name: "presupuestos.txt" });
+  await expect(budgets).toContainText(/\d+%/);
+  await expect(budgets).not.toContainText(AMOUNT);
 
   // En e2e la app corre con NODE_ENV=production sobre http://localhost: la cookie de privacidad
   // lleva Secure y WebKit la descarta en http (Chromium trata localhost como seguro). En el iPhone
@@ -139,7 +184,7 @@ test("los controles de Inicio miden al menos 44 px (barra y asa 32, flechas 36)"
     expect(box.height, name).toBeGreaterThanOrEqual(min);
   }
   // La barra con asa mide 32 px en total (Ruling 5), igual que la barra sin asa.
-  for (const title of ["hábitos_hoy", "graficas.exe", "resumen.dat"]) {
+  for (const title of ["hábitos_hoy", "graficas.exe", "resumen.dat", "presupuestos.txt"]) {
     const bar = page.getByRole("button", { name: `Mover ${title}` }).locator("..");
     expect(Math.round((await bar.boundingBox())?.height ?? 0), title).toBe(32);
   }
@@ -236,7 +281,7 @@ test.describe("con el usuario prefs", () => {
     await loginAsPrefs(page);
     await openInicio(page);
     await page.waitForLoadState("networkidle");
-    expect(await windowOrder(page)).toEqual(["habitos", "graficas", "resumen"]);
+    expect(await windowOrder(page)).toEqual(["habitos", "graficas", "resumen", "presupuestos"]);
 
     const handle = page.getByRole("button", { name: "Mover resumen.dat" });
     await handle.focus();
@@ -244,7 +289,7 @@ test.describe("con el usuario prefs", () => {
       await page.keyboard.press("Space");
       // El KeyboardSensor de dnd-kit engancha sus teclas en un setTimeout: esperar a que el arrastre
       // esté activo. El anuncio "Tomaste resumen.dat…" lo reemplaza de inmediato el de onDragOver
-      // ("resumen.dat está sobre la posición 3 de 3."), así que se espera cualquiera de los dos.
+      // ("resumen.dat está sobre la posición 3 de 4."), así que se espera cualquiera de los dos.
       await expect(handle).toHaveAttribute("aria-pressed", "true");
       await expect(
         page.getByRole("status").filter({ hasText: /^(Tomaste )?resumen\.dat/ }),
@@ -255,16 +300,16 @@ test.describe("con el usuario prefs", () => {
         await expect(
           page
             .getByRole("status")
-            .filter({ hasText: `resumen.dat está sobre la posición ${position} de 3.` }),
+            .filter({ hasText: `resumen.dat está sobre la posición ${position} de 4.` }),
         ).toBeAttached();
       }
       await page.keyboard.press("Space");
     });
-    expect(await windowOrder(page)).toEqual(["resumen", "habitos", "graficas"]);
+    expect(await windowOrder(page)).toEqual(["resumen", "habitos", "graficas", "presupuestos"]);
 
     await page.reload();
     await expect(page.getByRole("region", { name: "resumen.dat" })).toBeVisible();
-    expect(await windowOrder(page)).toEqual(["resumen", "habitos", "graficas"]);
+    expect(await windowOrder(page)).toEqual(["resumen", "habitos", "graficas", "presupuestos"]);
   });
 
   test("una pulsación larga en cualquier parte de la barra arrastra; un toque minimiza", async ({
@@ -276,7 +321,7 @@ test.describe("con el usuario prefs", () => {
     await loginAsPrefs(page);
     await openInicio(page);
     await page.waitForLoadState("networkidle");
-    expect(await windowOrder(page)).toEqual(["habitos", "graficas", "resumen"]);
+    expect(await windowOrder(page)).toEqual(["habitos", "graficas", "resumen", "presupuestos"]);
 
     // La barra entera (asa + botón): su centro cae en el botón que minimiza, no en el ⠿.
     const barOf = (title: string) =>

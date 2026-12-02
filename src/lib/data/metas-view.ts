@@ -1,7 +1,17 @@
+import type { BudgetCellsRow } from "@/components/budgets/BudgetCellsWindow";
 import type { BudgetsWindowRow } from "@/components/budgets/BudgetsWindow";
 import type { BudgetStackSegment } from "@/components/budgets/BudgetStackBar";
 import type { GoalScenario, GoalsWindowGoal, SimulatorExtra } from "@/components/goals/GoalsWindow";
-import { budgetAlert, budgetLines, budgetStack, resolvePeriodBudget } from "@/lib/domain/budgets";
+import {
+  budgetAlert,
+  budgetCells,
+  budgetLabel,
+  budgetLines,
+  budgetStack,
+  resolvePeriodBudget,
+  type BudgetLine,
+  type BudgetRow,
+} from "@/lib/domain/budgets";
 import { daysRemaining } from "@/lib/domain/dashboard";
 import {
   goalChartGeometry,
@@ -19,11 +29,75 @@ import {
   periodToUtcRange,
   type LocalDate,
   type Period,
+  type PeriodType,
 } from "@/lib/domain/period";
+import type { TxRow } from "@/lib/domain/transactions";
 import { listBudgets } from "./budgets";
-import { getProfile, listCategories } from "./catalog";
+import { getProfile, listCategories, type Category } from "./catalog";
 import { listContributions, listGoals, type Goal } from "./goals";
 import { listTransactionRows } from "./transactions";
+
+export interface PeriodBudget {
+  lines: BudgetLine[];
+  budget: { cents: number | null; source: "categories" | "profile" | "none" };
+  /** Every expense of the period, budgeted category or not (Disponible hoy counts them all). */
+  totalExpenseCents: number;
+}
+
+/**
+ * Lines per category and the period budget (category limits, or the profile's as a fallback)
+ * from movements already limited to the period. Shared by /metas and Inicio, each with its own
+ * read of movements.
+ */
+export function periodBudget(input: {
+  rows: readonly TxRow[];
+  budgets: readonly BudgetRow[];
+  categories: readonly Category[];
+  profileQuincenaCents: number | null;
+  type: PeriodType;
+}): PeriodBudget {
+  const spentByCategory = new Map<string, number>();
+  let totalExpenseCents = 0;
+  for (const r of input.rows) {
+    if (r.kind !== "expense") continue;
+    totalExpenseCents += r.amountCents;
+    spentByCategory.set(r.categoryId, (spentByCategory.get(r.categoryId) ?? 0) + r.amountCents);
+  }
+  const lines = budgetLines({
+    rows: input.budgets,
+    categories: input.categories
+      .filter((c) => c.kind === "expense")
+      .map((c) => ({ id: c.id, name: c.name, colorIndex: c.color_index, archived: c.archived })),
+    spentByCategory,
+    type: input.type,
+  });
+  const budget = resolvePeriodBudget({
+    lines,
+    profileQuincenaCents: input.profileQuincenaCents,
+    type: input.type,
+  });
+  return { lines, budget, totalExpenseCents };
+}
+
+/** Inicio shows this many categories in presupuestos.txt; the rest are in /metas. */
+export const INICIO_BUDGET_LINES = 5;
+
+/** presupuestos.txt of Inicio: the lines with the highest use (budgetLines sorts them). */
+export function budgetCellsView(lines: readonly BudgetLine[]): {
+  rows: BudgetCellsRow[];
+  more: number;
+} {
+  return {
+    rows: lines.slice(0, INICIO_BUDGET_LINES).map((l) => ({
+      name: l.name,
+      colorIndex: l.colorIndex,
+      cells: budgetCells(l.pct),
+      label: budgetLabel(l),
+      alert: l.status !== "ok",
+    })),
+    more: Math.max(lines.length - INICIO_BUDGET_LINES, 0),
+  };
+}
 
 export interface BudgetsView {
   lines: BudgetsWindowRow[];
@@ -56,24 +130,10 @@ export async function getBudgetsView(
     getProfile(),
   ]);
 
-  const spentByCategory = new Map<string, number>();
-  let totalExpenseCents = 0;
-  for (const r of rows) {
-    if (r.kind !== "expense") continue;
-    totalExpenseCents += r.amountCents;
-    spentByCategory.set(r.categoryId, (spentByCategory.get(r.categoryId) ?? 0) + r.amountCents);
-  }
-
-  const lines = budgetLines({
-    rows: budgets,
-    categories: categories
-      .filter((c) => c.kind === "expense")
-      .map((c) => ({ id: c.id, name: c.name, colorIndex: c.color_index, archived: c.archived })),
-    spentByCategory,
-    type: period.type,
-  });
-  const budget = resolvePeriodBudget({
-    lines,
+  const { lines, budget, totalExpenseCents } = periodBudget({
+    rows,
+    budgets,
+    categories,
     profileQuincenaCents: profile.period_budget_cents,
     type: period.type,
   });

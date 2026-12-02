@@ -11,7 +11,8 @@ const { listTransactionRows } = await import("./transactions");
 const { listBudgets } = await import("./budgets");
 const { listCategories, getProfile } = await import("./catalog");
 const { listGoals, listContributions } = await import("./goals");
-const { getBudgetsView, getGoalsView } = await import("./metas-view");
+const { budgetCellsView, getBudgetsView, getGoalsView, periodBudget } =
+  await import("./metas-view");
 const { periodToUtcRange } = await import("@/lib/domain/period");
 
 const QUINCENA = { type: "quincena" as const, start: "2026-12-01", end: "2026-12-15" };
@@ -151,6 +152,78 @@ describe("getBudgetsView", () => {
     setBudgetsData({ rows: [tx("c1", 50_000)] });
     const view = await getBudgetsView(QUINCENA, TODAY, false);
     expect(view.budget).toEqual({ cents: null, source: "none" });
+  });
+});
+
+describe("periodBudget", () => {
+  const categories = [
+    category("c1", "Comida", 0),
+    category("c2", "Transporte", 1),
+    category("i1", "Sueldo", 0, { kind: "income" }),
+  ];
+
+  it("líneas con lo gastado por rubro; el presupuesto suma los rubros; todo gasto cuenta", () => {
+    const result = periodBudget({
+      rows: [tx("c1", 90_000), tx("c1", 5_000), tx("c3", 7_000), tx("i1", 500_000, "income")],
+      budgets: [{ categoryId: "c1", periodType: "quincena", limitCents: 100_000 }],
+      categories,
+      profileQuincenaCents: 600_000,
+      type: "quincena",
+    });
+    expect(result.lines.map((l) => [l.name, l.spentCents, l.pct, l.status])).toEqual([
+      ["Comida", 95_000, 95, "cerca"],
+    ]);
+    expect(result.budget).toEqual({ cents: 100_000, source: "categories" });
+    expect(result.totalExpenseCents).toBe(102_000);
+  });
+
+  it("sin presupuestos por rubro: el del perfil", () => {
+    const result = periodBudget({
+      rows: [],
+      budgets: [],
+      categories,
+      profileQuincenaCents: 600_000,
+      type: "mes",
+    });
+    expect(result.budget).toEqual({ cents: 1_200_000, source: "profile" });
+  });
+});
+
+describe("budgetCellsView", () => {
+  const line = (name: string, pct: number, status: "ok" | "cerca" | "excedido") => ({
+    categoryId: name,
+    name,
+    colorIndex: 1,
+    limitCents: 100,
+    spentCents: pct,
+    pct,
+    status,
+    derived: false,
+  });
+
+  it("las 5 de mayor %, en ese orden; more = las demás", () => {
+    const lines = [
+      line("A", 104, "excedido"),
+      line("B", 82, "cerca"),
+      line("C", 45, "ok"),
+      line("D", 30, "ok"),
+      line("E", 20, "ok"),
+      line("F", 10, "ok"),
+      line("G", 0, "ok"),
+    ];
+    const view = budgetCellsView(lines);
+    expect(view.more).toBe(2);
+    expect(view.rows).toEqual([
+      { name: "A", colorIndex: 1, cells: 10, label: "104% · excedido", alert: true },
+      { name: "B", colorIndex: 1, cells: 8, label: "82% · cerca", alert: true },
+      { name: "C", colorIndex: 1, cells: 5, label: "45%", alert: false },
+      { name: "D", colorIndex: 1, cells: 3, label: "30%", alert: false },
+      { name: "E", colorIndex: 1, cells: 2, label: "20%", alert: false },
+    ]);
+  });
+
+  it("sin líneas: vacío y more 0", () => {
+    expect(budgetCellsView([])).toEqual({ rows: [], more: 0 });
   });
 });
 
