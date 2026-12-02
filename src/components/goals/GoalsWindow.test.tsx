@@ -86,6 +86,23 @@ describe("GoalsWindow", () => {
     ).toHaveLength(2);
   });
 
+  it("un solo aviso aria-live por clic, con el texto de cada meta", () => {
+    const { container } = render(
+      <GoalsWindow
+        totalLabel="$3,500"
+        goals={[goal(), goal({ id: "g2", name: "Fondo de emergencia", pctLabel: "62%" })]}
+      />,
+    );
+    const live = container.querySelectorAll("[aria-live]");
+    expect(live).toHaveLength(1);
+    expect(live[0]).toHaveTextContent(/^$/);
+    fireEvent.click(screen.getByRole("button", { name: "+$500" }));
+    expect(live[0]).toHaveTextContent(
+      "Viaje a Oaxaca: Llegas en 4 meses, a tiempo. Con +$500 extra por quincena. " +
+        "Fondo de emergencia: Llegas en 4 meses, a tiempo. Con +$500 extra por quincena.",
+    );
+  });
+
   it("la línea de proyección usa --warn si el escenario es tarde", () => {
     const { container } = render(<GoalsWindow totalLabel="$3,500" goals={[goal()]} />);
     const proj = () => container.querySelector('polyline[data-line="proj"]')!;

@@ -46,6 +46,14 @@ export function GoalsWindow({
 }) {
   const [extra, setExtra] = useState<SimulatorExtra>("0");
   const labelId = useId();
+  // One polite live region for the whole window: a click announces every goal once,
+  // instead of one announcement per goal paragraph. Empty until the first click.
+  const [announcement, setAnnouncement] = useState("");
+
+  function pick(value: SimulatorExtra) {
+    setExtra(value);
+    setAnnouncement(goals.map((g) => `${g.name}: ${g.scenarios[value].text}`).join(" "));
+  }
 
   return (
     <Window title="metas.exe" variant="secondary" collapsible={false} aside={totalLabel}>
@@ -69,7 +77,7 @@ export function GoalsWindow({
                     key={e.value}
                     type="button"
                     aria-pressed={on}
-                    onClick={() => setExtra(e.value)}
+                    onClick={() => pick(e.value)}
                     className={`h-11 cursor-pointer border-2 border-(--line) px-2.5 text-xs font-bold ${
                       on ? "bg-(--tab-on) text-(--tab-on-ink)" : "bg-(--surface) text-(--ink)"
                     }`}
@@ -79,6 +87,9 @@ export function GoalsWindow({
                 );
               })}
             </div>
+            <p aria-live="polite" className="sr-only">
+              {announcement}
+            </p>
             {goals.map((g) => {
               const s = g.scenarios[extra];
               return (
@@ -95,9 +106,7 @@ export function GoalsWindow({
                     </span>
                   </div>
                   <GoalChart geometry={s.geometry} tone={s.tone} ariaLabel={s.ariaLabel} />
-                  <p aria-live="polite" className="text-[13px] leading-[1.4]">
-                    {s.text}
-                  </p>
+                  <p className="text-[13px] leading-[1.4]">{s.text}</p>
                 </div>
               );
             })}

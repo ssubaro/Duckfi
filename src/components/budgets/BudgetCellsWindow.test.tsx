@@ -22,7 +22,7 @@ describe("BudgetCellsWindow", () => {
     const filled = cells.filter((c) => c.dataset.filled === "true");
     expect(filled).toHaveLength(8);
     expect(filled.every((c) => c.style.background === "var(--cat-0)")).toBe(true);
-    expect(cells.slice(8).every((c) => c.className.includes("bg-(--surface)"))).toBe(true);
+    expect(cells.slice(8).every((c) => c.className.includes("bg-(--empty)"))).toBe(true);
   });
 
   it('"82% · cerca" va en bold --warn y "45%" en tinta', () => {

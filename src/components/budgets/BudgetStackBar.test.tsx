@@ -16,6 +16,11 @@ describe("BudgetStackBar", () => {
     ).toBeInTheDocument();
   });
 
+  it("el fondo vacío usa --empty (blanco en claro, --bg en oscuro, como el mockup)", () => {
+    render(<BudgetStackBar segments={segments} usedPct={89} />);
+    expect(screen.getByRole("img").className).toContain("bg-(--empty)");
+  });
+
   it("un span por segmento con su ancho y su color (--muted para Sin presupuesto)", () => {
     render(<BudgetStackBar segments={segments} usedPct={89} />);
     const spans = Array.from(screen.getByRole("img").children) as HTMLElement[];

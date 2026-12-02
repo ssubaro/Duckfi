@@ -62,7 +62,7 @@ export function BudgetCellsWindow({ rows, more, windowProps }: BudgetCellsWindow
                       <span
                         key={i}
                         data-filled={filled}
-                        className={`h-[9px] border border-(--line) ${filled ? "" : "bg-(--surface)"}`}
+                        className={`h-[9px] border border-(--line) ${filled ? "" : "bg-(--empty)"}`}
                         style={filled ? { background: catColor(r.colorIndex) } : undefined}
                       />
                     );

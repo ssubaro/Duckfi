@@ -19,7 +19,7 @@ export function BudgetStackBar({
     <div
       role="img"
       aria-label={`Usado ${usedPct}% del presupuesto total, dividido por rubro`}
-      className="flex h-3.5 overflow-hidden border-2 border-(--line) bg-(--surface)"
+      className="flex h-3.5 overflow-hidden border-2 border-(--line) bg-(--empty)"
     >
       {segments.map((s, i) => (
         <span
