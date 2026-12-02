@@ -66,11 +66,13 @@ on conflict (id) do nothing;
 -- Perfil (después de las cuentas: default_account_id apunta a Débito). El trigger
 -- on_auth_user_created ya creó la fila, por eso el upsert.
 -- ---------------------------------------------------------------------------
-insert into public.profiles (user_id, display_name, default_account_id) values
-  ('d0c0f1d0-0000-4000-8000-000000000001', 'Demo', 'd0c0f1d0-0000-4000-8000-0000000000a2')
+insert into public.profiles (user_id, display_name, default_account_id, private_on_open, period_budget_cents) values
+  ('d0c0f1d0-0000-4000-8000-000000000001', 'Demo', 'd0c0f1d0-0000-4000-8000-0000000000a2', false, 600000)
 on conflict (user_id) do update set
   display_name = excluded.display_name,
-  default_account_id = excluded.default_account_id;
+  default_account_id = excluded.default_account_id,
+  private_on_open = excluded.private_on_open,
+  period_budget_cents = excluded.period_budget_cents;
 
 -- ---------------------------------------------------------------------------
 -- Movimientos: los últimos 6 meses (del día 1 de hace 5 meses a hoy, hora de
@@ -176,5 +178,62 @@ select
 from demo, all_rows
 -- Nada en el futuro (hoy solo hasta la hora actual).
 where all_rows.local_ts at time zone 'America/Mexico_City' <= now();
+
+commit;
+
+-- ---------------------------------------------------------------------------
+-- F3 · Hábitos del demo (bloque aparte: no toca lo anterior).
+-- Racha hasta ayer: Cocinar 5, Caminar 12, Leer 0, Registrar 3. Hoy: Cocinar y Caminar.
+-- Logs deterministas de los últimos 90 días (n = días antes de hoy, 1 = ayer).
+-- ---------------------------------------------------------------------------
+begin;
+
+insert into public.habits (id, user_id, name, active, sort_order, created_at)
+select v.id, 'd0c0f1d0-0000-4000-8000-000000000001', v.name, v.active, v.sort_order,
+  (now() at time zone 'America/Mexico_City')::date::timestamp at time zone 'America/Mexico_City'
+    - interval '100 days'
+from (values
+  ('d0c0f1d0-0000-4000-8000-0000000000e1'::uuid, 'Cocinar en casa', true, 0),
+  ('d0c0f1d0-0000-4000-8000-0000000000e2'::uuid, 'Caminar 30 min', true, 1),
+  ('d0c0f1d0-0000-4000-8000-0000000000e3'::uuid, 'Leer 20 min', true, 2),
+  ('d0c0f1d0-0000-4000-8000-0000000000e4'::uuid, 'Registrar gastos', true, 3),
+  ('d0c0f1d0-0000-4000-8000-0000000000e5'::uuid, 'Meditar 10 min', false, 4)
+) as v (id, name, active, sort_order)
+on conflict do nothing;
+
+insert into public.habit_categories (habit_id, category_id, user_id)
+select v.habit_id, v.category_id, 'd0c0f1d0-0000-4000-8000-000000000001'
+from (values
+  ('d0c0f1d0-0000-4000-8000-0000000000e1'::uuid, 'd0c0f1d0-0000-4000-8000-0000000000c1'::uuid),
+  ('d0c0f1d0-0000-4000-8000-0000000000e2'::uuid, 'd0c0f1d0-0000-4000-8000-0000000000c2'::uuid)
+) as v (habit_id, category_id)
+on conflict do nothing;
+
+insert into public.habit_logs (habit_id, user_id, date, done)
+select h.id, 'd0c0f1d0-0000-4000-8000-000000000001',
+  (now() at time zone 'America/Mexico_City')::date - d.n, true
+from public.habits h
+cross join generate_series(0, 90) as d (n)
+where h.user_id = 'd0c0f1d0-0000-4000-8000-000000000001'
+  and case h.id
+    -- Cocinar: racha de 5, hueco en n = 6, después casi siempre salvo cada 3.º día.
+    when 'd0c0f1d0-0000-4000-8000-0000000000e1' then
+      d.n <= 5 or (d.n > 6 and d.n % 3 <> 0)
+    -- Caminar: racha de 12, hueco en n = 13, después días pares.
+    when 'd0c0f1d0-0000-4000-8000-0000000000e2' then
+      d.n <= 12 or (d.n > 13 and d.n % 2 = 0)
+    -- Leer: ayer no (racha 0); antes, salvo cada 4.º día.
+    when 'd0c0f1d0-0000-4000-8000-0000000000e3' then
+      d.n >= 2 and d.n % 4 <> 0
+    -- Registrar: racha de 3, hueco en n = 4, después salvo cada 5.º día.
+    when 'd0c0f1d0-0000-4000-8000-0000000000e4' then
+      (d.n between 1 and 3) or (d.n > 4 and d.n % 5 <> 0)
+    -- Meditar (inactivo): algo de historia.
+    else d.n >= 1 and d.n % 3 = 0
+  end
+  -- Hoy (n = 0): solo Cocinar y Caminar.
+  and (d.n >= 1 or h.id in (
+    'd0c0f1d0-0000-4000-8000-0000000000e1', 'd0c0f1d0-0000-4000-8000-0000000000e2'))
+on conflict do nothing;
 
 commit;

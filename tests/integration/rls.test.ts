@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import type { Database } from "@/lib/supabase/database.types";
@@ -91,6 +91,39 @@ describe("RLS y esquema inicial", () => {
       .eq("id", dataB.transactionId)
       .single();
     expect(own?.note).toBe("nota de B");
+  });
+
+  it("ui_prefs: A no lee ni escribe el de B, y anon no tiene privilegios", async () => {
+    const { error: insertError } = await userB.client
+      .from("ui_prefs")
+      .insert({ screen: "inicio", window_order: ["a", "b"], minimized: ["b"] });
+    expect(insertError).toBeNull();
+
+    const { data: visible, error } = await userA.client.from("ui_prefs").select("*");
+    expect(error).toBeNull();
+    expect(visible).toEqual([]);
+
+    const { data: updated } = await userA.client
+      .from("ui_prefs")
+      .update({ window_order: ["hackeado"] })
+      .eq("user_id", userB.userId)
+      .select("user_id");
+    expect(updated).toEqual([]);
+
+    const { error: forgedError } = await userA.client
+      .from("ui_prefs")
+      .insert({ user_id: userB.userId, screen: "inicio" });
+    expect(forgedError?.code).toBe("42501");
+
+    const { data: own } = await userB.client.from("ui_prefs").select("window_order").single();
+    expect(own?.window_order).toEqual(["a", "b"]);
+
+    const { apiUrl, publishableKey } = inject("supabase");
+    const anon = createClient<Database>(apiUrl, publishableKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+    const { error: anonError } = await anon.from("ui_prefs").select("*");
+    expect(anonError?.code).toBe("42501");
   });
 
   it("A no puede ligar sus movimientos a la cuenta de B", async () => {

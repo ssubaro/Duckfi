@@ -4,15 +4,26 @@ import { formatMXN } from "@/lib/domain/money";
 import { toDateTimeLocalInput, type LocalDate } from "@/lib/domain/period";
 import { dayTitle, totals, type TxRow } from "@/lib/domain/transactions";
 
-function signed(r: TxRow): string {
+function signed(r: TxRow, hidden: boolean): string {
+  // Oculto: solo $■■■■, igual que los totales (formatMXN no pone signo al ocultar).
+  if (hidden) return formatMXN(r.amountCents, { hidden });
   return r.kind === "expense" ? formatMXN(-r.amountCents) : `+${formatMXN(r.amountCents)}`;
 }
 
 /** One window per day (mockup): the bar carries the day net; rows link to the edit page. */
-export function DayWindow({ date, rows }: { date: LocalDate; rows: TxRow[] }) {
+export function DayWindow({
+  date,
+  rows,
+  hidden = false,
+}: {
+  date: LocalDate;
+  rows: TxRow[];
+  /** Modo privado: los montos salen como $■■■■ (resuelto en el servidor). */
+  hidden?: boolean;
+}) {
   const t = totals(rows);
   return (
-    <Window title={dayTitle(date)} aside={formatMXN(t.incomeCents - t.expenseCents)}>
+    <Window title={dayTitle(date)} aside={formatMXN(t.incomeCents - t.expenseCents, { hidden })}>
       <ul className="-my-3">
         {rows.map((r) => {
           const meta = [toDateTimeLocalInput(r.occurredAt).slice(11), r.accountName, r.note]
@@ -41,7 +52,7 @@ export function DayWindow({ date, rows }: { date: LocalDate; rows: TxRow[] }) {
                 <span
                   className={`text-[15px] font-bold whitespace-nowrap ${r.kind === "income" ? "text-(--up)" : ""}`}
                 >
-                  {signed(r)}
+                  {signed(r, hidden)}
                 </span>
               </Link>
             </li>

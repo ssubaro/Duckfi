@@ -1,8 +1,10 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { lockedMessage, remainingAttemptsMessage } from "@/lib/domain/login-lock";
+import { PRIVACY_COOKIE, THEME_COOKIE, THEME_COOKIE_OPTIONS, parseTheme } from "@/lib/prefs";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export type SignInState = { error: string | null; lockedUntil: string | null; email?: string };
@@ -65,6 +67,18 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
   }
 
   await supabase.rpc("clear_login_failures");
+
+  // Tema antes del primer pintado de /: la cookie sale del perfil. El modo privado vuelve a
+  // `private_on_open` en cada inicio de sesión. Si el perfil no se lee, ThemeSync lo corrige.
+  const cookieStore = await cookies();
+  cookieStore.delete(PRIVACY_COOKIE);
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("theme")
+    .single();
+  if (!profileError && profile) {
+    cookieStore.set(THEME_COOKIE, parseTheme(profile.theme), THEME_COOKIE_OPTIONS);
+  }
   redirect("/");
 }
 
