@@ -145,7 +145,7 @@ Montos en **centavos (`bigint`)** para evitar errores de redondeo. Toda tabla ll
 | `accounts` | id, name, type (`cash/debit/credit`), initial_balance_cents, archived |
 | `categories` | id, name, kind (`income/expense`), color_index (0–5), icon, archived |
 | `transactions` | id, account_id, category_id, amount_cents (>0), kind (`income/expense`), occurred_at timestamptz, note, source (`web/api`), idempotency_key unique null, created_at |
-| `budgets` | id, category_id, period_type, limit_cents, unique(category_id, period_type) |
+| `budgets` | id, category_id, period_type, limit_cents, unique(user_id, category_id, period_type) |
 | `goals` | id, name, target_cents, target_date, archived |
 | `goal_contributions` | id, goal_id, amount_cents, contributed_at |
 | `recurring_payments` | id, name, amount_cents, frequency (`monthly/biweekly/yearly`), next_due_date, category_id, account_id |

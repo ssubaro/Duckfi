@@ -75,21 +75,21 @@ test("marcar hábito: la casilla y la racha persisten tras recargar", async ({ p
     await openHabits(page);
     const box = page.getByRole("checkbox", { name });
     await expect(box).toHaveAttribute("aria-checked", "false");
-    await expect(box).toContainText("0 días");
+    await expect(box).toContainText("0d");
     await expect(box).toContainText("Comida");
 
     await saveAfter(page, () => box.click());
     await expect(box).toHaveAttribute("aria-checked", "true");
-    await expect(box).toContainText("1 día");
+    await expect(box).toContainText("1d");
 
     await page.reload();
     await expect(box).toHaveAttribute("aria-checked", "true");
-    await expect(box).toContainText("1 día");
+    await expect(box).toContainText("1d");
     await page.waitForLoadState("networkidle");
 
     await saveAfter(page, () => box.click());
     await expect(box).toHaveAttribute("aria-checked", "false");
-    await expect(box).toContainText("0 días");
+    await expect(box).toContainText("0d");
   } finally {
     await cleanup(page, [name]);
   }
@@ -115,7 +115,7 @@ test("editar, archivar, restaurar y borrar un hábito", async ({ page }) => {
     // Marcar hoy antes de archivar: los logs deben sobrevivir al archivado.
     const box = page.getByRole("checkbox", { name: renamed });
     await saveAfter(page, () => box.click());
-    await expect(box).toContainText("1 día");
+    await expect(box).toContainText("1d");
     await page.reload();
     await expect(box).toHaveAttribute("aria-checked", "true");
     await page.waitForLoadState("networkidle");
@@ -128,9 +128,6 @@ test("editar, archivar, restaurar y borrar un hábito", async ({ page }) => {
     await expect(active.getByText(renamed)).toHaveCount(0);
     await openHabits(page);
     await expect(page.getByRole("checkbox", { name: renamed })).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "rachas.dat" }).getByText(renamed)).toHaveCount(
-      0,
-    );
 
     // Restaurar: vuelve.
     await openEditor(page);
@@ -142,7 +139,7 @@ test("editar, archivar, restaurar y borrar un hábito", async ({ page }) => {
       "aria-checked",
       "true",
     );
-    await expect(page.getByRole("checkbox", { name: renamed })).toContainText("1 día");
+    await expect(page.getByRole("checkbox", { name: renamed })).toContainText("1d");
 
     // Borrar: ya no está en ningún lado.
     await openEditor(page);
@@ -154,15 +151,35 @@ test("editar, archivar, restaurar y borrar un hábito", async ({ page }) => {
   }
 });
 
-test("seed: rachas y hábitos × dinero de Cocinar en casa; Meditar (inactivo) no aparece", async ({
-  page,
-}) => {
+test("seed: ventanas de HabitosRetro en orden; Meditar (inactivo) no aparece", async ({ page }) => {
   await loginAsDemo(page);
   await openHabits(page);
+  await expect(
+    page.getByText(/^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) \d+ de /),
+  ).toBeVisible();
+  const titles = await page
+    .getByRole("main")
+    .locator("section[aria-label]")
+    .evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
+  expect(titles).toHaveLength(4);
+  expect(titles[0]).toMatch(/^hoy · \d+\/\d+$/);
+  expect(titles.slice(1)).toEqual(["constancia.exe", "rachas.dat", "habitos_x_dinero.dat"]);
+
+  const today = page.getByRole("region", { name: /^hoy · \d+\/\d+$/ });
+  await expect(today.getByRole("checkbox", { name: /Cocinar en casa/ })).toContainText("Comida");
+  await expect(today).toContainText(/\d+%/);
+
+  const consistency = page.getByRole("region", { name: "constancia.exe" });
+  await expect(
+    consistency.getByRole("img", { name: /^Mapa de calor de 12 semanas, / }),
+  ).toBeVisible();
+  await expect(consistency).toContainText("Menos");
+  await expect(consistency).toContainText("Más");
+
   const streaks = page.getByRole("region", { name: "rachas.dat" });
-  const cocinar = streaks.getByRole("listitem").filter({ hasText: "Cocinar en casa" });
-  await expect(cocinar).toContainText("Racha");
-  await expect(cocinar).toContainText("Récord");
+  await expect(streaks).toContainText("Racha actual");
+  await expect(streaks).toContainText("Récord");
+  await expect(streaks).toContainText("vs. mes ant.");
 
   const money = page.getByRole("region", { name: "habitos_x_dinero.dat" });
   await expect(money.getByRole("listitem").filter({ hasText: "Cocinar en casa" })).toContainText(
@@ -175,6 +192,17 @@ test("seed: rachas y hábitos × dinero de Cocinar en casa; Meditar (inactivo) n
     "href",
     "/habitos/editar",
   );
+});
+
+test("Nuevo hábito abre el formulario de alta", async ({ page }) => {
+  await loginAsDemo(page);
+  await openHabits(page);
+  await page.getByRole("link", { name: "Nuevo hábito" }).click();
+  await expect(page).toHaveURL(/\/habitos\/editar\?nuevo=1$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Editar hábitos" })).toBeVisible();
+  await expect(page.getByLabel("Nombre")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Rubros vinculados" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "+ HÁBITO" })).toHaveCount(0);
 });
 
 // El ojo solo cambia una cookie de la sesión (no el perfil): puede usar el demo.

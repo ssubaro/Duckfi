@@ -77,7 +77,8 @@ export async function createAccount(input: unknown): Promise<ActionResult> {
   const { error } = await supabase.from("accounts").insert({
     name: parsed.data.name,
     type: parsed.data.type,
-    initial_balance_cents: parsed.data.initialBalanceCents,
+    // keepBalance solo aplica al editar: una cuenta nueva sin saldo empieza en 0.
+    initial_balance_cents: parsed.data.initialBalanceCents ?? 0,
   });
   if (error) return { ok: false, error: SAVE_ERROR };
   refresh();
@@ -95,7 +96,10 @@ export async function updateAccount(id: string, input: unknown): Promise<ActionR
     .update({
       name: parsed.data.name,
       type: parsed.data.type,
-      initial_balance_cents: parsed.data.initialBalanceCents,
+      // undefined (modo privado, campo vacío): conserva el saldo guardado.
+      ...(parsed.data.initialBalanceCents !== undefined && {
+        initial_balance_cents: parsed.data.initialBalanceCents,
+      }),
     })
     .eq("id", parsedId.data)
     .select("id");

@@ -38,7 +38,7 @@ export function InicioHero(props: InicioHeroProps) {
       {current ? (
         props.availableCents === null ? (
           <Link
-            href="/ajustes#presupuesto"
+            href="/metas/presupuestos"
             className="inline-flex min-h-11 items-center self-start text-[15px] font-bold text-(--accent) underline underline-offset-4"
           >
             Define tu presupuesto

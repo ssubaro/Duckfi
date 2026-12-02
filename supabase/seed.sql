@@ -237,3 +237,99 @@ where h.user_id = 'd0c0f1d0-0000-4000-8000-000000000001'
 on conflict do nothing;
 
 commit;
+
+-- ---------------------------------------------------------------------------
+-- F4 · Presupuestos y metas del demo (bloque aparte: no toca lo anterior).
+-- Comida queda excedida (~115%) y Transporte cerca (~88%) según el gasto real de la
+-- quincena actual (o la anterior si va en 0). Casa solo tiene límite mensual.
+-- Aportes: días 2 y 17 de las 6 quincenas cerradas más recientes.
+-- ---------------------------------------------------------------------------
+begin;
+
+with cur as (
+  select case when extract(day from d) <= 15
+    then date_trunc('month', d)::date
+    else (date_trunc('month', d) + interval '15 days')::date end as s
+  from (select (now() at time zone 'America/Mexico_City')::date as d) t
+),
+bounds as (
+  select s as cur_start,
+    case when extract(day from s) = 16
+      then date_trunc('month', s)::date
+      else (date_trunc('month', s) - interval '1 month' + interval '15 days')::date end as prev_start
+  from cur
+),
+spent as (
+  select c.id as category_id,
+    coalesce(sum(t.amount_cents) filter (
+      where (t.occurred_at at time zone 'America/Mexico_City')::date >= b.cur_start), 0) as cur_spent,
+    coalesce(sum(t.amount_cents) filter (
+      where (t.occurred_at at time zone 'America/Mexico_City')::date >= b.prev_start
+        and (t.occurred_at at time zone 'America/Mexico_City')::date < b.cur_start), 0) as prev_spent
+  from (values
+    ('d0c0f1d0-0000-4000-8000-0000000000c1'::uuid),
+    ('d0c0f1d0-0000-4000-8000-0000000000c2'::uuid)) as c (id)
+  cross join bounds b
+  left join public.transactions t
+    on t.category_id = c.id
+    and t.user_id = 'd0c0f1d0-0000-4000-8000-000000000001'
+    and t.kind = 'expense'
+  group by c.id
+),
+base as (
+  select category_id,
+    case when cur_spent > 0 then cur_spent else prev_spent end as base_cents
+  from spent
+)
+insert into public.budgets (user_id, category_id, period_type, limit_cents)
+select 'd0c0f1d0-0000-4000-8000-000000000001', v.category_id, v.period_type, v.limit_cents
+from (
+  select category_id, 'quincena'::text as period_type,
+    greatest(round(base_cents * 100 / 115.0), 1)::bigint as limit_cents
+  from base where category_id = 'd0c0f1d0-0000-4000-8000-0000000000c1'
+  union all
+  select category_id, 'quincena',
+    greatest(round(base_cents * 100 / 88.0), 1)::bigint
+  from base where category_id = 'd0c0f1d0-0000-4000-8000-0000000000c2'
+  union all
+  select 'd0c0f1d0-0000-4000-8000-0000000000c3'::uuid, 'quincena', 400000::bigint
+  union all
+  select 'd0c0f1d0-0000-4000-8000-0000000000c4'::uuid, 'mes', 600000::bigint
+) as v (category_id, period_type, limit_cents)
+on conflict do nothing;
+
+insert into public.goals (id, user_id, name, target_cents, target_date, created_at)
+select v.id, 'd0c0f1d0-0000-4000-8000-000000000001', v.name, v.target_cents,
+  (now() at time zone 'America/Mexico_City')::date + v.days,
+  (now() at time zone 'America/Mexico_City')::date::timestamp at time zone 'America/Mexico_City'
+    - interval '100 days'
+from (values
+  ('d0c0f1d0-0000-4000-8000-0000000000f1'::uuid, 'Fondo de emergencia', 3000000, 300),
+  ('d0c0f1d0-0000-4000-8000-0000000000f2'::uuid, 'Viaje a Oaxaca', 1000000, 90)
+) as v (id, name, target_cents, days)
+on conflict do nothing;
+
+with cur as (
+  select case when extract(day from d) <= 15
+    then date_trunc('month', d)::date
+    else (date_trunc('month', d) + interval '15 days')::date end as s
+  from (select (now() at time zone 'America/Mexico_City')::date as d) t
+),
+days as (
+  select gs::date as day
+  from cur, generate_series(cur.s - 100, cur.s - 1, interval '1 day') as gs
+  where extract(day from gs) in (2, 17)
+  order by gs desc
+  limit 6
+)
+insert into public.goal_contributions (user_id, goal_id, amount_cents, contributed_at)
+select 'd0c0f1d0-0000-4000-8000-000000000001', g.id, g.amount_cents, days.day
+from (values
+  ('d0c0f1d0-0000-4000-8000-0000000000f1'::uuid, 160000),
+  ('d0c0f1d0-0000-4000-8000-0000000000f2'::uuid, 50000)
+) as g (id, amount_cents)
+cross join days
+where exists (select 1 from public.goals x where x.id = g.id)
+  and not exists (select 1 from public.goal_contributions c where c.goal_id = g.id);
+
+commit;

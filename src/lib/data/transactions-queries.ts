@@ -14,7 +14,7 @@ export async function fetchTransactionRows(
     client
       .from("transactions")
       .select(
-        "id, kind, amount_cents, occurred_at, note, source, categories(name, color_index), accounts(name)",
+        "id, kind, amount_cents, occurred_at, note, source, category_id, categories(name, color_index), accounts(name)",
       )
       .gte("occurred_at", range.from)
       .lt("occurred_at", range.to)
@@ -37,6 +37,7 @@ export async function fetchTransactionRows(
     occurredAt: t.occurred_at,
     note: t.note,
     source: t.source === "api" ? "api" : "web",
+    categoryId: t.category_id,
     categoryName: t.categories?.name ?? "Sin rubro",
     colorIndex: t.categories?.color_index ?? 0,
     accountName: t.accounts?.name ?? "",

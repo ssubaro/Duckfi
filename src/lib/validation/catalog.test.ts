@@ -48,6 +48,20 @@ describe("accountInputSchema", () => {
     expect(accountInputSchema.safeParse({ ...valid, initialBalance: "1.234" }).success).toBe(false);
     expect(accountInputSchema.safeParse({ ...valid, initialBalance: "abc" }).success).toBe(false);
   });
+  it("con keepBalance y el saldo vacío no toca el saldo (modo privado)", () => {
+    const r = accountInputSchema.safeParse({
+      name: "X",
+      type: "debit",
+      initialBalance: "",
+      keepBalance: true,
+    });
+    expect(r.success).toBe(true);
+    expect(r.success && r.data.initialBalanceCents).toBeUndefined();
+  });
+  it("con keepBalance y un saldo escrito, usa ese saldo", () => {
+    const r = accountInputSchema.safeParse({ ...valid, keepBalance: true });
+    expect(r.success && r.data.initialBalanceCents).toBe(120000);
+  });
   it("valida nombre 1–60 y tipo", () => {
     expect(accountInputSchema.safeParse({ ...valid, name: " " }).success).toBe(false);
     expect(accountInputSchema.safeParse({ ...valid, name: "a".repeat(60) }).success).toBe(true);

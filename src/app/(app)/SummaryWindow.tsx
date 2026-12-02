@@ -1,4 +1,5 @@
 import { Window, type WindowProps } from "@/components/ui/Window";
+import { paraMetasCents } from "@/lib/domain/budgets";
 import { percentChange, savingsRate } from "@/lib/domain/dashboard";
 import { formatMXN } from "@/lib/domain/money";
 import type { PeriodType } from "@/lib/domain/period";
@@ -37,9 +38,11 @@ export function buildSummaryKpis(input: {
   previous: Totals;
   type: PeriodType;
   hidden: boolean;
+  /** Aportes a metas del periodo (también de metas archivadas). */
+  contributedCents: number;
 }): SummaryKpi[] {
-  const { current, previous, type, hidden } = input;
-  const net = current.incomeCents - current.expenseCents;
+  const { current, previous, type, hidden, contributedCents } = input;
+  const forGoals = paraMetasCents(current.incomeCents, current.expenseCents, contributedCents);
   const rate = savingsRate(current.incomeCents, current.expenseCents);
   return [
     {
@@ -58,12 +61,11 @@ export function buildSummaryKpis(input: {
       note: `Meta ${SAVINGS_GOAL}%`,
       tone: "muted",
     },
-    // "Neto" ocupa el lugar de "Para metas" hasta la F4.
     {
-      label: "Neto",
-      value: formatMXN(net, { hidden }),
+      label: "Para metas",
+      value: formatMXN(forGoals, { hidden }),
       note: type === "mes" ? "Libre este mes" : "Libre esta quincena",
-      tone: net >= 0 ? "up" : "warn",
+      tone: forGoals >= 0 ? "up" : "warn",
     },
   ];
 }

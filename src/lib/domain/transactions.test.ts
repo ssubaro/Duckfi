@@ -8,6 +8,7 @@ function row(over: Partial<TxRow> & { id: string }): TxRow {
     occurredAt: "2026-12-14T18:00:00Z",
     note: null,
     source: "web",
+    categoryId: "00000000-0000-0000-0000-00000000c001",
     categoryName: "Comida",
     colorIndex: 0,
     accountName: "Débito",

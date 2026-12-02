@@ -10,7 +10,7 @@ describe("HabitsTodayWindow", () => {
     const items = [true, true, false, false].map((d, i) => ({
       id: `h${i}`,
       name: `Hábito ${i}`,
-      categoryNames: [],
+      categories: [],
       doneToday: d,
       streakBefore: 0,
     }));

@@ -115,6 +115,7 @@ test("presupuesto: guarda 7,500 y rechaza 0", async ({ page }) => {
 });
 
 // Aquí y no en inicio.spec.ts: este archivo (en serie) es el único que toca el presupuesto de prefs.
+// prefs no tiene presupuestos por rubro: sin el del perfil no hay presupuesto y aparece el enlace.
 test("Quitar el presupuesto deja en Inicio el enlace Define tu presupuesto", async ({ page }) => {
   await loginAsPrefs(page);
   await openSettings(page);
@@ -128,7 +129,7 @@ test("Quitar el presupuesto deja en Inicio el enlace Define tu presupuesto", asy
   await page.goto("/");
   const link = page.getByRole("link", { name: "Define tu presupuesto" });
   await expect(link).toBeVisible();
-  await expect(link).toHaveAttribute("href", "/ajustes#presupuesto");
+  await expect(link).toHaveAttribute("href", "/metas/presupuestos");
   await expect(page.getByText("Disponible hoy")).toBeVisible();
 });
 

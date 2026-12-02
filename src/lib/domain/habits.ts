@@ -105,6 +105,52 @@ export function heatmap(
   return { cells, pct: expected === 0 ? null : Math.round((done / expected) * 100) };
 }
 
+/** Done and expected habit-days from `from` to `to` (inclusive), counting each habit since it exists. */
+function consistencyCounts(
+  habits: readonly HabitInfo[],
+  done: ReadonlySet<string>,
+  from: LocalDate,
+  to: LocalDate,
+): { expected: number; done: number } {
+  let expected = 0;
+  let doneCount = 0;
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    for (const h of habits) {
+      if (h.createdOn > d) continue;
+      expected++;
+      if (done.has(`${h.id}|${d}`)) doneCount++;
+    }
+  }
+  return { expected, done: doneCount };
+}
+
+/**
+ * Points between this month's consistency (day 1 to yesterday) and last month's (whole month).
+ * Null when either has no expected habit-days (e.g. on day 1, or habits newer than last month).
+ */
+export function consistencyDelta(
+  habits: readonly HabitInfo[],
+  logs: readonly DoneLog[],
+  today: LocalDate,
+): number | null {
+  const done = new Set(logs.map((l) => `${l.habitId}|${l.date}`));
+  const monthStart = `${today.slice(0, 8)}01`;
+  const prevEnd = addDays(monthStart, -1);
+  const prevStart = `${prevEnd.slice(0, 8)}01`;
+  const current = consistencyCounts(habits, done, monthStart, addDays(today, -1));
+  const previous = consistencyCounts(habits, done, prevStart, prevEnd);
+  if (current.expected === 0 || previous.expected === 0) return null;
+  return Math.round((current.done / current.expected - previous.done / previous.expected) * 100);
+}
+
+/** "+8%", "−3%" (minus sign), "0%" or "—" without data. */
+export function formatDelta(points: number | null): string {
+  if (points === null) return "—";
+  if (points > 0) return `+${points}%`;
+  if (points < 0) return `−${Math.abs(points)}%`;
+  return "0%";
+}
+
 export const HABIT_MONEY_MIN_DAYS = 14;
 
 export type HabitMoneyResult =
