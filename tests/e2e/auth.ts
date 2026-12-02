@@ -5,7 +5,10 @@ import { createClient } from "@supabase/supabase-js";
 // Regla: un archivo e2e en serie por cada usuario semilla que muta.
 //   - perfil de prefs (theme, periodo, presupuesto, ...) -> ajustes.spec.ts
 //   - ui_prefs de prefs (layout de Inicio)              -> inicio.spec.ts
-// Dos archivos corren en paralelo: si mutaran lo mismo se pisarían. El demo es solo lectura.
+//   - presupuestos y metas del demo                     -> metas.spec.ts (en serie, solo
+//     chromium, con rubros y metas de nombre único que se limpian en finally)
+// Dos archivos corren en paralelo: si mutaran lo mismo se pisarían. Fuera de eso el demo es
+// de solo lectura (salvo filas propias con nombre único, como habits.spec y catalog.spec).
 
 export const DEMO_EMAIL = "demo@duckfi.test";
 export const DEMO_PASSWORD = "demo-duckfi-local";

@@ -127,4 +127,24 @@ describe("GoalsWindow", () => {
     expect(screen.getByText("Aún no tienes metas.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "+ META" })).toHaveAttribute("href", "/metas/nueva");
   });
+
+  it("cada meta es un article con su nombre (bloque para pruebas y lectores)", () => {
+    render(<GoalsWindow totalLabel="$3,500" goals={[goal(), goal({ id: "g2", name: "Fondo" })]} />);
+    expect(screen.getByRole("article", { name: "Viaje a Oaxaca" })).toHaveTextContent("35%");
+    expect(screen.getByRole("article", { name: "Fondo" })).toBeInTheDocument();
+  });
+
+  it("con metas archivadas, el pie enlaza a /metas/archivadas con el conteo", () => {
+    render(<GoalsWindow totalLabel="$3,500" goals={[goal()]} archivedCount={2} />);
+    const link = screen.getByRole("link", { name: "Metas archivadas (2)" });
+    expect(link).toHaveAttribute("href", "/metas/archivadas");
+    expect(link.className).toContain("min-h-11");
+  });
+
+  it("sin metas archivadas no hay enlace (tampoco sin metas activas)", () => {
+    const { rerender } = render(<GoalsWindow totalLabel="$3,500" goals={[goal()]} />);
+    expect(screen.queryByRole("link", { name: /Metas archivadas/ })).not.toBeInTheDocument();
+    rerender(<GoalsWindow totalLabel="$0" goals={[]} archivedCount={1} />);
+    expect(screen.getByRole("link", { name: "Metas archivadas (1)" })).toBeInTheDocument();
+  });
 });

@@ -51,3 +51,11 @@ Inicio (`/`). Referencia: `DashRetro.dc.html` (claro) y `DashOscuro.dc.html` (os
   - El KPI "Neto" ocupa el lugar de "Para metas" hasta la F4.
   - `Segmented` con opciones de 12 px de padding lateral (mockup 10 px) y etiqueta de periodo de 92 px mínimo (mockup 84 px): son los componentes compartidos con Movimientos.
 - **Se difiere:** cinta de avisos (F6), `hábitos_hoy` (F3), `presupuestos.txt` (F4) y `por_pagar` (F5).
+
+## Pantallas de F4
+
+Presupuestos y metas (`/metas`) y sus editores. Referencia: `MetasRetro.dc.html` (claro y, con `dark: true`, oscuro). Valores medidos, desviaciones y editores sin mockup: ver [`metas.md`](metas.md).
+
+- **Coincide:** encabezado (h1 26 px + ojo), píldora de periodo con la etiqueta a la derecha, hero "Te quedan" (DotGothic16 44 px en `accent`, % de 28 px, barra apilada de 14 px con fondo `empty`), `presupuestos.txt` (barra 32 px con "editar ›" de 32 px, filas de 40 px) y `metas.exe` (gráfica de 340×120, selector del simulador), ventanas a 12 px.
+- **Diferencias aceptadas:** botones del simulador de 44 px; segmento "Sin presupuesto"; nombre de meta como enlace; "+ META" y "Metas archivadas (N)" al pie de `metas.exe`; etiqueta de periodo con año.
+- **Se difiere:** `compromisos.dat` (F5).

@@ -30,19 +30,25 @@ const EXTRAS: { value: SimulatorExtra; label: string }[] = [
   { value: "100000", label: "+$1,000" },
 ];
 
+const ARCHIVED_LINK =
+  "inline-flex min-h-11 items-center text-xs font-bold text-(--accent) underline underline-offset-4";
+
 const ADD_LINK =
   "inline-flex min-h-11 items-center self-start border-2 border-dashed border-(--line) px-3 text-xs font-bold text-(--ink)";
 
 /**
  * metas.exe of /metas (MetasRetro): one "Aporte extra por quincena" selector shared by every
- * goal, and per goal its name, %, chart and the text of the chosen scenario.
+ * goal, and per goal its name, %, chart and the text of the chosen scenario. Archived goals
+ * are not listed: the foot links to /metas/archivadas when there are any (plan ruling).
  */
 export function GoalsWindow({
   totalLabel,
   goals,
+  archivedCount = 0,
 }: {
   totalLabel: string;
   goals: readonly GoalsWindowGoal[];
+  archivedCount?: number;
 }) {
   const [extra, setExtra] = useState<SimulatorExtra>("0");
   const labelId = useId();
@@ -93,7 +99,7 @@ export function GoalsWindow({
             {goals.map((g) => {
               const s = g.scenarios[extra];
               return (
-                <div key={g.id} className="flex flex-col gap-1.5">
+                <article key={g.id} aria-label={g.name} className="flex flex-col gap-1.5">
                   <div className="flex items-baseline justify-between gap-3">
                     <Link
                       href={`/metas/${g.id}`}
@@ -107,14 +113,21 @@ export function GoalsWindow({
                   </div>
                   <GoalChart geometry={s.geometry} tone={s.tone} ariaLabel={s.ariaLabel} />
                   <p className="text-[13px] leading-[1.4]">{s.text}</p>
-                </div>
+                </article>
               );
             })}
           </>
         )}
-        <Link href="/metas/nueva" className={ADD_LINK}>
-          + META
-        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link href="/metas/nueva" className={ADD_LINK}>
+            + META
+          </Link>
+          {archivedCount > 0 && (
+            <Link href="/metas/archivadas" className={ARCHIVED_LINK}>
+              Metas archivadas ({archivedCount})
+            </Link>
+          )}
+        </div>
       </div>
     </Window>
   );

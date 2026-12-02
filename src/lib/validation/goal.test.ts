@@ -40,6 +40,28 @@ describe("goalInputSchema", () => {
     expect(goal({ targetDate: "2027-02-30" }).success).toBe(false);
     expect(goal({ targetDate: "27-02-10" }).success).toBe(false);
   });
+  it("con keepTarget y la meta vacía conserva la guardada (modo privado)", () => {
+    const r = goalInputSchema.safeParse({
+      name: "Viaje",
+      target: "",
+      targetDate: "2027-06-30",
+      keepTarget: true,
+    });
+    expect(r.success && r.data).toEqual({
+      name: "Viaje",
+      targetCents: undefined,
+      targetDate: "2027-06-30",
+    });
+  });
+  it("con keepTarget y una meta escrita, usa esa meta", () => {
+    const r = goalInputSchema.safeParse({
+      name: "Viaje",
+      target: "500",
+      targetDate: "2027-06-30",
+      keepTarget: true,
+    });
+    expect(r.success && r.data.targetCents).toBe(50000);
+  });
   it("acepta una fecha pasada", () => {
     expect(goal({ targetDate: "2020-01-15" }).success).toBe(true);
   });

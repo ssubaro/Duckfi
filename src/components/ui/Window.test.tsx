@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import Link from "next/link";
 import { describe, expect, it, vi } from "vitest";
 import { Window } from "./Window";
 
@@ -220,9 +221,9 @@ describe("Window", () => {
         title="presupuestos.txt"
         collapsible={false}
         aside={
-          <a href="/metas/presupuestos" aria-label="Editar presupuestos">
+          <Link href="/metas/presupuestos" aria-label="Editar presupuestos">
             editar ›
-          </a>
+          </Link>
         }
       >
         contenido

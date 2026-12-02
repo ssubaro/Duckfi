@@ -2,7 +2,7 @@ import { z } from "zod";
 import { parseAmountToCents } from "@/lib/domain/money";
 
 const NAME_ERROR = "Escribe un nombre de 1 a 40 caracteres";
-const TARGET_ERROR = "Escribe una meta mayor a $0 y hasta $10,000,000.";
+export const TARGET_ERROR = "Escribe una meta mayor a $0 y hasta $10,000,000.";
 const MAX_TARGET_CENTS = 1_000_000_000;
 const DATE_ERROR = "Elige una fecha válida";
 const LOCAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -22,8 +22,13 @@ export const goalInputSchema = z
     target: z.string({ error: TARGET_ERROR }),
     // Se acepta una fecha pasada: la meta sale "tarde".
     targetDate: localDate,
+    /** Edit in private mode: the saved target never reached the client; empty keeps it. */
+    keepTarget: z.boolean().optional(),
   })
   .transform((v, ctx) => {
+    if (v.keepTarget && v.target.trim() === "") {
+      return { name: v.name, targetCents: undefined, targetDate: v.targetDate };
+    }
     const targetCents = parseAmountToCents(v.target);
     if (targetCents === null || targetCents > MAX_TARGET_CENTS) {
       ctx.addIssue({ code: "custom", path: ["target"], message: TARGET_ERROR });

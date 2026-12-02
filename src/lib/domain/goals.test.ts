@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   averageContributionCents,
   contributedInPeriod,
+  contributionDateLabel,
   goalChartGeometry,
   goalHistory,
   goalPct,
@@ -176,5 +177,12 @@ describe("goalStatusText", () => {
 describe("goalPct", () => {
   it("floors", () => {
     expect(goalPct(299999, 1000000)).toBe(29);
+  });
+});
+
+describe("contributionDateLabel", () => {
+  it("día, mes corto y año", () => {
+    expect(contributionDateLabel("2026-12-02")).toBe("2 dic 2026");
+    expect(contributionDateLabel("2027-01-15")).toBe("15 ene 2027");
   });
 });

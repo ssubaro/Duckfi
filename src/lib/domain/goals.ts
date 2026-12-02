@@ -172,3 +172,9 @@ export function goalStatusText(
 export function goalPct(saved: number, target: number): number {
   return Math.floor((saved * 100) / target);
 }
+
+/** Date of a contribution as shown in aportes.dat: "2 dic 2026". */
+export function contributionDateLabel(d: LocalDate): string {
+  const [y = 0, , day = 1] = d.split("-").map(Number);
+  return `${day} ${monthLabel(d).toLowerCase()} ${y}`;
+}
