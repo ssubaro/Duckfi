@@ -41,6 +41,12 @@ export interface WindowProps {
   onToggleMinimize?: () => void;
   /** Makes the ⠿ grip a real "Mover {title}" button, to the left of the toggle bar. */
   dragHandle?: WindowDragHandle;
+  /**
+   * Default true. With false the bar is a plain 32px div (title left, aside right; no ⠿,
+   * no _ and no aria-expanded), the body is always shown and minimized / onToggleMinimize /
+   * dragHandle are ignored. The aside may then be interactive (e.g. a link).
+   */
+  collapsible?: boolean;
   children?: ReactNode;
   className?: string;
 }
@@ -89,6 +95,7 @@ function DragGrip({
  * the >=44px rule is intentionally not applied to it. With `dragHandle`, the ⠿ grip becomes
  * a separate 32px-wide button beside the toggle (buttons can't be nested), and the toggle bar
  * also drags on long press / mouse drag; a short tap or a click still minimizes.
+ * With `collapsible={false}` (MetasRetro) the bar is a plain div and the window stays open.
  */
 export function Window({
   title,
@@ -97,12 +104,13 @@ export function Window({
   minimized,
   onToggleMinimize,
   dragHandle,
+  collapsible = true,
   children,
   className,
 }: WindowProps) {
   const [internalMinimized, setInternalMinimized] = useState(false);
   const isControlled = minimized !== undefined;
-  const isMinimized = isControlled ? minimized : internalMinimized;
+  const isMinimized = collapsible && (isControlled ? minimized : internalMinimized);
 
   const bodyId = `${useId()}-body`;
   // WCAG 2.5.3: visible text must be part of the accessible name, so a text aside is appended.
@@ -147,7 +155,17 @@ export function Window({
       aria-label={title}
       className={`border-2 border-(--line) bg-(--surface) text-(--ink) shadow-[4px_4px_0_0_var(--shadow)] ${className ?? ""}`}
     >
-      {dragHandle ? (
+      {!collapsible ? (
+        // Static bar (MetasRetro / HabitosRetro): not a button, so the aside can hold a link.
+        <div
+          className={`flex h-8 items-center justify-between gap-2 px-2 font-mono text-xs font-bold ${BAR[variant]} ${barBorder}`}
+        >
+          <span className="truncate">{title}</span>
+          {aside !== undefined && (
+            <span className="flex h-full shrink-0 items-center">{aside}</span>
+          )}
+        </div>
+      ) : dragHandle ? (
         // 32px bar like the plain one, line included: the grip is 32x30 open, 32x32 minimized.
         <div className={`flex h-8 ${BAR[variant]} ${barBorder}`}>
           <DragGrip

@@ -213,4 +213,45 @@ describe("Window", () => {
     expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: /mover/i })).not.toBeInTheDocument();
   });
+
+  it("con collapsible={false} la barra es un div de 32 px sin botón Minimizar y muestra el aside enlace", () => {
+    render(
+      <Window
+        title="presupuestos.txt"
+        collapsible={false}
+        aside={
+          <a href="/metas/presupuestos" aria-label="Editar presupuestos">
+            editar ›
+          </a>
+        }
+      >
+        contenido
+      </Window>,
+    );
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByText("⠿")).not.toBeInTheDocument();
+    expect(screen.queryByText("_")).not.toBeInTheDocument();
+    const link = screen.getByRole("link", { name: "Editar presupuestos" });
+    expect(link).toHaveAttribute("href", "/metas/presupuestos");
+    const bar = screen.getByText("presupuestos.txt").parentElement!;
+    expect(bar.tagName).toBe("DIV");
+    expect(bar.className).toContain("h-8");
+    expect(bar.className).toContain("bg-(--bar-primary)");
+    expect(bar).not.toHaveAttribute("aria-expanded");
+    expect(bar).toContainElement(link);
+    expect(screen.getByText("contenido")).toBeInTheDocument();
+  });
+
+  it("con collapsible={false} el cuerpo se ve aunque llegue minimized", () => {
+    render(
+      <Window title="metas.exe" variant="secondary" collapsible={false} minimized aside="$1,200">
+        contenido
+      </Window>,
+    );
+    expect(screen.getByText("contenido")).toBeInTheDocument();
+    expect(screen.getByText("$1,200")).toBeInTheDocument();
+    expect(screen.getByText("metas.exe").parentElement!.className).toContain(
+      "bg-(--bar-secondary)",
+    );
+  });
 });
