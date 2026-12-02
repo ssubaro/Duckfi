@@ -74,7 +74,7 @@ describe("Presupuestos, metas y aportes", () => {
     it("A no puede presupuestar el rubro de B ni aportar a la meta de B", async () => {
       const { error: budgetError } = await a
         .from("budgets")
-        .insert({ category_id: categoryB, period_type: "mes", limit_cents: 1000 });
+        .insert({ category_id: categoryB, period_type: "quincena", limit_cents: 1000 });
       expect(budgetError?.code).toBe("23503");
 
       const { error: contributionError } = await a
@@ -133,9 +133,10 @@ describe("Presupuestos, metas y aportes", () => {
         .insert({ name: "Efímero", kind: "expense", color_index: 1 })
         .select("id")
         .single();
-      await a
+      const { error: setupError } = await a
         .from("budgets")
         .insert({ category_id: cat!.id, period_type: "quincena", limit_cents: 500 });
+      expect(setupError).toBeNull();
       const { error } = await a.from("categories").delete().eq("id", cat!.id);
       expect(error).toBeNull();
       const { data } = await a.from("budgets").select("id").eq("category_id", cat!.id);
@@ -148,7 +149,10 @@ describe("Presupuestos, metas y aportes", () => {
         .insert({ name: "Efímera", target_cents: 1000, target_date: "2030-01-01" })
         .select("id")
         .single();
-      await a.from("goal_contributions").insert({ goal_id: goal!.id, amount_cents: 100 });
+      const { error: setupError } = await a
+        .from("goal_contributions")
+        .insert({ goal_id: goal!.id, amount_cents: 100 });
+      expect(setupError).toBeNull();
       const { error } = await a.from("goals").delete().eq("id", goal!.id);
       expect(error).toBeNull();
       const { data } = await a.from("goal_contributions").select("id").eq("goal_id", goal!.id);

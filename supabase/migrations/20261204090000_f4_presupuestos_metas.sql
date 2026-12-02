@@ -11,11 +11,9 @@ create table public.budgets (
   limit_cents bigint not null check (limit_cents > 0 and limit_cents <= 100000000),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique (category_id, period_type),
+  unique (user_id, category_id, period_type),
   foreign key (category_id, user_id) references public.categories (id, user_id) on delete cascade
 );
-
-create index budgets_user_id_idx on public.budgets (user_id);
 
 -- ---------------------------------------------------------------------------
 -- goals: metas de ahorro.

@@ -27,7 +27,7 @@ Planes anteriores: `docs/plans/2026-12-01-f2-inicio.md`, `docs/plans/2026-12-01-
 - Montos en centavos; MXN; zona horaria `America/Mexico_City`; quincena = días 1–15 y 16–fin de mes.
 - **Presupuesto del periodo** (decisión del usuario, 2026-12-02):
   - Si el usuario tiene al menos un presupuesto por rubro **activo**, el presupuesto del periodo es la suma de los límites de sus rubros para el tipo de periodo. Si no, se usa `profiles.period_budget_cents` como en la F2 (×2 en mes). Si tampoco hay, no hay presupuesto.
-  - `budgets` guarda un límite por rubro y `period_type` (`'quincena' | 'mes'`), `unique (category_id, period_type)`.
+  - `budgets` guarda un límite por rubro y `period_type` (`'quincena' | 'mes'`), `unique (user_id, category_id, period_type)` (ruling: clave por usuario, evita oráculo entre usuarios).
   - Si un rubro solo tiene límite del otro tipo, se deriva: mes = 2 × quincena; quincena = `floor(mes / 2)`. El límite propio siempre gana al derivado.
   - *Ruling:* los presupuestos de rubros **archivados** no se muestran ni se suman, pero se conservan (al restaurar el rubro vuelven). Si todos los rubros con presupuesto están archivados, aplica el respaldo del perfil.
   - *Ruling:* solo se presupuestan rubros de gasto (la acción rechaza los de ingreso).
@@ -343,7 +343,7 @@ Pedido del usuario tras probar la F2 en el iPhone: mover una ventana con pulsaci
 
 **Interfaces:**
 - Produces:
-  - `public.budgets (id uuid pk default gen_random_uuid(), user_id …, category_id uuid not null, period_type text not null check (period_type in ('quincena','mes')), limit_cents bigint not null check (limit_cents > 0 and limit_cents <= 100000000), created_at timestamptz not null default now(), updated_at timestamptz not null default now(), unique (category_id, period_type), foreign key (category_id, user_id) references categories (id, user_id) on delete cascade)` + índice `(user_id)`.
+  - `public.budgets (id uuid pk default gen_random_uuid(), user_id …, category_id uuid not null, period_type text not null check (period_type in ('quincena','mes')), limit_cents bigint not null check (limit_cents > 0 and limit_cents <= 100000000), created_at timestamptz not null default now(), updated_at timestamptz not null default now(), unique (user_id, category_id, period_type), foreign key (category_id, user_id) references categories (id, user_id) on delete cascade)` (ruling: clave por usuario, evita oráculo entre usuarios; su índice cubre `user_id`).
   - `public.goals (id uuid pk default gen_random_uuid(), user_id …, name text not null check (char_length(name) between 1 and 40), target_cents bigint not null check (target_cents > 0 and target_cents <= 1000000000), target_date date not null, archived boolean not null default false, created_at timestamptz not null default now(), unique (id, user_id))` + índice `(user_id, archived)`.
   - `public.goal_contributions (id uuid pk default gen_random_uuid(), user_id …, goal_id uuid not null, amount_cents bigint not null check (amount_cents > 0 and amount_cents <= 1000000000), contributed_at date not null default ((now() at time zone 'America/Mexico_City')::date), created_at timestamptz not null default now(), foreign key (goal_id, user_id) references goals (id, user_id) on delete cascade)` + índices `(user_id, contributed_at)` y `(goal_id, contributed_at)`.
   - RLS, `revoke` y grants según Global Constraints (`grant select, insert, update, delete … to authenticated`, `grant all … to service_role`).
@@ -405,7 +405,7 @@ Pedido del usuario tras probar la F2 en el iPhone: mover una ventana con pulsaci
     - `goalInputSchema` → `{ name (trim, 1–40, "Escribe un nombre de 1 a 40 caracteres"), target: string (1 a 1,000,000,000 centavos, "Escribe una meta mayor a $0 y hasta $10,000,000."), targetDate: /^\d{4}-\d{2}-\d{2}$/ válida }`. *Ruling:* se acepta una fecha pasada, y entonces la meta sale "tarde".
     - `contributionInputSchema` → `{ goalId: uuid, amount: string (> 0), date: LocalDate }`.
   - Actions (`"use server"`; todas hacen `revalidatePath("/metas", "layout")` y `revalidatePath("/")`):
-    - `setBudget(input)`: vacío → `delete`. Si no, verifica que el rubro sea de gasto y no archivado ("Solo puedes presupuestar rubros de gasto.") y hace `upsert` con `onConflict: "category_id,period_type"`.
+    - `setBudget(input)`: vacío → `delete`. Si no, verifica que el rubro sea de gasto y no archivado ("Solo puedes presupuestar rubros de gasto.") y hace `upsert` con `onConflict: "user_id,category_id,period_type"`.
     - `createGoal(input)` / `updateGoal(id, input)`: con 0 filas → "Meta no encontrada".
     - `setGoalArchived(id, archived)`.
     - `deleteGoal(id)`.
