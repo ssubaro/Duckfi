@@ -9,9 +9,18 @@ vi.mock("@/app/(app)/layout-actions", () => ({
   saveLayout: (input: unknown) => saveLayout(input),
 }));
 
-const TITLES = { graficas: "graficas.exe", resumen: "resumen.dat" } as const;
+const TITLES = {
+  habitos: "hábitos_hoy",
+  graficas: "graficas.exe",
+  resumen: "resumen.dat",
+} as const;
 
 const WINDOWS: WindowBoardProps["windows"] = {
+  habitos: (p) => (
+    <Window title="hábitos_hoy" {...p}>
+      contenido habitos
+    </Window>
+  ),
   graficas: (p) => (
     <Window title="graficas.exe" {...p}>
       contenido graficas
@@ -90,8 +99,8 @@ describe("WindowBoard", () => {
   });
 
   it("respeta el orden inicial y muestra minimizada la ventana de initial.minimized", () => {
-    renderBoard({ order: ["resumen", "graficas"], minimized: ["resumen"] });
-    expect(renderedOrder()).toEqual(["resumen.dat", "graficas.exe"]);
+    renderBoard({ order: ["resumen", "graficas", "habitos"], minimized: ["resumen"] });
+    expect(renderedOrder()).toEqual(["resumen.dat", "graficas.exe", "hábitos_hoy"]);
     expect(screen.getByRole("button", { name: "Restaurar resumen.dat" })).toHaveAttribute(
       "aria-expanded",
       "false",
@@ -101,19 +110,19 @@ describe("WindowBoard", () => {
   });
 
   it("cada ventana tiene su asa 'Mover {título}'", () => {
-    renderBoard({ order: ["graficas", "resumen"], minimized: [] });
+    renderBoard({ order: ["graficas", "resumen", "habitos"], minimized: [] });
     expect(screen.getByRole("button", { name: "Mover graficas.exe" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Mover resumen.dat" })).toBeInTheDocument();
   });
 
   it("minimizar actualiza al momento y guarda el layout completo", async () => {
     saveLayout.mockResolvedValue({ ok: true });
-    renderBoard({ order: ["graficas", "resumen"], minimized: [] });
+    renderBoard({ order: ["graficas", "resumen", "habitos"], minimized: [] });
     fireEvent.click(screen.getByRole("button", { name: "Minimizar resumen.dat" }));
     expect(screen.queryByText("contenido resumen")).not.toBeInTheDocument();
     expect(saveLayout).toHaveBeenCalledWith({
       screen: "inicio",
-      order: ["graficas", "resumen"],
+      order: ["graficas", "resumen", "habitos"],
       minimized: ["resumen"],
     });
     await flush();
@@ -122,15 +131,15 @@ describe("WindowBoard", () => {
 
   it("reordena con el teclado, guarda y anuncia en español", async () => {
     saveLayout.mockResolvedValue({ ok: true });
-    renderBoard({ order: ["graficas", "resumen"], minimized: [] });
+    renderBoard({ order: ["graficas", "resumen", "habitos"], minimized: [] });
     await keyboardMove("graficas.exe", "ArrowDown");
-    expect(renderedOrder()).toEqual(["resumen.dat", "graficas.exe"]);
+    expect(renderedOrder()).toEqual(["resumen.dat", "graficas.exe", "hábitos_hoy"]);
     expect(saveLayout).toHaveBeenCalledWith({
       screen: "inicio",
-      order: ["resumen", "graficas"],
+      order: ["resumen", "graficas", "habitos"],
       minimized: [],
     });
-    expect(screen.getByText("Moviste graficas.exe a la posición 2 de 2")).toBeInTheDocument();
+    expect(screen.getByText("Moviste graficas.exe a la posición 2 de 3")).toBeInTheDocument();
     expect(
       screen.getByText(/Para mover una ventana, presiona espacio o enter/),
     ).toBeInTheDocument();
@@ -138,15 +147,15 @@ describe("WindowBoard", () => {
 
   it("si saveLayout falla, revierte el orden y avisa en aria-live", async () => {
     saveLayout.mockResolvedValue({ ok: false, error: "No se pudo guardar. Intenta de nuevo." });
-    renderBoard({ order: ["graficas", "resumen"], minimized: [] });
+    renderBoard({ order: ["graficas", "resumen", "habitos"], minimized: [] });
     await keyboardMove("graficas.exe", "ArrowDown");
     // Sí se movió y se intentó guardar; al fallar volvió al orden original.
     expect(saveLayout).toHaveBeenCalledWith({
       screen: "inicio",
-      order: ["resumen", "graficas"],
+      order: ["resumen", "graficas", "habitos"],
       minimized: [],
     });
-    expect(renderedOrder()).toEqual(["graficas.exe", "resumen.dat"]);
+    expect(renderedOrder()).toEqual(["graficas.exe", "resumen.dat", "hábitos_hoy"]);
     const message = screen.getByText("No se guardó el orden");
     expect(message).toHaveAttribute("role", "status");
     expect(message).toHaveAttribute("aria-live", "polite");
@@ -154,7 +163,7 @@ describe("WindowBoard", () => {
 
   it("si saveLayout lanza (red caída), también revierte", async () => {
     saveLayout.mockRejectedValue(new Error("offline"));
-    renderBoard({ order: ["graficas", "resumen"], minimized: [] });
+    renderBoard({ order: ["graficas", "resumen", "habitos"], minimized: [] });
     fireEvent.click(screen.getByRole("button", { name: "Minimizar graficas.exe" }));
     await flush();
     expect(screen.getByText("contenido graficas")).toBeInTheDocument();
@@ -165,7 +174,7 @@ describe("WindowBoard", () => {
     const first = deferred();
     const second = deferred();
     saveLayout.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
-    renderBoard({ order: ["graficas", "resumen"], minimized: [] });
+    renderBoard({ order: ["graficas", "resumen", "habitos"], minimized: [] });
     fireEvent.click(screen.getByRole("button", { name: "Minimizar resumen.dat" }));
     fireEvent.click(screen.getByRole("button", { name: "Minimizar graficas.exe" }));
     await act(async () => first.resolve({ ok: false, error: "x" }));
@@ -181,7 +190,7 @@ describe("WindowBoard", () => {
     const first = deferred();
     const second = deferred();
     saveLayout.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
-    renderBoard({ order: ["graficas", "resumen"], minimized: [] });
+    renderBoard({ order: ["graficas", "resumen", "habitos"], minimized: [] });
     fireEvent.click(screen.getByRole("button", { name: "Minimizar resumen.dat" }));
     fireEvent.click(screen.getByRole("button", { name: "Minimizar graficas.exe" }));
     await act(async () => first.resolve({ ok: true }));
@@ -194,12 +203,12 @@ describe("WindowBoard", () => {
 
   it("no se resetea con nuevas props del servidor (el estado optimista manda)", () => {
     saveLayout.mockResolvedValue({ ok: true });
-    const { rerender } = renderBoard({ order: ["graficas", "resumen"], minimized: [] });
+    const { rerender } = renderBoard({ order: ["graficas", "resumen", "habitos"], minimized: [] });
     fireEvent.click(screen.getByRole("button", { name: "Minimizar resumen.dat" }));
     rerender(
       <WindowBoard
         screen="inicio"
-        initial={{ order: ["graficas", "resumen"], minimized: [] }}
+        initial={{ order: ["graficas", "resumen", "habitos"], minimized: [] }}
         titles={TITLES}
         windows={WINDOWS}
       />,

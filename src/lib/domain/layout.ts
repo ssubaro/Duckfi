@@ -1,5 +1,5 @@
 // Ventanas de Inicio, en el orden por defecto. Las fases siguientes agregan las suyas aquí.
-export const INICIO_WINDOWS = ["graficas", "resumen"] as const;
+export const INICIO_WINDOWS = ["habitos", "graficas", "resumen"] as const;
 export type WindowId = (typeof INICIO_WINDOWS)[number];
 
 export interface Layout {
