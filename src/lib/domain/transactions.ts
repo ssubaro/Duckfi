@@ -8,6 +8,7 @@ export interface TxRow {
   occurredAt: string;
   note: string | null;
   source: "web" | "api";
+  categoryId: string;
   categoryName: string;
   colorIndex: number;
   accountName: string;
