@@ -6,6 +6,7 @@ import { GearIcon } from "@/components/ui/NavIcons";
 import { PeriodNav } from "@/components/ui/PeriodNav";
 import { Segmented } from "@/components/ui/Segmented";
 import { getProfile } from "@/lib/data/catalog";
+import { getHabitsView } from "@/lib/data/habits-view";
 import { isPrivate } from "@/lib/data/prefs";
 import { listTransactionRows } from "@/lib/data/transactions";
 import { getLayout } from "@/lib/data/ui-prefs";
@@ -60,11 +61,12 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
     isPrivate(),
     getLayout("inicio"),
   ]);
+  // isPrivate() ya llamó a connection(): desde aquí se puede leer la hora.
+  const today = todayLocal();
   const type = parsePeriodType(
     first(params.type),
     profile.default_period === "mes" ? "mes" : "quincena",
   );
-  const today = todayLocal();
   const current = periodContaining(today, type);
   const period = resolvePeriod(first(params.period), type, today, MAX_PERIODS_BACK);
   const isCurrent = period.start === current.start;
@@ -72,10 +74,14 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
   // Una sola consulta: del día 1 del mes 5 meses antes del mes del periodo, al fin del periodo.
   const endMonth = periodContaining(period.start, "mes");
   const firstMonth = shiftPeriod(endMonth, -(TREND_MONTHS - 1));
-  const rows = await listTransactionRows({
-    from: periodToUtcRange(firstMonth).from,
-    to: periodToUtcRange(period).to,
-  });
+  const [rows, habitsView] = await Promise.all([
+    listTransactionRows({
+      from: periodToUtcRange(firstMonth).from,
+      to: periodToUtcRange(period).to,
+    }),
+    // hábitos_hoy siempre es el de hoy, aunque se vea un periodo cerrado.
+    getHabitsView(today),
+  ]);
 
   const periodTotals = totals(inPeriod(rows, period));
   const previousTotals = totals(inPeriod(rows, shiftPeriod(period, -1)));
@@ -161,7 +167,12 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
 
       <div className="relative">
         {/* relative: queda por encima del pato de fondo (absolute, antes en el DOM). */}
-        <InicioBoard initial={layout} charts={charts} kpis={kpis} />
+        <InicioBoard
+          initial={layout}
+          charts={charts}
+          kpis={kpis}
+          habits={{ items: habitsView.checklist, today, heat: habitsView.heat }}
+        />
       </div>
     </>
   );

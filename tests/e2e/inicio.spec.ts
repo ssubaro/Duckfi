@@ -14,13 +14,16 @@ async function openInicio(page: Page, path = "/"): Promise<void> {
 // Solo lectura: demo (tiene movimientos y presupuesto de $6,000).
 // ---------------------------------------------------------------------------
 
-test("muestra Disponible hoy, resumen.dat y graficas.exe", async ({ page }) => {
+test("muestra Disponible hoy, hábitos_hoy, resumen.dat y graficas.exe", async ({ page }) => {
   await loginAsDemo(page);
   await openInicio(page);
   const main = page.getByRole("main");
   await expect(main.getByText("Disponible hoy")).toBeVisible();
   await expect(main.getByText(/\d+ días? restantes?/)).toBeVisible();
   await expect(main.getByRole("region", { name: "graficas.exe" })).toBeVisible();
+  // hábitos_hoy (F3): el título lleva el conteo del día; el checklist es el de /habitos.
+  const habits = main.getByRole("region", { name: /^hábitos_hoy · \d+\/\d+$/ });
+  await expect(habits.getByRole("checkbox", { name: /Cocinar en casa/ })).toBeVisible();
   const summary = main.getByRole("region", { name: "resumen.dat" });
   for (const label of ["Ingresos", "Gastos", "Tasa de ahorro", "Neto"]) {
     await expect(summary.getByText(label, { exact: true })).toBeVisible();
@@ -136,7 +139,7 @@ test("los controles de Inicio miden al menos 44 px (barra y asa 32, flechas 36)"
     expect(box.height, name).toBeGreaterThanOrEqual(min);
   }
   // La barra con asa mide 32 px en total (Ruling 5), igual que la barra sin asa.
-  for (const title of ["graficas.exe", "resumen.dat"]) {
+  for (const title of ["hábitos_hoy", "graficas.exe", "resumen.dat"]) {
     const bar = page.getByRole("button", { name: `Mover ${title}` }).locator("..");
     expect(Math.round((await bar.boundingBox())?.height ?? 0), title).toBe(32);
   }
@@ -233,7 +236,7 @@ test.describe("con el usuario prefs", () => {
     await loginAsPrefs(page);
     await openInicio(page);
     await page.waitForLoadState("networkidle");
-    expect(await windowOrder(page)).toEqual(["graficas", "resumen"]);
+    expect(await windowOrder(page)).toEqual(["habitos", "graficas", "resumen"]);
 
     const handle = page.getByRole("button", { name: "Mover resumen.dat" });
     await handle.focus();
@@ -241,22 +244,26 @@ test.describe("con el usuario prefs", () => {
       await page.keyboard.press("Space");
       // El KeyboardSensor de dnd-kit engancha sus teclas en un setTimeout: esperar a que el arrastre
       // esté activo. El anuncio "Tomaste resumen.dat…" lo reemplaza de inmediato el de onDragOver
-      // ("resumen.dat está sobre la posición 2 de 2."), así que se espera cualquiera de los dos.
+      // ("resumen.dat está sobre la posición 3 de 3."), así que se espera cualquiera de los dos.
       await expect(handle).toHaveAttribute("aria-pressed", "true");
       await expect(
         page.getByRole("status").filter({ hasText: /^(Tomaste )?resumen\.dat/ }),
       ).toBeAttached();
-      await page.keyboard.press("ArrowUp");
-      // dnd-kit calcula el nuevo destino en un efecto: soltar antes lo dejaría en su lugar.
-      await expect(
-        page.getByRole("status").filter({ hasText: "resumen.dat está sobre la posición 1 de 2." }),
-      ).toBeAttached();
+      // dnd-kit calcula el nuevo destino en un efecto: cada flecha espera su anuncio.
+      for (const position of [2, 1]) {
+        await page.keyboard.press("ArrowUp");
+        await expect(
+          page
+            .getByRole("status")
+            .filter({ hasText: `resumen.dat está sobre la posición ${position} de 3.` }),
+        ).toBeAttached();
+      }
       await page.keyboard.press("Space");
     });
-    expect(await windowOrder(page)).toEqual(["resumen", "graficas"]);
+    expect(await windowOrder(page)).toEqual(["resumen", "habitos", "graficas"]);
 
     await page.reload();
     await expect(page.getByRole("region", { name: "resumen.dat" })).toBeVisible();
-    expect(await windowOrder(page)).toEqual(["resumen", "graficas"]);
+    expect(await windowOrder(page)).toEqual(["resumen", "habitos", "graficas"]);
   });
 });

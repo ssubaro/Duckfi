@@ -177,6 +177,27 @@ test("seed: rachas y hábitos × dinero de Cocinar en casa; Meditar (inactivo) n
   );
 });
 
+// El ojo solo cambia una cookie de la sesión (no el perfil): puede usar el demo.
+test("el ojo oculta los montos de habitos_x_dinero.dat", async ({ page, browserName }) => {
+  await loginAsDemo(page);
+  await openHabits(page);
+  const money = page.getByRole("region", { name: "habitos_x_dinero.dat" });
+  // Control positivo: el seed tiene 14+ días de Cocinar en casa, así que hay promedios con monto.
+  await expect(money).toContainText(/\$\d/);
+
+  await page.getByRole("button", { name: "Ocultar montos" }).click();
+  await expect(page.getByRole("button", { name: "Mostrar montos" })).toBeVisible();
+  await expect(money).not.toContainText(/\$\d/);
+  await expect(money).toContainText("$■■■■");
+
+  // WebKit descarta la cookie Secure en http://localhost (ver inicio.spec.ts): la recarga solo se
+  // prueba en Chromium. En el iPhone la app va por HTTPS.
+  if (browserName === "webkit") return;
+  await page.reload();
+  await expect(money).toContainText("$■■■■");
+  await expect(money).not.toContainText(/\$\d/);
+});
+
 // La barra de título de Window (32 px, ancho completo) queda fuera de la regla de 44 px.
 test("los controles de /habitos miden al menos 44 px (barras de ventana: 32 px)", async ({
   page,
