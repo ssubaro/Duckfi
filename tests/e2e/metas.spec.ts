@@ -157,6 +157,38 @@ test("con el ojo activo no hay montos en el hero, presupuestos.txt ni en las met
   expect(await page.content()).not.toContain("$4,000");
 });
 
+test("con el ojo activo /metas/[id] no manda la meta ni los aportes (HTML del servidor incluido)", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium", "cookie de privacidad: solo chromium");
+  await loginAsDemo(page);
+  await openMetas(page);
+  const href = await goalsWindow(page)
+    .getByRole("link", { name: "Fondo de emergencia", exact: true })
+    .getAttribute("href");
+  expect(href).toMatch(/^\/metas\/[0-9a-f-]{36}$/);
+  const goalPath = href ?? "";
+  // Control positivo: sin modo privado el HTML trae montos.
+  expect(await (await page.request.get(goalPath)).text()).toMatch(FORMATTED_AMOUNT);
+
+  await page.getByRole("button", { name: "Ocultar montos" }).click();
+  await expect(page.getByRole("button", { name: "Mostrar montos" })).toBeVisible();
+
+  await open(page, goalPath, "Fondo de emergencia");
+  const target = page.getByLabel("Meta", { exact: true });
+  await expect(target).toHaveValue("");
+  await expect(target).toHaveAttribute("placeholder", "Oculto en modo privado");
+  const aportes = page.getByRole("region", { name: "aportes.dat" });
+  await expect(aportes).toContainText("$■■■■");
+  expect(await aportes.innerText()).not.toMatch(FORMATTED_AMOUNT);
+
+  // HTML del servidor (incluye el payload RSC): ni monto formateado ni la meta en centavos
+  // (3,000,000 en el seed) como número JSON.
+  const html = await (await page.request.get(goalPath)).text();
+  expect(html).not.toMatch(FORMATTED_AMOUNT);
+  expect(html).not.toMatch(/(?<![\d.])3000000(?!\d)/);
+});
+
 test("los controles de /metas miden al menos 44 px (editar › 32, píldora de periodo 32)", async ({
   page,
 }) => {

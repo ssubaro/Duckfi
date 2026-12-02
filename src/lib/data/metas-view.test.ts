@@ -177,6 +177,21 @@ describe("periodBudget", () => {
     expect(result.totalExpenseCents).toBe(102_000);
   });
 
+  it("con varios rubros activos el presupuesto es la suma de sus límites, no el del perfil", () => {
+    const result = periodBudget({
+      rows: [],
+      budgets: [
+        { categoryId: "c1", periodType: "quincena", limitCents: 100_000 },
+        { categoryId: "c2", periodType: "quincena", limitCents: 250_000 },
+        { categoryId: "c2", periodType: "mes", limitCents: 900_000 },
+      ],
+      categories,
+      profileQuincenaCents: 600_000,
+      type: "quincena",
+    });
+    expect(result.budget).toEqual({ cents: 350_000, source: "categories" });
+  });
+
   it("sin presupuestos por rubro: el del perfil", () => {
     const result = periodBudget({
       rows: [],

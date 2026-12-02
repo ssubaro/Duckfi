@@ -64,7 +64,10 @@ function AccountForm({
   const [name, setName] = useState(initial?.name ?? "");
   const [type, setType] = useState<AccountType>(toAccountType(initial?.type));
   // Editar en modo privado: el saldo guardado no llegó; vacío = conservarlo.
-  const balanceHidden = initial !== undefined && initial.initial_balance_cents === null;
+  // Congelado al montar: un refresh RSC con la privacidad apagada no debe quitar keepBalance.
+  const [balanceHidden] = useState(
+    () => initial !== undefined && initial.initial_balance_cents === null,
+  );
   const [balance, setBalance] = useState(
     initial?.initial_balance_cents != null ? centsToInput(initial.initial_balance_cents) : "",
   );

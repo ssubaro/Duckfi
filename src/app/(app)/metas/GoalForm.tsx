@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useId, useState, useTransition, type FormEvent } from "react";
 import type { ActionResult } from "@/lib/action-result";
 import {
@@ -38,7 +38,8 @@ export function GoalForm({
 }) {
   const id = useId();
   const router = useRouter();
-  const targetHidden = initial !== undefined && initial.target === null;
+  // Congelado al montar: un refresh RSC con la privacidad apagada no debe quitar keepTarget.
+  const [targetHidden] = useState(() => initial !== undefined && initial.target === null);
   const [name, setName] = useState(initial?.name ?? "");
   const [target, setTarget] = useState(initial?.target ?? "");
   const [targetDate, setTargetDate] = useState(initial?.targetDate ?? "");
@@ -122,7 +123,9 @@ export function GoalStatusActions({ id, archived }: { id: string; archived: bool
         // undefined when the action redirected (deleteGoalAndLeave): the router navigates.
         const result: ActionResult | undefined = await action();
         if (result && !result.ok) setError(result.error);
-      } catch {
+      } catch (e) {
+        // redirect() de deleteGoalAndLeave llega como rechazo: se deja pasar a Next.
+        unstable_rethrow(e);
         setError(GENERIC_ERROR);
       }
     });

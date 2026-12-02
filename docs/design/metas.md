@@ -19,6 +19,7 @@ Colores medidos del valor del hero: `rgb(42, 45, 255)` en claro y `rgb(228, 232,
 ### Desviaciones aceptadas
 
 - **Botones del simulador de 44 px** (el mockup usa 34 px), por la regla de 44 px. A 402 px, "+$1,000" pasa a una segunda línea (el mockup tiene `flex-wrap` y también se partiría con sus medidas).
+- **Simulador en modo privado:** el selector de extras es público y los conteos de meses y los extremos de la gráfica se calculan con la meta y el promedio reales, así que alguien que conozca los extras puede inferir a grandes rasgos la meta y el promedio. Se acepta: el modelo de amenaza es mirar por encima del hombro, no un atacante que analice la gráfica.
 - **Segmento "Sin presupuesto"** en la barra apilada, en `--muted`: es el gasto de rubros sin límite. El mockup no lo tiene porque allí todos los rubros tienen presupuesto; sin él la barra no cuadraría con "Te quedan", que resta todo el gasto del periodo (ruling de la fórmula conservadora).
 - **Nombre de la meta como enlace** a `/metas/{id}` (44 px de alto, subrayado al pasar el puntero). En el mockup es texto; sin el enlace no habría cómo editar una meta ni registrar aportes.
 - **"+ META"** al pie de `metas.exe`: enlace punteado de 44 px a `/metas/nueva`, con el estilo de "+ RUBRO" de Ajustes. No está en el mockup.
