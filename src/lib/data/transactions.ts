@@ -19,7 +19,7 @@ export async function getTransaction(id: string): Promise<Transaction | null> {
   return data;
 }
 
-/** Movimientos del usuario en un rango UTC [from, to), con rubro y cuenta. */
+/** Movimientos del usuario en un rango UTC [from, to), con rubro y cuenta (todas las páginas). */
 export async function listTransactionRows(range: { from: string; to: string }): Promise<TxRow[]> {
   await connection();
   return fetchTransactionRows(await createServerSupabase(), range);

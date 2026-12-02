@@ -13,10 +13,10 @@ describe("PixelNumber", () => {
     expect(screen.getByText("$1,234.56")).toBeInTheDocument();
   });
 
-  it("hidden muestra $•••• con aria-label 'Monto oculto'", () => {
+  it("hidden muestra $■■■■ con aria-label 'Monto oculto'", () => {
     render(<PixelNumber cents={14550} hidden />);
     const el = screen.getByLabelText("Monto oculto");
-    expect(el).toHaveTextContent("$••••");
+    expect(el).toHaveTextContent("$■■■■");
     expect(screen.queryByText("$145.50")).not.toBeInTheDocument();
   });
 

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "@/lib/action-result";
+import { parseAmountToCents } from "@/lib/domain/money";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { generateCaptureToken } from "@/lib/tokens";
 import { accountInputSchema, categoryInputSchema } from "@/lib/validation/catalog";
@@ -184,4 +185,56 @@ export async function regenerateCaptureToken(): Promise<TokenResult> {
   }
   revalidatePath("/ajustes", "layout");
   return { ok: true, token };
+}
+
+const preferencesSchema = z.object({
+  defaultPeriod: z.enum(["quincena", "mes"]).optional(),
+  privateOnOpen: z.boolean().optional(),
+});
+
+/** Periodo por defecto de Movimientos y modo privado al abrir (perfil). */
+export async function updatePreferences(input: unknown): Promise<ActionResult> {
+  const parsed = preferencesSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const { defaultPeriod, privateOnOpen } = parsed.data;
+  const patch = {
+    ...(defaultPeriod !== undefined && { default_period: defaultPeriod }),
+    ...(privateOnOpen !== undefined && { private_on_open: privateOnOpen }),
+  };
+  if (Object.keys(patch).length === 0) return { ok: true };
+  const supabase = await createServerSupabase();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) return { ok: false, error: "Sesión expirada. Vuelve a entrar." };
+  const { error } = await supabase.from("profiles").update(patch).eq("user_id", userData.user.id);
+  if (error) return { ok: false, error: SAVE_ERROR };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+const BUDGET_ERROR = "Escribe un monto mayor a $0 y hasta $1,000,000.";
+const MAX_BUDGET_CENTS = 100_000_000;
+const budgetSchema = z.object({ amount: z.string() });
+
+/** Presupuesto por quincena (el mes usa el doble). Vacío lo quita. */
+export async function updatePeriodBudget(input: unknown): Promise<ActionResult> {
+  const parsed = budgetSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: BUDGET_ERROR };
+  const text = parsed.data.amount.trim();
+  let cents: number | null = null;
+  if (text !== "") {
+    cents = parseAmountToCents(text);
+    if (cents === null || cents < 1 || cents > MAX_BUDGET_CENTS) {
+      return { ok: false, error: BUDGET_ERROR };
+    }
+  }
+  const supabase = await createServerSupabase();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) return { ok: false, error: "Sesión expirada. Vuelve a entrar." };
+  const { error } = await supabase
+    .from("profiles")
+    .update({ period_budget_cents: cents })
+    .eq("user_id", userData.user.id);
+  if (error) return { ok: false, error: SAVE_ERROR };
+  revalidatePath("/", "layout");
+  return { ok: true };
 }

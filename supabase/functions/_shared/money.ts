@@ -2,7 +2,7 @@
 // Paridad fijada por capture-message.test.ts: si cambias una, cambia la otra.
 
 const MINUS = "−";
-const HIDDEN = "$••••";
+const HIDDEN = "$■■■■";
 const MAX_NUMBER_CENTS = 10_000_000; // $100,000.00
 
 export interface FormatMXNOptions {

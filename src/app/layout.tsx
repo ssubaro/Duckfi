@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { DotGothic16, Space_Grotesk, Space_Mono } from "next/font/google";
+import { ThemeScript } from "@/components/ThemeScript";
 import { EnvBadge } from "@/components/ui/EnvBadge";
 import "./globals.css";
 
@@ -29,18 +30,20 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#EFEEE9" },
-    { media: "(prefers-color-scheme: dark)", color: "#0E1D57" },
-  ],
+  // Sin themeColor: las metas de theme-color las pone ThemeScript según el tema guardado.
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
+    // data-theme lo pone ThemeScript antes de hidratar: React no debe quejarse del atributo.
     <html
       lang="es-MX"
+      suppressHydrationWarning
       className={`${spaceGrotesk.variable} ${spaceMono.variable} ${dotGothic.variable} h-full antialiased`}
     >
+      <head>
+        <ThemeScript />
+      </head>
       <body className="flex min-h-full flex-col">
         <EnvBadge />
         {children}
