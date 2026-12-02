@@ -16,7 +16,13 @@ const MONTH_LABELS = [
   "DIC",
 ];
 
-const monthLabel = (d: LocalDate) => MONTH_LABELS[Number(d.slice(5, 7)) - 1] ?? "";
+export const monthLabel = (d: LocalDate) => MONTH_LABELS[Number(d.slice(5, 7)) - 1] ?? "";
+
+/** "Q1 AGO" / "Q2 AGO" for a quincena. */
+export function quincenaLabel(p: Period): string {
+  const half = Number(p.start.slice(8, 10)) <= 15 ? "Q1" : "Q2";
+  return `${half} ${monthLabel(p.start)}`;
+}
 
 /** `profiles.period_budget_cents` is per quincena; a month is twice that. */
 export function periodBudgetCents(
@@ -122,9 +128,8 @@ export function quincenaSavings(rows: TxRow[], endQuincena: Period, count = 8) {
   for (let i = count - 1; i >= 0; i--) {
     const q = shiftPeriod(endQuincena, -i);
     const { incomeCents, expenseCents } = totals(rows.filter((r) => inPeriod(r, q)));
-    const half = Number(q.start.slice(8, 10)) <= 15 ? "Q1" : "Q2";
     result.push({
-      label: `${half} ${monthLabel(q.start)}`,
+      label: quincenaLabel(q),
       rate: savingsRate(incomeCents, expenseCents),
     });
   }

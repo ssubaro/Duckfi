@@ -92,6 +92,45 @@ export type Database = {
         };
         Relationships: [];
       };
+      budgets: {
+        Row: {
+          category_id: string;
+          created_at: string;
+          id: string;
+          limit_cents: number;
+          period_type: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category_id: string;
+          created_at?: string;
+          id?: string;
+          limit_cents: number;
+          period_type: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          category_id?: string;
+          created_at?: string;
+          id?: string;
+          limit_cents?: number;
+          period_type?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "budgets_category_id_user_id_fkey";
+            columns: ["category_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
       categories: {
         Row: {
           archived: boolean;
@@ -122,6 +161,73 @@ export type Database = {
           id?: string;
           kind?: string;
           name?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      goal_contributions: {
+        Row: {
+          amount_cents: number;
+          contributed_at: string;
+          created_at: string;
+          goal_id: string;
+          id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          contributed_at?: string;
+          created_at?: string;
+          goal_id: string;
+          id?: string;
+          user_id?: string;
+        };
+        Update: {
+          amount_cents?: number;
+          contributed_at?: string;
+          created_at?: string;
+          goal_id?: string;
+          id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "goal_contributions_goal_id_user_id_fkey";
+            columns: ["goal_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "goals";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      goals: {
+        Row: {
+          archived: boolean;
+          created_at: string;
+          id: string;
+          name: string;
+          target_cents: number;
+          target_date: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived?: boolean;
+          created_at?: string;
+          id?: string;
+          name: string;
+          target_cents: number;
+          target_date: string;
+          user_id?: string;
+        };
+        Update: {
+          archived?: boolean;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          target_cents?: number;
+          target_date?: string;
           user_id?: string;
         };
         Relationships: [];

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   addDays,
   bestStreak,
+  consistencyDelta,
+  formatDelta,
   currentStreak,
   heatmap,
   heatmapRange,
@@ -259,5 +261,49 @@ describe("textos", () => {
     expect(joinSpanish(["Comida"])).toBe("Comida");
     expect(joinSpanish(["Comida", "Súper"])).toBe("Comida y Súper");
     expect(joinSpanish(["Comida", "Súper", "Salud"])).toBe("Comida, Súper y Salud");
+  });
+});
+
+describe("consistencyDelta", () => {
+  const habit: HabitInfo = { id: "h", createdOn: "2026-10-01" };
+  const range = (from: string, n: number, skip: readonly number[] = []): DoneLog[] =>
+    Array.from({ length: n }, (_, i) => i)
+      .filter((i) => !skip.includes(i))
+      .map((i) => ({ habitId: "h", date: addDays(from, i) }));
+
+  it("puntos entre el mes actual (del 1 a ayer) y el anterior completo", () => {
+    // Noviembre: 27 de 30 (90%); diciembre del 1 al 9: 9 de 9 (100%).
+    const logs = [...range("2026-11-01", 30, [3, 10, 20]), ...range("2026-12-01", 9)];
+    expect(consistencyDelta([habit], logs, "2026-12-10")).toBe(10);
+  });
+
+  it("null el día 1 (el mes en curso no tiene días esperados)", () => {
+    const logs = range("2026-11-01", 30);
+    expect(consistencyDelta([habit], logs, "2026-12-01")).toBeNull();
+  });
+
+  it("null si el mes anterior no tiene días esperados", () => {
+    const fresh: HabitInfo = { id: "h", createdOn: "2026-12-01" };
+    expect(consistencyDelta([fresh], range("2026-12-01", 9), "2026-12-10")).toBeNull();
+  });
+
+  it("negativo y cuenta solo los días desde que existe cada hábito", () => {
+    const late: HabitInfo = { id: "g", createdOn: "2026-11-16" };
+    // Noviembre: h 30/30 y g 15/15 = 100%; diciembre (1 a 4): h 4/4, g 2/4 = 75%.
+    const logs = [
+      ...range("2026-11-01", 30),
+      ...range("2026-12-01", 4),
+      ...Array.from({ length: 15 }, (_, i) => ({ habitId: "g", date: addDays("2026-11-16", i) })),
+      { habitId: "g", date: "2026-12-01" },
+      { habitId: "g", date: "2026-12-02" },
+    ];
+    expect(consistencyDelta([habit, late], logs, "2026-12-05")).toBe(-25);
+  });
+
+  it("formatDelta", () => {
+    expect(formatDelta(8)).toBe("+8%");
+    expect(formatDelta(-3)).toBe("−3%");
+    expect(formatDelta(0)).toBe("0%");
+    expect(formatDelta(null)).toBe("—");
   });
 });

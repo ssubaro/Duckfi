@@ -29,6 +29,7 @@
   --cat-4: #4a4a4a;
   --cat-5: #f5a8d8;
   --grid: #e2e1db;
+  --empty: #ffffff;
   --tab-on: #111111;
   --tab-on-ink: #ffffff;
   --fab: #2a2dff;
@@ -82,6 +83,7 @@
   --cat-4: #6e7fc0;
   --cat-5: #f5a8d8;
   --grid: #22357d;
+  --empty: #0e1d57;
   --tab-on: #e4e86f;
   --tab-on-ink: #0e1d57;
   --fab: #e4e86f;
@@ -131,6 +133,7 @@
     --cat-4: #6e7fc0;
     --cat-5: #f5a8d8;
     --grid: #22357d;
+    --empty: #0e1d57;
     --tab-on: #e4e86f;
     --tab-on-ink: #0e1d57;
     --fab: #e4e86f;

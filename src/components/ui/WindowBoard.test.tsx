@@ -13,6 +13,7 @@ const TITLES = {
   habitos: "hábitos_hoy",
   graficas: "graficas.exe",
   resumen: "resumen.dat",
+  presupuestos: "presupuestos.txt",
 } as const;
 
 const WINDOWS: WindowBoardProps["windows"] = {
@@ -29,6 +30,11 @@ const WINDOWS: WindowBoardProps["windows"] = {
   resumen: (p) => (
     <Window title="resumen.dat" {...p}>
       contenido resumen
+    </Window>
+  ),
+  presupuestos: (p) => (
+    <Window title="presupuestos.txt" {...p}>
+      contenido presupuestos
     </Window>
   ),
 };
@@ -99,8 +105,16 @@ describe("WindowBoard", () => {
   });
 
   it("respeta el orden inicial y muestra minimizada la ventana de initial.minimized", () => {
-    renderBoard({ order: ["resumen", "graficas", "habitos"], minimized: ["resumen"] });
-    expect(renderedOrder()).toEqual(["resumen.dat", "graficas.exe", "hábitos_hoy"]);
+    renderBoard({
+      order: ["resumen", "graficas", "habitos", "presupuestos"],
+      minimized: ["resumen"],
+    });
+    expect(renderedOrder()).toEqual([
+      "resumen.dat",
+      "graficas.exe",
+      "hábitos_hoy",
+      "presupuestos.txt",
+    ]);
     expect(screen.getByRole("button", { name: "Restaurar resumen.dat" })).toHaveAttribute(
       "aria-expanded",
       "false",
@@ -110,19 +124,19 @@ describe("WindowBoard", () => {
   });
 
   it("cada ventana tiene su asa 'Mover {título}'", () => {
-    renderBoard({ order: ["graficas", "resumen", "habitos"], minimized: [] });
+    renderBoard({ order: ["graficas", "resumen", "habitos", "presupuestos"], minimized: [] });
     expect(screen.getByRole("button", { name: "Mover graficas.exe" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Mover resumen.dat" })).toBeInTheDocument();
   });
 
   it("minimizar actualiza al momento y guarda el layout completo", async () => {
     saveLayout.mockResolvedValue({ ok: true });
-    renderBoard({ order: ["graficas", "resumen", "habitos"], minimized: [] });
+    renderBoard({ order: ["graficas", "resumen", "habitos", "presupuestos"], minimized: [] });
     fireEvent.click(screen.getByRole("button", { name: "Minimizar resumen.dat" }));
     expect(screen.queryByText("contenido resumen")).not.toBeInTheDocument();
     expect(saveLayout).toHaveBeenCalledWith({
       screen: "inicio",
-      order: ["graficas", "resumen", "habitos"],
+      order: ["graficas", "resumen", "habitos", "presupuestos"],
       minimized: ["resumen"],
     });
     await flush();
@@ -131,15 +145,20 @@ describe("WindowBoard", () => {
 
   it("reordena con el teclado, guarda y anuncia en español", async () => {
     saveLayout.mockResolvedValue({ ok: true });
-    renderBoard({ order: ["graficas", "resumen", "habitos"], minimized: [] });
+    renderBoard({ order: ["graficas", "resumen", "habitos", "presupuestos"], minimized: [] });
     await keyboardMove("graficas.exe", "ArrowDown");
-    expect(renderedOrder()).toEqual(["resumen.dat", "graficas.exe", "hábitos_hoy"]);
+    expect(renderedOrder()).toEqual([
+      "resumen.dat",
+      "graficas.exe",
+      "hábitos_hoy",
+      "presupuestos.txt",
+    ]);
     expect(saveLayout).toHaveBeenCalledWith({
       screen: "inicio",
-      order: ["resumen", "graficas", "habitos"],
+      order: ["resumen", "graficas", "habitos", "presupuestos"],
       minimized: [],
     });
-    expect(screen.getByText("Moviste graficas.exe a la posición 2 de 3")).toBeInTheDocument();
+    expect(screen.getByText("Moviste graficas.exe a la posición 2 de 4")).toBeInTheDocument();
     expect(
       screen.getByText(/Para mover una ventana, presiona espacio o enter/),
     ).toBeInTheDocument();
@@ -147,15 +166,20 @@ describe("WindowBoard", () => {
 
   it("si saveLayout falla, revierte el orden y avisa en aria-live", async () => {
     saveLayout.mockResolvedValue({ ok: false, error: "No se pudo guardar. Intenta de nuevo." });
-    renderBoard({ order: ["graficas", "resumen", "habitos"], minimized: [] });
+    renderBoard({ order: ["graficas", "resumen", "habitos", "presupuestos"], minimized: [] });
     await keyboardMove("graficas.exe", "ArrowDown");
     // Sí se movió y se intentó guardar; al fallar volvió al orden original.
     expect(saveLayout).toHaveBeenCalledWith({
       screen: "inicio",
-      order: ["resumen", "graficas", "habitos"],
+      order: ["resumen", "graficas", "habitos", "presupuestos"],
       minimized: [],
     });
-    expect(renderedOrder()).toEqual(["graficas.exe", "resumen.dat", "hábitos_hoy"]);
+    expect(renderedOrder()).toEqual([
+      "graficas.exe",
+      "resumen.dat",
+      "hábitos_hoy",
+      "presupuestos.txt",
+    ]);
     const message = screen.getByText("No se guardó el orden");
     expect(message).toHaveAttribute("role", "status");
     expect(message).toHaveAttribute("aria-live", "polite");
@@ -163,7 +187,7 @@ describe("WindowBoard", () => {
 
   it("si saveLayout lanza (red caída), también revierte", async () => {
     saveLayout.mockRejectedValue(new Error("offline"));
-    renderBoard({ order: ["graficas", "resumen", "habitos"], minimized: [] });
+    renderBoard({ order: ["graficas", "resumen", "habitos", "presupuestos"], minimized: [] });
     fireEvent.click(screen.getByRole("button", { name: "Minimizar graficas.exe" }));
     await flush();
     expect(screen.getByText("contenido graficas")).toBeInTheDocument();
@@ -174,7 +198,7 @@ describe("WindowBoard", () => {
     const first = deferred();
     const second = deferred();
     saveLayout.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
-    renderBoard({ order: ["graficas", "resumen", "habitos"], minimized: [] });
+    renderBoard({ order: ["graficas", "resumen", "habitos", "presupuestos"], minimized: [] });
     fireEvent.click(screen.getByRole("button", { name: "Minimizar resumen.dat" }));
     fireEvent.click(screen.getByRole("button", { name: "Minimizar graficas.exe" }));
     await act(async () => first.resolve({ ok: false, error: "x" }));
@@ -190,7 +214,7 @@ describe("WindowBoard", () => {
     const first = deferred();
     const second = deferred();
     saveLayout.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
-    renderBoard({ order: ["graficas", "resumen", "habitos"], minimized: [] });
+    renderBoard({ order: ["graficas", "resumen", "habitos", "presupuestos"], minimized: [] });
     fireEvent.click(screen.getByRole("button", { name: "Minimizar resumen.dat" }));
     fireEvent.click(screen.getByRole("button", { name: "Minimizar graficas.exe" }));
     await act(async () => first.resolve({ ok: true }));
@@ -203,16 +227,94 @@ describe("WindowBoard", () => {
 
   it("no se resetea con nuevas props del servidor (el estado optimista manda)", () => {
     saveLayout.mockResolvedValue({ ok: true });
-    const { rerender } = renderBoard({ order: ["graficas", "resumen", "habitos"], minimized: [] });
+    const { rerender } = renderBoard({
+      order: ["graficas", "resumen", "habitos", "presupuestos"],
+      minimized: [],
+    });
     fireEvent.click(screen.getByRole("button", { name: "Minimizar resumen.dat" }));
     rerender(
       <WindowBoard
         screen="inicio"
-        initial={{ order: ["graficas", "resumen", "habitos"], minimized: [] }}
+        initial={{ order: ["graficas", "resumen", "habitos", "presupuestos"], minimized: [] }}
         titles={TITLES}
         windows={WINDOWS}
       />,
     );
     expect(screen.queryByText("contenido resumen")).not.toBeInTheDocument();
+  });
+
+  describe("arrastre táctil desde la barra", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("una pulsación larga en la barra arrastra y el clic al soltar no minimiza", () => {
+      saveLayout.mockResolvedValue({ ok: true });
+      const { container } = renderBoard({
+        order: ["graficas", "resumen", "habitos", "presupuestos"],
+        minimized: [],
+      });
+      const bar = screen.getByRole("button", { name: "Minimizar resumen.dat" });
+      fireEvent.touchStart(bar, { touches: [{ clientX: 10, clientY: 10 }] });
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      const item = container.querySelector<HTMLElement>('[data-window-id="resumen"]')!;
+      expect(item.style.opacity).toBe("0.45");
+      fireEvent.touchEnd(bar, { changedTouches: [{ clientX: 10, clientY: 10 }] });
+      // Ya pasó el bloqueo de 50 ms de dnd-kit: el clic lo frena DRAG_CLICK_GUARD_MS.
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+      fireEvent.click(bar);
+      expect(bar).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByText("contenido resumen")).toBeInTheDocument();
+      expect(saveLayout).not.toHaveBeenCalled();
+    });
+
+    it("un toque corto en la barra minimiza", () => {
+      saveLayout.mockResolvedValue({ ok: true });
+      renderBoard({ order: ["graficas", "resumen", "habitos", "presupuestos"], minimized: [] });
+      const bar = screen.getByRole("button", { name: "Minimizar resumen.dat" });
+      fireEvent.touchStart(bar, { touches: [{ clientX: 10, clientY: 10 }] });
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+      fireEvent.touchEnd(bar, { changedTouches: [{ clientX: 10, clientY: 10 }] });
+      fireEvent.click(bar);
+      expect(screen.getByRole("button", { name: "Restaurar resumen.dat" })).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+      expect(saveLayout).toHaveBeenCalledWith({
+        screen: "inicio",
+        order: ["graficas", "resumen", "habitos", "presupuestos"],
+        minimized: ["resumen"],
+      });
+    });
+
+    it("Space en la barra minimiza y no arrastra", () => {
+      saveLayout.mockResolvedValue({ ok: true });
+      renderBoard({ order: ["graficas", "resumen", "habitos", "presupuestos"], minimized: [] });
+      const bar = screen.getByRole("button", { name: "Minimizar resumen.dat" });
+      const handle = screen.getByRole("button", { name: "Mover resumen.dat" });
+      bar.focus();
+      fireEvent.keyDown(bar, { key: " ", code: "Space" });
+      act(() => {
+        vi.advanceTimersByTime(50);
+      });
+      expect(handle).not.toHaveAttribute("aria-pressed", "true");
+      // El navegador convierte Space en un clic del botón.
+      fireEvent.keyUp(bar, { key: " ", code: "Space" });
+      fireEvent.click(bar);
+      expect(screen.getByRole("button", { name: "Restaurar resumen.dat" })).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+      expect(handle).not.toHaveAttribute("aria-pressed", "true");
+    });
   });
 });

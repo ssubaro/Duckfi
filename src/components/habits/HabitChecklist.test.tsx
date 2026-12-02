@@ -19,7 +19,10 @@ vi.mock("@/lib/domain/period", async (orig) => ({
 const item: ChecklistItem = {
   id: "h1",
   name: "Cocinar en casa",
-  categoryNames: ["Comida", "Café"],
+  categories: [
+    { name: "Comida", colorIndex: 0 },
+    { name: "Café", colorIndex: 3 },
+  ],
   doneToday: false,
   streakBefore: 4,
 };
@@ -83,6 +86,33 @@ describe("HabitChecklist", () => {
     todayLocal.mockReturnValue("2026-12-02");
     document.dispatchEvent(new Event("visibilitychange"));
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("variante full: chips de rubro, Sin rubro, racha en Nd y fila de 58 px", async () => {
+    let release: (v: { ok: true }) => void = () => {};
+    setHabitLog.mockReturnValue(new Promise((r) => (release = r)));
+    const plain: ChecklistItem = {
+      ...item,
+      id: "h2",
+      name: "Leer",
+      categories: [],
+      streakBefore: 0,
+    };
+    render(<HabitChecklist items={[item, plain]} today="2026-12-01" variant="full" />);
+    const box = screen.getByRole("checkbox", { name: /Cocinar en casa/ });
+    expect(box).toHaveClass("min-h-[58px]");
+    expect(box).toHaveAccessibleName("Cocinar en casa, Comida y Café, racha de 4 días");
+    expect(box).toHaveTextContent("4d");
+    expect(screen.getByText("Comida")).toBeInTheDocument();
+    expect(screen.getByText("Café")).toBeInTheDocument();
+    const leer = screen.getByRole("checkbox", { name: /Leer/ });
+    expect(leer).toHaveTextContent("Sin rubro");
+    expect(leer).toHaveTextContent("0d");
+    expect(leer).toHaveAccessibleName("Leer, sin rubro, racha de 0 días");
+    fireEvent.click(box);
+    await waitFor(() => expect(box).toHaveTextContent("5d"));
+    expect(box).toHaveAccessibleName("Cocinar en casa, Comida y Café, racha de 5 días");
+    await act(async () => release({ ok: true }));
   });
 
   it("sin hábitos ofrece crear uno", () => {

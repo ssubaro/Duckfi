@@ -3,6 +3,7 @@ import type { HabitMoneyRow } from "@/components/habits/HabitsMoneyWindow";
 import type { HeatmapProps } from "@/components/ui/Heatmap";
 import {
   bestStreak,
+  consistencyDelta,
   heatmap,
   heatmapRange,
   habitMoney,
@@ -13,17 +14,17 @@ import { periodToUtcRange, type LocalDate } from "@/lib/domain/period";
 import { listCategories } from "./catalog";
 import { listDoneLogs, listExpensesByCategory, listHabits } from "./habits";
 
-export interface HabitStreakRow {
-  id: string;
-  name: string;
+/** rachas.dat: longest current streak and record among active habits, and the month delta. */
+export interface HabitStreakStats {
   current: number;
   best: number;
+  delta: number | null;
 }
 
 export interface HabitsView {
   checklist: ChecklistItem[];
   heat: HeatmapProps;
-  streaks: HabitStreakRow[];
+  streaks: HabitStreakStats;
   money: HabitMoneyRow[];
 }
 
@@ -33,9 +34,13 @@ export async function getHabitsView(today: LocalDate): Promise<HabitsView> {
     listHabits(),
     listCategories({ includeArchived: true }),
   ]);
-  const categoryName = new Map(categories.map((c) => [c.id, c.name]));
-  const namesOf = (ids: string[]) =>
-    ids.map((id) => categoryName.get(id)).filter((n): n is string => n !== undefined);
+  const categoryById = new Map(categories.map((c) => [c.id, c]));
+  const categoriesOf = (ids: string[]) =>
+    ids.flatMap((id) => {
+      const c = categoryById.get(id);
+      return c ? [{ name: c.name, colorIndex: c.color_index }] : [];
+    });
+  const namesOf = (ids: string[]) => categoriesOf(ids).map((c) => c.name);
 
   const linkedIds = [...new Set(habits.flatMap((h) => h.categoryIds))];
   const { start: windowStart } = heatmapRange(today);
@@ -55,18 +60,17 @@ export async function getHabitsView(today: LocalDate): Promise<HabitsView> {
     return {
       id: h.id,
       name: h.name,
-      categoryNames: namesOf(h.categoryIds),
+      categories: categoriesOf(h.categoryIds),
       doneToday,
       streakBefore: before,
     };
   });
 
-  const streaks: HabitStreakRow[] = checklist.map((c) => ({
-    id: c.id,
-    name: c.name,
-    current: c.streakBefore + (c.doneToday ? 1 : 0),
-    best: bestStreak(datesOf(c.id)),
-  }));
+  const streaks: HabitStreakStats = {
+    current: Math.max(0, ...checklist.map((c) => c.streakBefore + (c.doneToday ? 1 : 0))),
+    best: Math.max(0, ...habits.map((h) => bestStreak(datesOf(h.id)))),
+    delta: consistencyDelta(habits, logs, today),
+  };
 
   const money: HabitMoneyRow[] = habits
     .filter((h) => h.categoryIds.length > 0)

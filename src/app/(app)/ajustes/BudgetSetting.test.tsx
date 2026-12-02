@@ -20,7 +20,9 @@ describe("BudgetSetting", () => {
   it("muestra la nota y Quitar solo si hay presupuesto", () => {
     const first = render(<BudgetSetting budgetCents={null} />);
     expect(
-      screen.getByText("El mes usa el doble. Se usa para calcular Disponible hoy."),
+      screen.getByText(
+        "El mes usa el doble. Se usa solo si no tienes presupuestos por rubro (Metas › Presupuestos).",
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Quitar" })).toBeNull();
     first.unmount();
