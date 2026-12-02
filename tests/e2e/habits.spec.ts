@@ -21,6 +21,20 @@ async function openHabits(page: Page): Promise<void> {
   await page.waitForLoadState("networkidle");
 }
 
+/**
+ * Hace clic y espera la respuesta del POST de la Server Action. Sin esto, WebKit puede recargar
+ * o navegar antes de que el guardado llegue a la base (el estado optimista ya se ve en pantalla).
+ */
+async function saveAfter(page: Page, click: () => Promise<void>): Promise<void> {
+  const saved = page.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().includes("/habitos"),
+  );
+  await click();
+  // El cuerpo (RSC revalidado) llega después de las cabeceras: si se navega antes, el fetch se
+  // aborta y Next hace una navegación completa que interrumpe el siguiente page.goto.
+  await (await saved).finished();
+}
+
 async function createHabit(page: Page, name: string, categories: string[] = []): Promise<void> {
   await openEditor(page);
   await page.getByRole("button", { name: "+ HÁBITO" }).click();
@@ -31,14 +45,14 @@ async function createHabit(page: Page, name: string, categories: string[] = []):
     await chip.click();
     await expect(chip).toHaveAttribute("aria-pressed", "true");
   }
-  await page.getByRole("button", { name: "GUARDAR" }).click();
+  await saveAfter(page, () => page.getByRole("button", { name: "GUARDAR" }).click());
   await expect(page.getByRole("region", { name: "habitos.cfg" }).getByText(name)).toBeVisible();
 }
 
 async function deleteHabit(page: Page, name: string): Promise<void> {
   await page.getByRole("button", { name: `Borrar ${name}` }).click();
   await expect(page.getByText("Se borran también sus registros.")).toBeVisible();
-  await page.getByRole("button", { name: "Confirmar borrado" }).click();
+  await saveAfter(page, () => page.getByRole("button", { name: "Confirmar borrado" }).click());
   await expect(page.getByText(name)).toHaveCount(0);
 }
 
@@ -64,7 +78,7 @@ test("marcar hábito: la casilla y la racha persisten tras recargar", async ({ p
     await expect(box).toContainText("0 días");
     await expect(box).toContainText("Comida");
 
-    await box.click();
+    await saveAfter(page, () => box.click());
     await expect(box).toHaveAttribute("aria-checked", "true");
     await expect(box).toContainText("1 día");
 
@@ -73,7 +87,7 @@ test("marcar hábito: la casilla y la racha persisten tras recargar", async ({ p
     await expect(box).toContainText("1 día");
     await page.waitForLoadState("networkidle");
 
-    await box.click();
+    await saveAfter(page, () => box.click());
     await expect(box).toHaveAttribute("aria-checked", "false");
     await expect(box).toContainText("0 días");
   } finally {
@@ -91,7 +105,7 @@ test("editar, archivar, restaurar y borrar un hábito", async ({ page }) => {
     // Renombrar.
     await page.getByRole("button", { name: `Editar ${name}` }).click();
     await page.getByLabel("Nombre").fill(renamed);
-    await page.getByRole("button", { name: "GUARDAR" }).click();
+    await saveAfter(page, () => page.getByRole("button", { name: "GUARDAR" }).click());
     const active = page.getByRole("region", { name: "habitos.cfg" });
     await expect(active.getByText(renamed)).toBeVisible();
     await openHabits(page);
@@ -100,7 +114,7 @@ test("editar, archivar, restaurar y borrar un hábito", async ({ page }) => {
 
     // Marcar hoy antes de archivar: los logs deben sobrevivir al archivado.
     const box = page.getByRole("checkbox", { name: renamed });
-    await box.click();
+    await saveAfter(page, () => box.click());
     await expect(box).toContainText("1 día");
     await page.reload();
     await expect(box).toHaveAttribute("aria-checked", "true");
@@ -108,7 +122,7 @@ test("editar, archivar, restaurar y borrar un hábito", async ({ page }) => {
 
     // Archivar: sale del checklist y aparece en archivados.cfg.
     await openEditor(page);
-    await page.getByRole("button", { name: `Archivar ${renamed}` }).click();
+    await saveAfter(page, () => page.getByRole("button", { name: `Archivar ${renamed}` }).click());
     const archived = page.getByRole("region", { name: "archivados.cfg" });
     await expect(archived.getByText(renamed)).toBeVisible();
     await expect(active.getByText(renamed)).toHaveCount(0);
@@ -120,7 +134,7 @@ test("editar, archivar, restaurar y borrar un hábito", async ({ page }) => {
 
     // Restaurar: vuelve.
     await openEditor(page);
-    await page.getByRole("button", { name: `Restaurar ${renamed}` }).click();
+    await saveAfter(page, () => page.getByRole("button", { name: `Restaurar ${renamed}` }).click());
     await expect(active.getByText(renamed)).toBeVisible();
     await openHabits(page);
     await expect(page.getByRole("checkbox", { name: renamed })).toBeVisible();
