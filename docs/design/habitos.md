@@ -37,7 +37,7 @@ No hay mockup de la pantalla Hábitos. La única referencia es la ventana `hábi
 
 ### Editor (`/habitos/editar`)
 
-- Mismo patrón que Ajustes › Rubros: encabezado `‹` + `h1` ("Editar hábitos", vuelve a `/habitos`), ventana `habitos.cfg` con los activos y el botón punteado "+ HÁBITO", y ventana `archivados.cfg` solo si hay archivados.
+- Mismo patrón que Ajustes › Rubros: encabezado `‹` + `h1` ("Editar hábitos", vuelve a `/habitos`), ventana `habitos.cfg` con los activos y el botón punteado "+ HÁBITO", y ventana `archivados.cfg` solo si hay archivados. Los hábitos archivados no tienen "Editar": primero se restauran (igual que los rubros).
 - Cada fila: nombre 14 px semibold; chips de rubros (cuadrito de color 10 px + nombre, 12 px, borde 1 px); botones de 44 px EDITAR, ARCHIVAR/RESTAURAR y BORRAR en una fila aparte (no caben junto al nombre en 402 px).
 - Borrar en dos pasos: aparece "Se borran también sus registros." y los botones CONFIRMAR BORRADO (borde y texto `warn`, como en el formulario de movimientos) y CANCELAR.
 - Formulario: "Nombre" (campo de 44 px, 16 px de fuente para que iOS no haga zoom); grupo "Rubros vinculados" con chips de 44 px, `aria-pressed`, elegido en `tab-on` (como `Segmented`); solo rubros de gasto no archivados, más los ya vinculados aunque estén archivados (con "(archivado)"); nota "Sirve para comparar tu gasto los días con y sin el hábito." en 12 px `--muted`; GUARDAR (principal) y CANCELAR.

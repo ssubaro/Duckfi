@@ -204,6 +204,11 @@ describe("hábitos × dinero", () => {
     expect(r).toMatchObject({ status: "ok", withAvgCents: 0, diffPct: null });
   });
 
+  it("diffPct 0 si no se gasta ni con ni sin hábito", () => {
+    const r = habitMoney({ ...base, createdOn: "2026-11-01", doneDates: evenDays, expenses: [] });
+    expect(r).toMatchObject({ status: "ok", withAvgCents: 0, withoutAvgCents: 0, diffPct: 0 });
+  });
+
   it("limita a windowStart", () => {
     const r = habitMoney({ ...base, createdOn: "2026-06-14", doneDates: [], expenses: [] });
     expect(r).toMatchObject({ daysOfData: 78 });

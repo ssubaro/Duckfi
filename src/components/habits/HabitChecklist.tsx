@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useOptimistic, useState } from "react";
+import { useRouter } from "next/navigation";
+import { startTransition, useEffect, useOptimistic, useState } from "react";
 import { setHabitLog } from "@/app/(app)/habitos/actions";
 import { joinSpanish, streakLabel } from "@/lib/domain/habits";
-import type { LocalDate } from "@/lib/domain/period";
+import { todayLocal, type LocalDate } from "@/lib/domain/period";
 
 export interface ChecklistItem {
   id: string;
@@ -22,14 +23,32 @@ export function HabitChecklist({ items, today }: { items: ChecklistItem[]; today
       state.map((i) => (i.id === change.id ? { ...i, doneToday: change.done } : i)),
   );
   const [failed, setFailed] = useState(false);
+  const router = useRouter();
+
+  // PWA abierta de un día para otro: al volver a primer plano, recalcula el día.
+  useEffect(() => {
+    function onVisible() {
+      if (document.visibilityState !== "hidden" && todayLocal() !== today) router.refresh();
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [today, router]);
 
   function toggle(item: ChecklistItem) {
     const done = !item.doneToday;
     setFailed(false);
     startTransition(async () => {
       setOptimistic({ id: item.id, done });
-      const result = await setHabitLog({ habitId: item.id, date: today, done });
-      if (!result.ok) setFailed(true);
+      let ok = false;
+      try {
+        ok = (await setHabitLog({ habitId: item.id, date: today, done })).ok;
+      } catch {
+        ok = false;
+      }
+      if (!ok) {
+        setFailed(true);
+        router.refresh();
+      }
     });
   }
 

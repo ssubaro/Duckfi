@@ -98,6 +98,14 @@ test("editar, archivar, restaurar y borrar un hábito", async ({ page }) => {
     await expect(page.getByRole("checkbox", { name: renamed })).toBeVisible();
     await expect(page.getByRole("checkbox", { name })).toHaveCount(0);
 
+    // Marcar hoy antes de archivar: los logs deben sobrevivir al archivado.
+    const box = page.getByRole("checkbox", { name: renamed });
+    await box.click();
+    await expect(box).toContainText("1 día");
+    await page.reload();
+    await expect(box).toHaveAttribute("aria-checked", "true");
+    await page.waitForLoadState("networkidle");
+
     // Archivar: sale del checklist y aparece en archivados.cfg.
     await openEditor(page);
     await page.getByRole("button", { name: `Archivar ${renamed}` }).click();
@@ -116,6 +124,11 @@ test("editar, archivar, restaurar y borrar un hábito", async ({ page }) => {
     await expect(active.getByText(renamed)).toBeVisible();
     await openHabits(page);
     await expect(page.getByRole("checkbox", { name: renamed })).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: renamed })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await expect(page.getByRole("checkbox", { name: renamed })).toContainText("1 día");
 
     // Borrar: ya no está en ningún lado.
     await openEditor(page);

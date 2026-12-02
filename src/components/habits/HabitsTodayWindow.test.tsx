@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { HabitsTodayWindow } from "./HabitsTodayWindow";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/app/(app)/habitos/actions", () => ({ setHabitLog: vi.fn() }));
 
 describe("HabitsTodayWindow", () => {

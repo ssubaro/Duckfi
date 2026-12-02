@@ -161,7 +161,11 @@ export function habitMoney(input: {
   const withAvgCents = Math.round(withTotal / withDays);
   const withoutAvgCents = Math.round(withoutTotal / withoutDays);
   const diffPct =
-    withAvgCents === 0 ? null : Math.round(((withoutAvgCents - withAvgCents) / withAvgCents) * 100);
+    withAvgCents === 0
+      ? withoutAvgCents === 0
+        ? 0
+        : null
+      : Math.round(((withoutAvgCents - withAvgCents) / withAvgCents) * 100);
   return {
     status: "ok",
     daysOfData,

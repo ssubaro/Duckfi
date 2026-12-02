@@ -126,6 +126,30 @@ describe("Hábitos: esquema, RLS y funciones", () => {
     });
   });
 
+  describe("privilegios de funciones", () => {
+    it("anon no puede ejecutar habit_streak ni save_habit; authenticated sí", async () => {
+      const sql = postgres(inject("supabase").dbUrl, { max: 1 });
+      try {
+        const [row] = await sql<
+          { anon_streak: boolean; auth_streak: boolean; anon_save: boolean; auth_save: boolean }[]
+        >`
+          select
+            has_function_privilege('anon', 'public.habit_streak(uuid, date)', 'execute') as anon_streak,
+            has_function_privilege('authenticated', 'public.habit_streak(uuid, date)', 'execute') as auth_streak,
+            has_function_privilege('anon', 'public.save_habit(uuid, text, uuid[])', 'execute') as anon_save,
+            has_function_privilege('authenticated', 'public.save_habit(uuid, text, uuid[])', 'execute') as auth_save`;
+        expect(row).toEqual({
+          anon_streak: false,
+          auth_streak: true,
+          anon_save: false,
+          auth_save: true,
+        });
+      } finally {
+        await sql.end();
+      }
+    });
+  });
+
   describe("restricciones", () => {
     it("el nombre de 41 caracteres viola el check", async () => {
       const { error } = await userA.client.from("habits").insert({ name: "x".repeat(41) });

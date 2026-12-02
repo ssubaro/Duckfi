@@ -22,6 +22,8 @@ const CONFIRM_BUTTON =
 const CHIP =
   "inline-flex min-h-11 cursor-pointer items-center gap-2 border-2 border-(--line) px-3 text-sm font-semibold";
 
+const GENERIC_ERROR = "No se guardó. Intenta de nuevo.";
+
 type HabitInput = { name: string; categoryIds: string[] };
 
 function HabitForm({
@@ -57,9 +59,13 @@ function HabitForm({
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const result = await onSubmit({ name, categoryIds: selected });
-      if (result.ok) onCancel();
-      else setError(result.error);
+      try {
+        const result = await onSubmit({ name, categoryIds: selected });
+        if (result.ok) onCancel();
+        else setError(result.error);
+      } catch {
+        setError(GENERIC_ERROR);
+      }
     });
   }
 
@@ -135,8 +141,12 @@ export function HabitsEditor({ habits, categories }: { habits: Habit[]; categori
   function run(action: () => Promise<ActionResult>) {
     setRowError(null);
     startTransition(async () => {
-      const result = await action();
-      if (!result.ok) setRowError(result.error);
+      try {
+        const result = await action();
+        if (!result.ok) setRowError(result.error);
+      } catch {
+        setRowError(GENERIC_ERROR);
+      }
     });
   }
 
