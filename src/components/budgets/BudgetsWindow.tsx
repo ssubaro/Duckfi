@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { catColor } from "@/components/charts/Donut";
+import { ValesTag } from "@/components/ui/ValesTag";
 import { Window } from "@/components/ui/Window";
 
 export interface BudgetsWindowRow {
@@ -61,11 +62,7 @@ export function BudgetsWindow({ rows }: { rows: readonly BudgetsWindowRow[] }) {
                 <span className="flex min-w-0 flex-col">
                   <span className="text-sm">
                     {r.name}
-                    {r.voucher && (
-                      <span className="ml-1.5 border border-(--line) px-1 text-[10px] font-bold text-(--muted)">
-                        VALES
-                      </span>
-                    )}
+                    {r.voucher && <ValesTag />}
                   </span>
                   {r.alert !== null && (
                     <span className="text-[11px] font-bold text-(--warn)">{r.alert}</span>

@@ -131,6 +131,26 @@ describe("TransactionForm con cuenta Vales", () => {
     expect(screen.getByRole("button", { name: /^GUARDAR EN COMIDA · VALES/ })).toBeInTheDocument();
   });
 
+  it("con INGRESO, cambiar a Vales conserva el rubro de ingreso elegido", () => {
+    renderForm({
+      accounts: [...accounts, vales],
+      categories: [...categories, cat("c6", "Venta", "income")],
+    });
+    fireEvent.click(screen.getByRole("radio", { name: "INGRESO" }));
+    fireEvent.click(within(grid()).getByRole("button", { name: "Venta" }));
+    fireEvent.click(screen.getByRole("button", { name: "Vales" }));
+    expect(screen.getByRole("button", { name: /^GUARDAR EN VENTA/ })).toBeInTheDocument();
+  });
+
+  it("al editar un gasto Vales con rubro ya no permitido, ese rubro sigue visible y elegido", () => {
+    renderForm({
+      accounts: [...accounts, vales],
+      initial: { ...initial, accountId: "a3", categoryId: "c2" },
+    });
+    expect(gridNames()).toContain("Transporte");
+    expect(screen.getByRole("button", { name: /^GUARDAR EN TRANSPORTE/ })).toBeInTheDocument();
+  });
+
   it("con INGRESO muestra todos los rubros de ingreso", () => {
     renderForm({ accounts: [...accounts, vales] });
     fireEvent.click(screen.getByRole("button", { name: "Vales" }));

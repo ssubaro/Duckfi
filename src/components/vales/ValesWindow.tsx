@@ -2,6 +2,7 @@ import { catColor } from "@/components/charts/Donut";
 import { Window, type WindowProps } from "@/components/ui/Window";
 
 export interface ValesWindowRow {
+  categoryId: string;
   name: string;
   colorIndex: number;
   /** Gastado con Vales en el periodo, ya formateado. */
@@ -33,7 +34,7 @@ export function ValesWindow({ balanceLabel, rows, windowProps }: ValesWindowProp
         {rows.map((r) => {
           const text = r.limitLabel ? `${r.spentLabel} de ${r.limitLabel}` : r.spentLabel;
           return (
-            <div key={r.name} className="flex flex-col gap-[5px]">
+            <div key={r.categoryId} className="flex flex-col gap-[5px]">
               <div className="flex items-center gap-2 text-[13px]">
                 <span
                   aria-hidden="true"

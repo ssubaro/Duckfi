@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, useTransition } from "react";
+import { ValesTag } from "@/components/ui/ValesTag";
 import { Window } from "@/components/ui/Window";
 import type { ActionResult } from "@/lib/action-result";
 import type { PeriodType } from "@/lib/domain/period";
@@ -74,11 +75,7 @@ function BudgetRow({ row }: { row: BudgetEditorRow }) {
           <span id={nameId} className="truncate text-sm font-semibold">
             {row.name}
           </span>
-          {row.voucher && (
-            <span className="shrink-0 border border-(--line) px-1 text-[10px] font-bold text-(--muted)">
-              VALES
-            </span>
-          )}
+          {row.voucher && <ValesTag />}
         </span>
         <button type="button" onClick={() => save(["quincena", "mes"])} className={ACTION_BUTTON}>
           GUARDAR <span className="sr-only">{row.name}</span>

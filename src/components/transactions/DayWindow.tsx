@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ValesTag } from "@/components/ui/ValesTag";
 import { Window } from "@/components/ui/Window";
 import { formatMXN } from "@/lib/domain/money";
 import { toDateTimeLocalInput, type LocalDate } from "@/lib/domain/period";
@@ -49,11 +50,7 @@ export function DayWindow({
                     IPHONE
                   </span>
                 )}
-                {r.voucher && (
-                  <span className="border border-(--line) px-1 py-0.5 font-mono text-[10px] font-bold">
-                    VALES
-                  </span>
-                )}
+                {r.voucher && <ValesTag />}
                 <span
                   className={`text-[15px] font-bold whitespace-nowrap ${r.kind === "income" ? "text-(--up)" : ""}`}
                 >

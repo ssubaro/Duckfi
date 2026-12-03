@@ -25,6 +25,7 @@ export function valesView(input: {
   }
 
   const budgeted: ValesWindowProps["rows"] = input.valesLines.map((l) => ({
+    categoryId: l.categoryId,
     name: l.name,
     colorIndex: l.colorIndex,
     spentLabel: formatMXN(l.spentCents, { hidden }),
@@ -36,6 +37,7 @@ export function valesView(input: {
     .filter((c) => !byCategory.has(c.id))
     .sort((a, b) => a.name.localeCompare(b.name, "es"))
     .map((c) => ({
+      categoryId: c.id,
       name: c.name,
       colorIndex: c.colorIndex,
       spentLabel: formatMXN(spent.get(c.id) ?? 0, { hidden }),

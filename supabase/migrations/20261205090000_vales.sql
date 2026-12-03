@@ -48,7 +48,7 @@ as $$
   select coalesce(string_agg(c.name, ', ' order by c.name collate "es-x-icu"), '')
   from public.account_categories ac
   join public.categories c on c.id = ac.category_id and c.user_id = ac.user_id
-  where ac.account_id = p_account_id;
+  where ac.account_id = p_account_id and not c.archived;
 $$;
 
 revoke execute on function public.voucher_allowed_names(uuid) from public, anon;
@@ -65,6 +65,14 @@ security invoker
 set search_path = ''
 as $$
 begin
+  -- Al editar solo se revalida si cambia cuenta, rubro o tipo: un gasto que quedó fuera de
+  -- rubro (porque se desmarcó después) puede seguir cambiando nota o monto.
+  if tg_op = 'UPDATE'
+    and (new.account_id, new.category_id, new.kind) is not distinct from
+        (old.account_id, old.category_id, old.kind)
+  then
+    return new;
+  end if;
   if new.kind = 'expense'
     and exists (
       select 1 from public.accounts a
@@ -72,7 +80,9 @@ begin
     )
     and not exists (
       select 1 from public.account_categories ac
+      join public.categories c on c.id = ac.category_id and c.user_id = ac.user_id
       where ac.account_id = new.account_id and ac.category_id = new.category_id
+        and not c.archived
     )
   then
     raise exception '%', 'Vales solo para: ' || public.voucher_allowed_names(new.account_id) || '.'

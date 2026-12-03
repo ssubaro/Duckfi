@@ -138,7 +138,7 @@ function TransactionFormBody({
     (c) =>
       c.kind === kind &&
       (!c.archived || c.id === initial?.categoryId) &&
-      (allowedIds === null || allowedIds.has(c.id)),
+      (allowedIds === null || allowedIds.has(c.id) || c.id === initial?.categoryId),
   );
   const selectedCategory =
     visibleCategories.find((c) => c.id === categoryId) ?? visibleCategories[0];
@@ -236,7 +236,11 @@ function TransactionFormBody({
               onClick={() => {
                 setAccountId(a.id);
                 // Una cuenta Vales no admite el rubro elegido: se limpia la selección.
-                if (a.type === "voucher" && !a.allowedCategoryIds.includes(categoryId)) {
+                if (
+                  kind === "expense" &&
+                  a.type === "voucher" &&
+                  !a.allowedCategoryIds.includes(categoryId)
+                ) {
                   setCategoryId("");
                 }
               }}

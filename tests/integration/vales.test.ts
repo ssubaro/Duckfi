@@ -236,6 +236,63 @@ describe("Vales: cuentas, rubros permitidos, trigger y saldo", () => {
     });
   });
 
+  describe("trigger: gastos que quedaron fuera de rubro y rubros archivados", () => {
+    it("un gasto fuera de rubro solo cambia nota/monto; cambiar su rubro a otro no permitido sigue rechazado", async () => {
+      const extra = await createCategory(userA.client, "Extra fuera");
+      const id = await mustSave(userA.client, {
+        name: "Vales fuera",
+        type: "voucher",
+        categoryIds: [comida, extra],
+      });
+      const { data: tx, error } = await addTx(userA.client, id, extra, "expense");
+      expect(error).toBeNull();
+      // Se desmarca el rubro: el gasto existente queda fuera de rubro.
+      await mustSave(userA.client, {
+        id,
+        name: "Vales fuera",
+        type: "voucher",
+        categoryIds: [comida],
+      });
+
+      const { error: editError } = await userA.client
+        .from("transactions")
+        // Como la app: el UPDATE reenvía cuenta, rubro y tipo sin cambios.
+        .update({
+          note: "editado",
+          amount_cents: 2500,
+          account_id: id,
+          category_id: extra,
+          kind: "expense",
+        })
+        .eq("id", tx!.id);
+      expect(editError).toBeNull();
+
+      const { error: moveError } = await userA.client
+        .from("transactions")
+        .update({ category_id: transporte })
+        .eq("id", tx!.id);
+      expect(moveError?.code).toBe("23514");
+    });
+
+    it("un rubro archivado no aparece en el mensaje ni se permite en gastos nuevos", async () => {
+      const viejo = await createCategory(userA.client, "Archivado vales");
+      const id = await mustSave(userA.client, {
+        name: "Vales archivado",
+        type: "voucher",
+        categoryIds: [comida, viejo],
+      });
+      const { error: archError } = await userA.client
+        .from("categories")
+        .update({ archived: true })
+        .eq("id", viejo);
+      expect(archError).toBeNull();
+
+      const { error } = await addTx(userA.client, id, viejo, "expense");
+      expect(error?.code).toBe("23514");
+      expect(error?.message).toBe("Vales solo para: Comida.");
+    });
+  });
+
   describe("voucher_balance_cents", () => {
     it("inicial + ingresos − gastos; ignora archivadas y otras cuentas", async () => {
       const user = await createTestUser(uniqueEmail("vales-bal"));

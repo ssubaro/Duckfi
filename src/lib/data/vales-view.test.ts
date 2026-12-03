@@ -43,6 +43,7 @@ describe("valesView", () => {
     expect(v.balanceLabel).toBe("$2,500");
     expect(v.rows).toEqual([
       {
+        categoryId: "a",
         name: "Súper",
         colorIndex: 0,
         spentLabel: "$900",
@@ -51,6 +52,7 @@ describe("valesView", () => {
         alert: true,
       },
       {
+        categoryId: "c",
         name: "Antojos",
         colorIndex: 2,
         spentLabel: "$0",
@@ -59,6 +61,7 @@ describe("valesView", () => {
         alert: false,
       },
       {
+        categoryId: "b",
         name: "Comida",
         colorIndex: 1,
         spentLabel: "$120",

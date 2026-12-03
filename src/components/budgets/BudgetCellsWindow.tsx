@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { catColor } from "@/components/charts/Donut";
+import { ValesTag } from "@/components/ui/ValesTag";
 import { Window, type WindowProps } from "@/components/ui/Window";
 
 export interface BudgetCellsRow {
@@ -24,14 +25,6 @@ export interface BudgetCellsWindowProps {
 const CELLS = Array.from({ length: 10 }, (_, i) => i);
 const LINK =
   "inline-flex min-h-11 items-center self-start text-[13px] font-bold text-(--accent) underline underline-offset-4";
-
-function VouchersTag() {
-  return (
-    <span className="ml-1.5 border border-(--line) px-1 text-[10px] font-bold text-(--muted)">
-      VALES
-    </span>
-  );
-}
 
 /** presupuestos.txt of Inicio (DashRetro / DashOscuro): a 10-cell bar per category. */
 export function BudgetCellsWindow({ rows, more, windowProps }: BudgetCellsWindowProps) {
@@ -58,7 +51,7 @@ export function BudgetCellsWindow({ rows, more, windowProps }: BudgetCellsWindow
                   />
                   <span className="grow">
                     {r.name}
-                    {r.voucher && <VouchersTag />}
+                    {r.voucher && <ValesTag />}
                   </span>
                   <span className={`font-bold ${r.alert ? "text-(--warn)" : "text-(--ink)"}`}>
                     {r.label}
