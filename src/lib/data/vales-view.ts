@@ -1,30 +1,38 @@
 import type { ValesWindowProps } from "@/components/vales/ValesWindow";
-import { budgetCells, type BudgetLine } from "@/lib/domain/budgets";
+import { budgetCells, budgetLines, type BudgetRow } from "@/lib/domain/budgets";
 import { formatMXN } from "@/lib/domain/money";
-import type { TxRow } from "@/lib/domain/transactions";
+import type { LocalDate } from "@/lib/domain/period";
+import { renewalLabel } from "@/lib/domain/vales";
 
 /**
- * vales.dat de Inicio: un renglón por rubro de vales (no archivado, de gasto). Con presupuesto
- * usa la línea de periodBudget (mayor uso primero); sin presupuesto muestra solo lo gastado con
- * Vales en el periodo, después y por nombre. Los montos salen ya formateados (enmascarados si `hidden`).
+ * vales.dat de Inicio: "Te quedan {restante} de {mensual}", la próxima renovación y un renglón por
+ * rubro de vales (no archivado, de gasto). Con presupuesto `mes` usa su límite (mayor uso primero);
+ * sin presupuesto muestra solo lo gastado en el mes de vales, después y por nombre. Los montos salen
+ * ya formateados (enmascarados si `hidden`).
  */
 export function valesView(input: {
-  balanceCents: number;
+  monthlyCents: number;
+  spentCents: number;
+  nextRenewal: LocalDate;
   categories: readonly { id: string; name: string; colorIndex: number }[];
-  valesLines: readonly BudgetLine[];
-  /** Movimientos del periodo (se usan los de Vales). */
-  rows: readonly TxRow[];
+  /** Presupuestos del usuario (se usa el límite efectivo de tipo `mes`). */
+  budgets: readonly BudgetRow[];
+  /** Gastado con vales por rubro en el mes de vales. */
+  spentByCategory: ReadonlyMap<string, number>;
   hidden: boolean;
 }): ValesWindowProps {
   const { hidden } = input;
-  const byCategory = new Map(input.valesLines.map((l) => [l.categoryId, l]));
-  const spent = new Map<string, number>();
-  for (const r of input.rows) {
-    if (r.kind !== "expense" || !r.voucher) continue;
-    spent.set(r.categoryId, (spent.get(r.categoryId) ?? 0) + r.amountCents);
-  }
+  const remaining = input.monthlyCents - input.spentCents;
+  const valesLines = budgetLines({
+    rows: input.budgets,
+    categories: input.categories.map((c) => ({ ...c, archived: false })),
+    spentByCategory: input.spentByCategory,
+    type: "mes",
+    voucher: true,
+  });
+  const budgeted = new Set(valesLines.map((l) => l.categoryId));
 
-  const budgeted: ValesWindowProps["rows"] = input.valesLines.map((l) => ({
+  const withLimit: ValesWindowProps["rows"] = valesLines.map((l) => ({
     categoryId: l.categoryId,
     name: l.name,
     colorIndex: l.colorIndex,
@@ -33,20 +41,22 @@ export function valesView(input: {
     cells: budgetCells(l.pct),
     alert: l.status !== "ok",
   }));
-  const unbudgeted: ValesWindowProps["rows"] = input.categories
-    .filter((c) => !byCategory.has(c.id))
+  const withoutLimit: ValesWindowProps["rows"] = input.categories
+    .filter((c) => !budgeted.has(c.id))
     .sort((a, b) => a.name.localeCompare(b.name, "es"))
     .map((c) => ({
       categoryId: c.id,
       name: c.name,
       colorIndex: c.colorIndex,
-      spentLabel: formatMXN(spent.get(c.id) ?? 0, { hidden }),
+      spentLabel: formatMXN(input.spentByCategory.get(c.id) ?? 0, { hidden }),
       limitLabel: null,
       cells: null,
       alert: false,
     }));
   return {
-    balanceLabel: formatMXN(input.balanceCents, { hidden }),
-    rows: [...budgeted, ...unbudgeted],
+    remainingLabel: `${formatMXN(remaining, { hidden })} de ${formatMXN(input.monthlyCents, { hidden })}`,
+    tone: remaining < 0 ? "warn" : "ink",
+    renewalText: renewalLabel(input.nextRenewal),
+    rows: [...withLimit, ...withoutLimit],
   };
 }

@@ -92,9 +92,9 @@ export async function createAccount(input: unknown): Promise<ActionResult> {
     // keepBalance solo aplica al editar: una cuenta nueva sin saldo empieza en 0.
     p_initial_balance_cents: parsed.data.initialBalanceCents ?? 0,
     p_category_ids: parsed.data.categoryIds,
-    // Task 2 los llena desde el formulario; mientras tanto, guardar un Vales falla con 22023.
-    p_monthly_amount_cents: null as unknown as number,
-    p_renewal_day: null as unknown as number,
+    // Solo Vales; en otros tipos la RPC recibe null (la firma lo exige sin tipar el null).
+    p_monthly_amount_cents: (parsed.data.monthlyAmountCents ?? null) as unknown as number,
+    p_renewal_day: (parsed.data.renewalDay ?? null) as unknown as number,
   });
   if (error) return accountDbError(error);
   refresh();
@@ -108,16 +108,24 @@ export async function updateAccount(id: string, input: unknown): Promise<ActionR
   if (!parsed.success) return invalid(parsed.error);
   const supabase = await createServerSupabase();
   let balance = parsed.data.initialBalanceCents;
-  if (balance === undefined) {
-    // Modo privado, campo vacío: conserva el saldo guardado.
+  let monthly = parsed.data.monthlyAmountCents;
+  const isVoucher = parsed.data.type === "voucher";
+  // Vales guarda saldo inicial 0 (la RPC lo fuerza). Modo privado, campo vacío: se conserva el
+  // saldo (o el monto mensual) guardado.
+  if (isVoucher) balance = 0;
+  if (balance === undefined || (isVoucher && monthly === undefined)) {
     const { data, error } = await supabase
       .from("accounts")
-      .select("initial_balance_cents")
+      .select("initial_balance_cents, monthly_amount_cents")
       .eq("id", parsedId.data)
       .maybeSingle();
     if (error) return { ok: false, error: SAVE_ERROR };
     if (!data) return { ok: false, error: "Cuenta no encontrada" };
-    balance = data.initial_balance_cents;
+    balance ??= data.initial_balance_cents;
+    monthly ??= data.monthly_amount_cents ?? undefined;
+  }
+  if (isVoucher && monthly === undefined) {
+    return { ok: false, error: "Escribe el monto mensual de los vales" };
   }
   const { data, error } = await supabase.rpc("save_account", {
     p_id: parsedId.data,
@@ -125,9 +133,8 @@ export async function updateAccount(id: string, input: unknown): Promise<ActionR
     p_type: parsed.data.type,
     p_initial_balance_cents: balance,
     p_category_ids: parsed.data.categoryIds,
-    // Task 2 los llena desde el formulario; mientras tanto, guardar un Vales falla con 22023.
-    p_monthly_amount_cents: null as unknown as number,
-    p_renewal_day: null as unknown as number,
+    p_monthly_amount_cents: (isVoucher ? (monthly ?? null) : null) as unknown as number,
+    p_renewal_day: (parsed.data.renewalDay ?? null) as unknown as number,
   });
   if (error) return accountDbError(error);
   if (!data) return { ok: false, error: "Cuenta no encontrada" };

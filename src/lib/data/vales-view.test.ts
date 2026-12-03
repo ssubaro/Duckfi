@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { budgetLines } from "@/lib/domain/budgets";
-import type { TxRow } from "@/lib/domain/transactions";
 import { valesView } from "./vales-view";
 
 const cats = [
@@ -8,40 +6,37 @@ const cats = [
   { id: "b", name: "Comida", colorIndex: 1 },
   { id: "c", name: "Antojos", colorIndex: 2 },
 ];
-const row = (categoryId: string, amountCents: number, voucher: boolean): TxRow => ({
-  id: `${categoryId}${amountCents}${voucher}`,
-  kind: "expense",
-  amountCents,
-  occurredAt: "2026-12-02T18:00:00Z",
-  note: null,
-  source: "web",
-  categoryId,
-  categoryName: "",
-  colorIndex: 0,
-  accountName: "",
-  voucher,
-});
-const valesLines = budgetLines({
-  rows: [{ categoryId: "a", periodType: "quincena", limitCents: 100_000 }],
-  categories: [{ ...cats[0]!, archived: false }],
-  spentByCategory: new Map([["a", 90_000]]),
-  type: "quincena",
-  voucher: true,
-});
 
 describe("valesView", () => {
   const input = {
-    balanceCents: 250_000,
+    monthlyCents: 150_000,
+    spentCents: 30_000,
+    nextRenewal: "2026-12-28",
     categories: cats,
-    valesLines,
-    rows: [row("b", 5_000, true), row("b", 7_000, true), row("b", 99_000, false)],
+    // Súper: límite quincenal 50,000 (mes derivado = 100,000).
+    budgets: [{ categoryId: "a", periodType: "quincena" as const, limitCents: 50_000 }],
+    spentByCategory: new Map([
+      ["a", 90_000],
+      ["b", 12_000],
+    ]),
     hidden: false,
   };
 
-  it("presupuestados primero con límite y celdas; el resto por nombre con solo lo gastado en vales", () => {
+  it("Te quedan restante de mensual, tono ink y texto de renovación", () => {
     const v = valesView(input);
-    expect(v.balanceLabel).toBe("$2,500");
-    expect(v.rows).toEqual([
+    expect(v.remainingLabel).toBe("$1,200 de $1,500");
+    expect(v.tone).toBe("ink");
+    expect(v.renewalText).toBe("Se renuevan el 28 dic");
+  });
+
+  it("si lo gastado pasa del mensual, restante negativo y tono warn", () => {
+    const v = valesView({ ...input, spentCents: 170_000 });
+    expect(v.remainingLabel).toBe("−$200 de $1,500");
+    expect(v.tone).toBe("warn");
+  });
+
+  it("presupuestados primero (límite mes efectivo y celdas); el resto por nombre con lo gastado", () => {
+    expect(valesView(input).rows).toEqual([
       {
         categoryId: "a",
         name: "Súper",
@@ -74,7 +69,7 @@ describe("valesView", () => {
 
   it("en privado todos los montos salen enmascarados", () => {
     const v = valesView({ ...input, hidden: true });
-    expect(JSON.stringify(v)).not.toMatch(/\d{2,}/);
-    expect(v.balanceLabel).toBe("$■■■■");
+    expect(v.remainingLabel).toBe("$■■■■ de $■■■■");
+    expect(JSON.stringify(v.rows)).not.toMatch(/\$\d/);
   });
 });

@@ -148,6 +148,17 @@ export function periodToUtcRange(p: Period): { from: string; to: string } {
   return { from: startOfDayUtc(p.start).toISOString(), to: startOfDayUtc(nextDate).toISOString() };
 }
 
+/** Rango UTC de fechas locales: `from` inclusivo (inicio de `start`), `to` exclusivo (inicio de `endExclusive`). */
+export function localRangeToUtc(
+  start: LocalDate,
+  endExclusive: LocalDate,
+): { from: string; to: string } {
+  return {
+    from: startOfDayUtc(start).toISOString(),
+    to: startOfDayUtc(endExclusive).toISOString(),
+  };
+}
+
 export function localDateOf(instant: string | Date): LocalDate {
   const w = wallTimeOf(typeof instant === "string" ? new Date(instant) : instant);
   return fmt(w.year, w.month, w.day);

@@ -23,16 +23,29 @@ const rows = [
   },
 ];
 
+const head = {
+  remainingLabel: "$1,200 de $1,500",
+  tone: "ink" as const,
+  renewalText: "Se renuevan el 28 dic",
+};
+
 describe("ValesWindow", () => {
-  it("es la ventana vales.dat minimizable con el saldo", () => {
-    render(<ValesWindow balanceLabel="$2,500" rows={rows} />);
+  it("es la ventana vales.dat minimizable con Te quedan y la renovación", () => {
+    render(<ValesWindow {...head} rows={rows} />);
     expect(screen.getByRole("button", { name: "Minimizar vales.dat" })).toBeInTheDocument();
-    expect(screen.getByText("Saldo de vales")).toBeInTheDocument();
-    expect(screen.getByText("$2,500")).toBeInTheDocument();
+    expect(screen.getByText("Te quedan")).toBeInTheDocument();
+    expect(screen.queryByText("Saldo de vales")).not.toBeInTheDocument();
+    expect(screen.getByText("$1,200 de $1,500")).toBeInTheDocument();
+    expect(screen.getByText("Se renuevan el 28 dic")).toBeInTheDocument();
+  });
+
+  it("con tono warn el restante usa el color de aviso", () => {
+    render(<ValesWindow {...head} tone="warn" remainingLabel="−$200 de $1,500" rows={rows} />);
+    expect(screen.getByText("−$200 de $1,500")).toHaveClass("text-(--warn)");
   });
 
   it("con presupuesto muestra gastado de límite y 10 celdas, 9 llenas", () => {
-    render(<ValesWindow balanceLabel="$2,500" rows={rows} />);
+    render(<ValesWindow {...head} rows={rows} />);
     expect(screen.getByText("$900 de $1,000")).toBeInTheDocument();
     const bar = screen.getByRole("img", { name: "Súper: $900 de $1,000" });
     expect(bar.children).toHaveLength(10);
@@ -40,7 +53,7 @@ describe("ValesWindow", () => {
   });
 
   it("sin presupuesto solo muestra lo gastado y no hay barra", () => {
-    render(<ValesWindow balanceLabel="$2,500" rows={rows} />);
+    render(<ValesWindow {...head} rows={rows} />);
     expect(screen.getByText("$120")).toBeInTheDocument();
     expect(screen.queryByRole("img", { name: /Comida/ })).not.toBeInTheDocument();
   });
@@ -48,11 +61,13 @@ describe("ValesWindow", () => {
   it("con labels enmascarados no aparece ningún monto", () => {
     render(
       <ValesWindow
-        balanceLabel="$■■■■"
+        {...head}
+        remainingLabel="$■■■■ de $■■■■"
         rows={[{ ...rows[0]!, spentLabel: "$■■■■", limitLabel: "$■■■■" }]}
       />,
     );
-    expect(screen.getByText("$■■■■ de $■■■■")).toBeInTheDocument();
-    expect(document.body.textContent).not.toMatch(/\d/);
+    expect(screen.getAllByText("$■■■■ de $■■■■")).toHaveLength(2);
+    // La fecha de renovación no es un monto: solo los importes se enmascaran.
+    expect(document.body.textContent).not.toMatch(/\$\d/);
   });
 });

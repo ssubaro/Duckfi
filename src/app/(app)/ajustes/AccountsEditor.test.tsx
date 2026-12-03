@@ -30,7 +30,10 @@ function row(initial_balance_cents: number | null): AccountRow {
     type: "debit",
     archived: false,
     initial_balance_cents,
+    monthly_amount_cents: null,
+    renewal_day: null,
     balanceLabel: initial_balance_cents === null ? "$■■■■" : "$1,000",
+    monthlyLabel: "$0",
     allowedCategoryIds: [],
   } as unknown as AccountRow;
 }
@@ -98,15 +101,83 @@ describe("AccountsEditor Vales", () => {
     );
   });
 
-  it("la fila de una cuenta Vales lista los rubros ordenados", () => {
-    const vales = {
-      ...row(100_000),
+  const valesRow = (over: Partial<AccountRow> = {}): AccountRow =>
+    ({
+      ...row(0),
       id: "a2",
       name: "Edenred",
       type: "voucher",
       allowedCategoryIds: ["c1", "c3", "c2"],
-    } as AccountRow;
-    render(<AccountsEditor accounts={[vales]} categories={categories} defaultAccountId={null} />);
-    expect(screen.getByText(/Vales · Comida, Salidas, Súper/)).toBeInTheDocument();
+      monthly_amount_cents: 150_000,
+      renewal_day: 28,
+      monthlyLabel: "$1,500",
+      ...over,
+    }) as AccountRow;
+
+  it("la fila de una cuenta Vales lista rubros, monto mensual y día de renovación", () => {
+    render(
+      <AccountsEditor accounts={[valesRow()]} categories={categories} defaultAccountId={null} />,
+    );
+    expect(
+      screen.getByText("Vales · Comida, Salidas, Súper · $1,500 al mes · renueva el día 28"),
+    ).toBeInTheDocument();
+  });
+
+  it("al elegir Vales aparecen Monto mensual y Día de renovación y desaparece Saldo inicial", () => {
+    openNew();
+    expect(screen.getByLabelText("Saldo inicial")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Vales" }));
+    expect(screen.queryByLabelText("Saldo inicial")).toBeNull();
+    expect(screen.getByLabelText("Monto mensual")).toBeInTheDocument();
+    expect(screen.getByLabelText("Día de renovación")).toBeInTheDocument();
+  });
+
+  it("manda monto mensual y día de renovación", async () => {
+    openNew();
+    fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "Edenred" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Vales" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Comida" }));
+    fireEvent.change(screen.getByLabelText("Monto mensual"), { target: { value: "1500" } });
+    fireEvent.change(screen.getByLabelText("Día de renovación"), { target: { value: "28" } });
+    fireEvent.click(screen.getByRole("button", { name: "Crear cuenta" }));
+    await waitFor(() => expect(createMock).toHaveBeenCalled());
+    expect(createMock).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "voucher", monthlyAmount: "1500", renewalDay: "28" }),
+    );
+  });
+
+  it("muestra los errores exactos del monto y del día", async () => {
+    createMock.mockResolvedValueOnce({ ok: false, error: "Escribe el monto mensual de los vales" });
+    openNew();
+    fireEvent.click(screen.getByRole("radio", { name: "Vales" }));
+    fireEvent.click(screen.getByRole("button", { name: "Crear cuenta" }));
+    expect(await screen.findByText("Escribe el monto mensual de los vales")).toBeInTheDocument();
+  });
+
+  it("editar una cuenta Vales precarga monto y día", () => {
+    render(
+      <AccountsEditor accounts={[valesRow()]} categories={categories} defaultAccountId={null} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Editar Edenred" }));
+    expect(screen.getByLabelText("Monto mensual")).toHaveValue("1500");
+    expect(screen.getByLabelText("Día de renovación")).toHaveValue("28");
+  });
+
+  it("en modo privado el monto oculto se conserva: manda keepMonthly con el campo vacío", async () => {
+    render(
+      <AccountsEditor
+        accounts={[valesRow({ monthly_amount_cents: null, monthlyLabel: "$■■■■" })]}
+        categories={categories}
+        defaultAccountId={null}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Editar Edenred" }));
+    expect(screen.getByLabelText("Monto mensual")).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(updateMock).toHaveBeenCalled());
+    expect(updateMock).toHaveBeenCalledWith(
+      "a2",
+      expect.objectContaining({ monthlyAmount: "", keepMonthly: true, renewalDay: "28" }),
+    );
   });
 });
