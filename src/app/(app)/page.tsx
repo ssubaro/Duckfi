@@ -6,7 +6,8 @@ import { GearIcon } from "@/components/ui/NavIcons";
 import { PeriodNav } from "@/components/ui/PeriodNav";
 import { Segmented } from "@/components/ui/Segmented";
 import { listBudgets } from "@/lib/data/budgets";
-import { listVoucherCategoryIds } from "@/lib/data/vales";
+import { getVoucherBalance, listVoucherCategoryIds } from "@/lib/data/vales";
+import { valesView } from "@/lib/data/vales-view";
 import { getProfile, listCategories } from "@/lib/data/catalog";
 import { listContributions } from "@/lib/data/goals";
 import { getHabitsView } from "@/lib/data/habits-view";
@@ -78,7 +79,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
   // Una sola consulta: del día 1 del mes 5 meses antes del mes del periodo, al fin del periodo.
   const endMonth = periodContaining(period.start, "mes");
   const firstMonth = shiftPeriod(endMonth, -(TREND_MONTHS - 1));
-  const [rows, habitsView, budgets, categories, contributions, voucherCategoryIds] =
+  const [rows, habitsView, budgets, categories, contributions, voucherCategoryIds, valesBalance] =
     await Promise.all([
       listTransactionRows({
         from: periodToUtcRange(firstMonth).from,
@@ -91,6 +92,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
       listCategories({ includeArchived: true }),
       listContributions({ from: period.start, to: period.end }),
       listVoucherCategoryIds(),
+      getVoucherBalance(),
     ]);
 
   // Vales no es dinero libre: fuera de totales, gráficas y ahorro. periodBudget recibe todas y separa libres y vales.
@@ -129,6 +131,19 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
   });
   // Libres primero y luego los rubros de vales (con etiqueta VALES).
   const budgetCells = budgetCellsView([...lines, ...valesLines]);
+  // vales.dat solo con cuenta Vales activa (saldo null = no hay).
+  const vales =
+    valesBalance === null
+      ? null
+      : valesView({
+          balanceCents: valesBalance,
+          categories: categories
+            .filter((c) => c.kind === "expense" && !c.archived && voucherCategoryIds.has(c.id))
+            .map((c) => ({ id: c.id, name: c.name, colorIndex: c.color_index })),
+          valesLines,
+          rows: periodRows,
+          hidden,
+        });
   const daysLeft = daysRemaining(period, today);
   const periodParam = (p: Period) => (p.start === current.start ? undefined : p.start);
 
@@ -200,6 +215,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
           kpis={kpis}
           habits={{ items: habitsView.checklist, today, heat: habitsView.heat }}
           budgets={budgetCells}
+          vales={vales}
         />
       </div>
     </>
