@@ -15,6 +15,8 @@ export interface BudgetEditorRow {
   values: Record<PeriodType, string>;
   /** "Se calcula: $1,500", "Sin límite" or "Oculto en modo privado" (built on the server). */
   placeholders: Record<PeriodType, string>;
+  /** Rubro de vales: lleva la etiqueta VALES. */
+  voucher: boolean;
 }
 
 const TYPES: { type: PeriodType; label: string }[] = [
@@ -72,6 +74,11 @@ function BudgetRow({ row }: { row: BudgetEditorRow }) {
           <span id={nameId} className="truncate text-sm font-semibold">
             {row.name}
           </span>
+          {row.voucher && (
+            <span className="shrink-0 border border-(--line) px-1 text-[10px] font-bold text-(--muted)">
+              VALES
+            </span>
+          )}
         </span>
         <button type="button" onClick={() => save(["quincena", "mes"])} className={ACTION_BUTTON}>
           GUARDAR <span className="sr-only">{row.name}</span>

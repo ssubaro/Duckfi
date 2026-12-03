@@ -6,11 +6,13 @@ vi.mock("./transactions", () => ({ listTransactionRows: vi.fn() }));
 vi.mock("./budgets", () => ({ listBudgets: vi.fn() }));
 vi.mock("./catalog", () => ({ listCategories: vi.fn(), getProfile: vi.fn() }));
 vi.mock("./goals", () => ({ listGoals: vi.fn(), listContributions: vi.fn() }));
+vi.mock("./vales", () => ({ listVoucherCategoryIds: vi.fn() }));
 
 const { listTransactionRows } = await import("./transactions");
 const { listBudgets } = await import("./budgets");
 const { listCategories, getProfile } = await import("./catalog");
 const { listGoals, listContributions } = await import("./goals");
+const { listVoucherCategoryIds } = await import("./vales");
 const { budgetCellsView, getBudgetsView, getGoalsView, periodBudget } =
   await import("./metas-view");
 const { periodToUtcRange } = await import("@/lib/domain/period");
@@ -30,7 +32,12 @@ function category(id: string, name: string, color: number, over: Partial<Categor
   } as Category;
 }
 
-function tx(categoryId: string, amountCents: number, kind: "income" | "expense" = "expense") {
+function tx(
+  categoryId: string,
+  amountCents: number,
+  kind: "income" | "expense" = "expense",
+  voucher = false,
+) {
   return {
     id: `${categoryId}-${amountCents}`,
     kind,
@@ -42,7 +49,7 @@ function tx(categoryId: string, amountCents: number, kind: "income" | "expense" 
     categoryName: categoryId,
     colorIndex: 0,
     accountName: "Débito",
-    voucher: false,
+    voucher,
   };
 }
 
@@ -50,6 +57,7 @@ function setBudgetsData(opts: {
   budgets?: { categoryId: string; periodType: "quincena" | "mes"; limitCents: number }[];
   rows?: ReturnType<typeof tx>[];
   profileQuincenaCents?: number | null;
+  voucherCategoryIds?: string[];
 }) {
   vi.mocked(listCategories).mockResolvedValue([
     category("c1", "Comida", 0),
@@ -63,6 +71,7 @@ function setBudgetsData(opts: {
   vi.mocked(getProfile).mockResolvedValue({
     period_budget_cents: opts.profileQuincenaCents ?? null,
   } as Profile);
+  vi.mocked(listVoucherCategoryIds).mockResolvedValue(new Set(opts.voucherCategoryIds ?? []));
 }
 
 beforeEach(() => vi.clearAllMocks());
@@ -92,6 +101,7 @@ describe("getBudgetsView", () => {
         pctLabel: "90%",
         alert: "Quedan $100",
         tone: "warn",
+        voucher: false,
       },
       {
         categoryId: "c2",
@@ -101,6 +111,7 @@ describe("getBudgetsView", () => {
         pctLabel: "20%",
         alert: null,
         tone: "ink",
+        voucher: false,
       },
     ]);
     // El rubro archivado no suma: 1,000 + 500 (derivado de 1,000 al mes).
@@ -117,6 +128,25 @@ describe("getBudgetsView", () => {
       { label: "Transporte", colorIndex: 1, widthPct: 6.7 },
       { label: "Sin presupuesto", colorIndex: null, widthPct: 3.3 },
     ]);
+  });
+
+  it("con vales: libres y luego VALES; hero y barra solo con lo libre", async () => {
+    setBudgetsData({
+      budgets: [
+        { categoryId: "c1", periodType: "quincena", limitCents: 100_000 },
+        { categoryId: "c2", periodType: "quincena", limitCents: 50_000 },
+      ],
+      rows: [tx("c1", 30_000, "expense", true), tx("c1", 15_000), tx("c2", 10_000)],
+      voucherCategoryIds: ["c1"],
+    });
+    const view = await getBudgetsView(QUINCENA, TODAY, false);
+    expect(view.lines.map((l) => [l.name, l.voucher, l.pctLabel])).toEqual([
+      ["Transporte", false, "20%"],
+      ["Comida", true, "30%"],
+    ]);
+    expect(view.budget).toEqual({ cents: 50_000, source: "categories" });
+    expect(view.hero).toMatchObject({ leftLabel: "$250", totalLabel: "$500", usedPct: 50 });
+    expect(view.stack.map((x) => x.label)).toEqual(["Transporte", "Sin presupuesto"]);
   });
 
   it("excedido: pct real, barra al 100% y Te quedan negativo", async () => {
@@ -170,6 +200,7 @@ describe("periodBudget", () => {
       categories,
       profileQuincenaCents: 600_000,
       type: "quincena",
+      voucherCategoryIds: new Set(),
     });
     expect(result.lines.map((l) => [l.name, l.spentCents, l.pct, l.status])).toEqual([
       ["Comida", 95_000, 95, "cerca"],
@@ -189,6 +220,7 @@ describe("periodBudget", () => {
       categories,
       profileQuincenaCents: 600_000,
       type: "quincena",
+      voucherCategoryIds: new Set(),
     });
     expect(result.budget).toEqual({ cents: 350_000, source: "categories" });
   });
@@ -200,8 +232,65 @@ describe("periodBudget", () => {
       categories,
       profileQuincenaCents: 600_000,
       type: "mes",
+      voucherCategoryIds: new Set(),
     });
     expect(result.budget).toEqual({ cents: 1_200_000, source: "profile" });
+  });
+
+  describe("con vales (Comida es rubro de vales)", () => {
+    const vcats = [
+      category("c1", "Comida", 0),
+      category("c2", "Transporte", 1),
+      category("i1", "Sueldo", 0, { kind: "income" }),
+    ];
+    const vbudgets = [
+      { categoryId: "c1", periodType: "quincena" as const, limitCents: 100_000 },
+      { categoryId: "c2", periodType: "quincena" as const, limitCents: 50_000 },
+    ];
+    const vrows = [
+      tx("c1", 30_000, "expense", true),
+      tx("c1", 15_000),
+      tx("c2", 10_000),
+      tx("i1", 200_000, "income", true),
+    ];
+    const run = (over: Partial<Parameters<typeof periodBudget>[0]> = {}) =>
+      periodBudget({
+        rows: vrows,
+        budgets: vbudgets,
+        categories: vcats,
+        profileQuincenaCents: null,
+        type: "quincena",
+        voucherCategoryIds: new Set(["c1"]),
+        ...over,
+      });
+
+    it("libres solo Transporte; Comida va a valesLines con lo gastado en Vales", () => {
+      const r = run();
+      expect(r.lines.map((l) => [l.name, l.limitCents, l.spentCents, l.voucher])).toEqual([
+        ["Transporte", 50_000, 10_000, false],
+      ]);
+      expect(r.valesLines.map((l) => [l.name, l.limitCents, l.spentCents, l.voucher])).toEqual([
+        ["Comida", 100_000, 30_000, true],
+      ]);
+      expect(r.budget).toEqual({ cents: 50_000, source: "categories" });
+      expect(r.totalExpenseCents).toBe(25_000);
+    });
+
+    it("sin presupuestos libres el presupuesto es el del perfil o ninguno", () => {
+      const only = [vbudgets[0]!];
+      expect(run({ budgets: only }).budget).toEqual({ cents: null, source: "none" });
+      expect(run({ budgets: only, profileQuincenaCents: 600_000 }).budget).toEqual({
+        cents: 600_000,
+        source: "profile",
+      });
+    });
+
+    it("sin rubros de vales (cuenta archivada) Comida vuelve a las líneas libres", () => {
+      const r = run({ voucherCategoryIds: new Set() });
+      expect(r.valesLines).toEqual([]);
+      expect(r.lines.map((l) => [l.name, l.spentCents])).toContainEqual(["Comida", 15_000]);
+      expect(r.budget).toEqual({ cents: 150_000, source: "categories" });
+    });
   });
 });
 
@@ -215,6 +304,7 @@ describe("budgetCellsView", () => {
     pct,
     status,
     derived: false,
+    voucher: false,
   });
 
   it("las 5 de mayor %, en ese orden; more = las demás", () => {
@@ -230,12 +320,24 @@ describe("budgetCellsView", () => {
     const view = budgetCellsView(lines);
     expect(view.more).toBe(2);
     expect(view.rows).toEqual([
-      { name: "A", colorIndex: 1, cells: 10, label: "104% · excedido", alert: true },
-      { name: "B", colorIndex: 1, cells: 8, label: "82% · cerca", alert: true },
-      { name: "C", colorIndex: 1, cells: 5, label: "45%", alert: false },
-      { name: "D", colorIndex: 1, cells: 3, label: "30%", alert: false },
-      { name: "E", colorIndex: 1, cells: 2, label: "20%", alert: false },
+      {
+        name: "A",
+        colorIndex: 1,
+        cells: 10,
+        label: "104% · excedido",
+        alert: true,
+        voucher: false,
+      },
+      { name: "B", colorIndex: 1, cells: 8, label: "82% · cerca", alert: true, voucher: false },
+      { name: "C", colorIndex: 1, cells: 5, label: "45%", alert: false, voucher: false },
+      { name: "D", colorIndex: 1, cells: 3, label: "30%", alert: false, voucher: false },
+      { name: "E", colorIndex: 1, cells: 2, label: "20%", alert: false, voucher: false },
     ]);
+  });
+
+  it("una línea de vales lleva voucher: true (etiqueta VALES)", () => {
+    const view = budgetCellsView([{ ...line("Comida", 30, "ok"), voucher: true }]);
+    expect(view.rows[0]).toMatchObject({ name: "Comida", voucher: true });
   });
 
   it("sin líneas: vacío y more 0", () => {

@@ -26,6 +26,8 @@ export interface BudgetLine {
   pct: number;
   status: BudgetStatus;
   derived: boolean;
+  /** Rubro de vales: solo cuenta lo gastado con Vales y no suma al presupuesto libre. */
+  voucher: boolean;
 }
 
 /**
@@ -55,6 +57,7 @@ export function budgetLines(input: {
   categories: readonly BudgetCategory[];
   spentByCategory: ReadonlyMap<string, number>;
   type: PeriodType;
+  voucher?: boolean;
 }): BudgetLine[] {
   const limits = effectiveLimits(input.rows, input.type);
   const lines: BudgetLine[] = [];
@@ -78,6 +81,7 @@ export function budgetLines(input: {
       pct,
       status,
       derived: limit.derived,
+      voucher: input.voucher ?? false,
     });
   }
   return lines.sort((a, b) => b.pct - a.pct || a.name.localeCompare(b.name, "es"));

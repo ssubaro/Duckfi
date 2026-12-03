@@ -6,6 +6,7 @@ import { GearIcon } from "@/components/ui/NavIcons";
 import { PeriodNav } from "@/components/ui/PeriodNav";
 import { Segmented } from "@/components/ui/Segmented";
 import { listBudgets } from "@/lib/data/budgets";
+import { listVoucherCategoryIds } from "@/lib/data/vales";
 import { getProfile, listCategories } from "@/lib/data/catalog";
 import { listContributions } from "@/lib/data/goals";
 import { getHabitsView } from "@/lib/data/habits-view";
@@ -77,20 +78,22 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
   // Una sola consulta: del día 1 del mes 5 meses antes del mes del periodo, al fin del periodo.
   const endMonth = periodContaining(period.start, "mes");
   const firstMonth = shiftPeriod(endMonth, -(TREND_MONTHS - 1));
-  const [rows, habitsView, budgets, categories, contributions] = await Promise.all([
-    listTransactionRows({
-      from: periodToUtcRange(firstMonth).from,
-      to: periodToUtcRange(period).to,
-    }),
-    // hábitos_hoy siempre es el de hoy, aunque se vea un periodo cerrado.
-    getHabitsView(today),
-    listBudgets(),
-    // Con archivados: budgetLines los salta, pero sus presupuestos se conservan.
-    listCategories({ includeArchived: true }),
-    listContributions({ from: period.start, to: period.end }),
-  ]);
+  const [rows, habitsView, budgets, categories, contributions, voucherCategoryIds] =
+    await Promise.all([
+      listTransactionRows({
+        from: periodToUtcRange(firstMonth).from,
+        to: periodToUtcRange(period).to,
+      }),
+      // hábitos_hoy siempre es el de hoy, aunque se vea un periodo cerrado.
+      getHabitsView(today),
+      listBudgets(),
+      // Con archivados: budgetLines los salta, pero sus presupuestos se conservan.
+      listCategories({ includeArchived: true }),
+      listContributions({ from: period.start, to: period.end }),
+      listVoucherCategoryIds(),
+    ]);
 
-  // Vales no es dinero libre: fuera de totales, gráficas y ahorro. periodBudget sí recibe todas.
+  // Vales no es dinero libre: fuera de totales, gráficas y ahorro. periodBudget recibe todas y separa libres y vales.
   const free = freeRows(rows);
   const periodRows = inPeriod(rows, period);
   const periodFree = inPeriod(free, period);
@@ -116,14 +119,16 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
 
   // Presupuesto del periodo: la suma de los rubros, o el del perfil si no hay rubros con límite.
   // presupuestos.txt sigue al periodo elegido; un periodo cerrado usa los límites de hoy.
-  const { lines, budget } = periodBudget({
+  const { lines, valesLines, budget } = periodBudget({
     rows: periodRows,
     budgets,
     categories,
     profileQuincenaCents: profile.period_budget_cents,
     type,
+    voucherCategoryIds,
   });
-  const budgetCells = budgetCellsView(lines);
+  // Libres primero y luego los rubros de vales (con etiqueta VALES).
+  const budgetCells = budgetCellsView([...lines, ...valesLines]);
   const daysLeft = daysRemaining(period, today);
   const periodParam = (p: Period) => (p.start === current.start ? undefined : p.start);
 

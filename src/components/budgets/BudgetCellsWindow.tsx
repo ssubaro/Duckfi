@@ -10,6 +10,8 @@ export interface BudgetCellsRow {
   /** "82% · cerca", "104% · excedido" or "45%" (budgetLabel). */
   label: string;
   alert: boolean;
+  /** Rubro de vales: lleva la etiqueta VALES. */
+  voucher: boolean;
 }
 
 export interface BudgetCellsWindowProps {
@@ -22,6 +24,14 @@ export interface BudgetCellsWindowProps {
 const CELLS = Array.from({ length: 10 }, (_, i) => i);
 const LINK =
   "inline-flex min-h-11 items-center self-start text-[13px] font-bold text-(--accent) underline underline-offset-4";
+
+function VouchersTag() {
+  return (
+    <span className="ml-1.5 border border-(--line) px-1 text-[10px] font-bold text-(--muted)">
+      VALES
+    </span>
+  );
+}
 
 /** presupuestos.txt of Inicio (DashRetro / DashOscuro): a 10-cell bar per category. */
 export function BudgetCellsWindow({ rows, more, windowProps }: BudgetCellsWindowProps) {
@@ -46,7 +56,10 @@ export function BudgetCellsWindow({ rows, more, windowProps }: BudgetCellsWindow
                     className="size-2.5 shrink-0 border border-(--line)"
                     style={{ background: catColor(r.colorIndex) }}
                   />
-                  <span className="grow">{r.name}</span>
+                  <span className="grow">
+                    {r.name}
+                    {r.voucher && <VouchersTag />}
+                  </span>
                   <span className={`font-bold ${r.alert ? "text-(--warn)" : "text-(--ink)"}`}>
                     {r.label}
                   </span>

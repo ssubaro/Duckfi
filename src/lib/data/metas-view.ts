@@ -36,11 +36,15 @@ import { listBudgets } from "./budgets";
 import { getProfile, listCategories, type Category } from "./catalog";
 import { listContributions, listGoals, type Goal } from "./goals";
 import { listTransactionRows } from "./transactions";
+import { listVoucherCategoryIds } from "./vales";
 
 export interface PeriodBudget {
+  /** Rubros libres. */
   lines: BudgetLine[];
+  /** Rubros de vales, medidos solo con gasto de Vales; fuera del presupuesto libre. */
+  valesLines: BudgetLine[];
   budget: { cents: number | null; source: "categories" | "profile" | "none" };
-  /** Every expense of the period, budgeted category or not (Disponible hoy counts them all). */
+  /** Todo gasto libre del periodo, con presupuesto o no (Disponible hoy los cuenta todos); sin Vales. */
   totalExpenseCents: number;
 }
 
@@ -55,28 +59,44 @@ export function periodBudget(input: {
   categories: readonly Category[];
   profileQuincenaCents: number | null;
   type: PeriodType;
+  voucherCategoryIds: ReadonlySet<string>;
 }): PeriodBudget {
-  const spentByCategory = new Map<string, number>();
+  // Libres: gasto de filas sin Vales. Vales: gasto de filas Vales en rubros de vales. Un gasto
+  // Vales fuera de esos rubros no ocurre (lo impide el trigger) y no cuenta en ninguno.
+  const freeSpent = new Map<string, number>();
+  const valesSpent = new Map<string, number>();
   let totalExpenseCents = 0;
   for (const r of input.rows) {
     if (r.kind !== "expense") continue;
+    if (r.voucher) {
+      valesSpent.set(r.categoryId, (valesSpent.get(r.categoryId) ?? 0) + r.amountCents);
+      continue;
+    }
     totalExpenseCents += r.amountCents;
-    spentByCategory.set(r.categoryId, (spentByCategory.get(r.categoryId) ?? 0) + r.amountCents);
+    freeSpent.set(r.categoryId, (freeSpent.get(r.categoryId) ?? 0) + r.amountCents);
   }
+  const expenseCategories = input.categories
+    .filter((c) => c.kind === "expense")
+    .map((c) => ({ id: c.id, name: c.name, colorIndex: c.color_index, archived: c.archived }));
   const lines = budgetLines({
     rows: input.budgets,
-    categories: input.categories
-      .filter((c) => c.kind === "expense")
-      .map((c) => ({ id: c.id, name: c.name, colorIndex: c.color_index, archived: c.archived })),
-    spentByCategory,
+    categories: expenseCategories.filter((c) => !input.voucherCategoryIds.has(c.id)),
+    spentByCategory: freeSpent,
     type: input.type,
+  });
+  const valesLines = budgetLines({
+    rows: input.budgets,
+    categories: expenseCategories.filter((c) => input.voucherCategoryIds.has(c.id)),
+    spentByCategory: valesSpent,
+    type: input.type,
+    voucher: true,
   });
   const budget = resolvePeriodBudget({
     lines,
     profileQuincenaCents: input.profileQuincenaCents,
     type: input.type,
   });
-  return { lines, budget, totalExpenseCents };
+  return { lines, valesLines, budget, totalExpenseCents };
 }
 
 /** Inicio shows this many categories in presupuestos.txt; the rest are in /metas. */
@@ -94,6 +114,7 @@ export function budgetCellsView(lines: readonly BudgetLine[]): {
       cells: budgetCells(l.pct),
       label: budgetLabel(l),
       alert: l.status !== "ok",
+      voucher: l.voucher,
     })),
     more: Math.max(lines.length - INICIO_BUDGET_LINES, 0),
   };
@@ -123,24 +144,27 @@ export async function getBudgetsView(
   today: LocalDate,
   hidden: boolean,
 ): Promise<BudgetsView> {
-  const [rows, budgets, categories, profile] = await Promise.all([
+  const [rows, budgets, categories, profile, voucherCategoryIds] = await Promise.all([
     listTransactionRows(periodToUtcRange(period)),
     listBudgets(),
     listCategories({ includeArchived: true }),
     getProfile(),
+    listVoucherCategoryIds(),
   ]);
 
-  const { lines, budget, totalExpenseCents } = periodBudget({
+  const { lines, valesLines, budget, totalExpenseCents } = periodBudget({
     rows,
     budgets,
     categories,
     profileQuincenaCents: profile.period_budget_cents,
     type: period.type,
+    voucherCategoryIds,
   });
+  // Hero y barra solo con lo libre; los rubros de vales se listan aparte, después.
   const stack = budgetStack({ lines, totalExpenseCents, budgetCents: budget.cents ?? 0 });
 
   return {
-    lines: lines.map((l) => ({
+    lines: [...lines, ...valesLines].map((l) => ({
       categoryId: l.categoryId,
       name: l.name,
       colorIndex: l.colorIndex,
@@ -148,6 +172,7 @@ export async function getBudgetsView(
       pctLabel: `${l.pct}%`,
       alert: budgetAlert(l, hidden),
       tone: l.status === "ok" ? "ink" : "warn",
+      voucher: l.voucher,
     })),
     stack: stack.segments,
     budget,

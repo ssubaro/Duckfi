@@ -13,6 +13,7 @@ const rows = [
     colorIndex: 0,
     values: { quincena: "1500", mes: "" },
     placeholders: { quincena: "Sin límite", mes: "Se calcula: $3,000" },
+    voucher: false,
   },
   {
     categoryId: "c2",
@@ -20,6 +21,7 @@ const rows = [
     colorIndex: 1,
     values: { quincena: "", mes: "" },
     placeholders: { quincena: "Sin límite", mes: "Sin límite" },
+    voucher: true,
   },
 ];
 
@@ -49,6 +51,12 @@ describe("BudgetsEditor", () => {
       expect(input.className).toContain("h-11");
     }
     expect(comida.getByRole("button", { name: "GUARDAR Comida" })).toBeInTheDocument();
+  });
+
+  it("solo el rubro de vales lleva la etiqueta VALES", () => {
+    render(<BudgetsEditor rows={rows} />);
+    expect(within(row("Transporte")).getByText("VALES")).toBeInTheDocument();
+    expect(within(row("Comida")).queryByText("VALES")).not.toBeInTheDocument();
   });
 
   it("al salir de un campo cambiado lo guarda; sin cambios no llama a la acción", async () => {

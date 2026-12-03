@@ -12,6 +12,8 @@ export interface BudgetsWindowRow {
   /** "Excedido por $X" / "Quedan $X", formatted (and masked) on the server; null under 80%. */
   alert: string | null;
   tone: "warn" | "ink";
+  /** Rubro de vales: lleva la etiqueta VALES. */
+  voucher: boolean;
 }
 
 // The bar is --bar-primary (the accent), so the ring takes the bar's ink, inset like Window's.
@@ -57,7 +59,14 @@ export function BudgetsWindow({ rows }: { rows: readonly BudgetsWindowRow[] }) {
                   style={{ background: catColor(r.colorIndex) }}
                 />
                 <span className="flex min-w-0 flex-col">
-                  <span className="text-sm">{r.name}</span>
+                  <span className="text-sm">
+                    {r.name}
+                    {r.voucher && (
+                      <span className="ml-1.5 border border-(--line) px-1 text-[10px] font-bold text-(--muted)">
+                        VALES
+                      </span>
+                    )}
+                  </span>
                   {r.alert !== null && (
                     <span className="text-[11px] font-bold text-(--warn)">{r.alert}</span>
                   )}
