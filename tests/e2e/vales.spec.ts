@@ -59,9 +59,7 @@ test("/movimientos: la fila de Comida en Vales lleva VALES y los gastos del peri
   // Depósito (ingreso) y gasto en Comida: ambos son movimientos de la cuenta Vales.
   await expect(rows.filter({ hasText: "Comida" })).toHaveCount(1);
   await expect(rows.filter({ hasText: "Comida" })).toContainText("−$300");
-  await expect(page.getByRole("link").filter({ hasText: /Transporte/ })).not.toContainText(
-    "VALES",
-  );
+  await expect(page.getByRole("link").filter({ hasText: /Transporte/ })).not.toContainText("VALES");
   const gastos = page.locator("dl > div").filter({ hasText: /^Gastos/ });
   await expect(gastos).toContainText("$250");
   const ingresos = page.locator("dl > div").filter({ hasText: /^Ingresos/ });

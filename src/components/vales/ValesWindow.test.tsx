@@ -3,7 +3,15 @@ import { describe, expect, it } from "vitest";
 import { ValesWindow } from "./ValesWindow";
 
 const rows = [
-  { categoryId: "a", name: "Súper", colorIndex: 0, spentLabel: "$900", limitLabel: "$1,000", cells: 9, alert: true },
+  {
+    categoryId: "a",
+    name: "Súper",
+    colorIndex: 0,
+    spentLabel: "$900",
+    limitLabel: "$1,000",
+    cells: 9,
+    alert: true,
+  },
   {
     categoryId: "b",
     name: "Comida",
