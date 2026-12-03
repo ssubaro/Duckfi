@@ -1,7 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fetchTransactionRows } from "@/lib/data/transactions-queries";
 import type { Database } from "@/lib/supabase/database.types";
+import { inject } from "vitest";
 import { createTestUser, deleteTestUsers, uniqueEmail } from "./helpers";
 
 describe("fetchTransactionRows", () => {
@@ -61,7 +63,29 @@ describe("fetchTransactionRows", () => {
       categoryName: "Comida",
       colorIndex: 3,
       accountName: "Débito",
+      voucher: false,
     });
+  });
+
+  // Usuario sembrado en seeds/e2e.sql: Débito + Vales.
+  it("marca voucher: true solo en las filas de la cuenta de Vales", async () => {
+    const { apiUrl, publishableKey } = inject("supabase");
+    const vales = createClient<Database>(apiUrl, publishableKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+    const { error } = await vales.auth.signInWithPassword({
+      email: "vales@duckfi.test",
+      password: "prefs-duckfi-local",
+    });
+    if (error) throw error;
+    const rows = await fetchTransactionRows(vales, {
+      from: "2000-01-01T00:00:00.000Z",
+      to: "2100-01-01T00:00:00.000Z",
+    });
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) expect(r.voucher).toBe(r.accountName === "Vales");
+    expect(rows.some((r) => r.voucher)).toBe(true);
+    expect(rows.some((r) => !r.voucher)).toBe(true);
   });
 
   // Inicio pide 6 meses de golpe; PostgREST corta cada respuesta en max_rows (1000).

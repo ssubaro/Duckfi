@@ -69,3 +69,22 @@ describe("accountInputSchema", () => {
     expect(accountInputSchema.safeParse({ ...valid, type: "crypto" }).success).toBe(false);
   });
 });
+
+describe("accountInputSchema Vales", () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  const base = { name: "Edenred", type: "voucher", initialBalance: "" };
+
+  it("exige al menos un rubro", () => {
+    const r = accountInputSchema.safeParse({ ...base, categoryIds: [] });
+    expect(r.success).toBe(false);
+    expect(!r.success && r.error.issues[0]?.message).toBe("Elige al menos un rubro para los vales");
+  });
+  it("acepta rubros y quita duplicados", () => {
+    const r = accountInputSchema.safeParse({ ...base, categoryIds: [id, id] });
+    expect(r.success && r.data.categoryIds).toEqual([id]);
+  });
+  it("en otros tipos ignora los rubros", () => {
+    const r = accountInputSchema.safeParse({ ...base, type: "debit", categoryIds: [id] });
+    expect(r.success && r.data.categoryIds).toEqual([]);
+  });
+});

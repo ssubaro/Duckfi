@@ -115,3 +115,11 @@ describe("paridad _shared/money.ts ↔ src/lib/domain/money.ts", () => {
     expect(formatMXN(c, { hidden: true })).toBe(domainFormatMXN(c, { hidden: true }));
   });
 });
+
+describe("CAPTURE_ERRORS.voucherCategory", () => {
+  it("nombra los rubros permitidos", () => {
+    expect(CAPTURE_ERRORS.voucherCategory("Comida, Salidas, Súper")).toBe(
+      "Vales solo para: Comida, Salidas, Súper.",
+    );
+  });
+});

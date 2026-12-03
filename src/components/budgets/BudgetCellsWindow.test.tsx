@@ -3,12 +3,24 @@ import { describe, expect, it } from "vitest";
 import { BudgetCellsWindow } from "./BudgetCellsWindow";
 
 const rows = [
-  { name: "Entretenimiento", colorIndex: 3, cells: 10, label: "104% · excedido", alert: true },
-  { name: "Comida", colorIndex: 0, cells: 8, label: "82% · cerca", alert: true },
-  { name: "Transporte", colorIndex: 1, cells: 5, label: "45%", alert: false },
+  {
+    name: "Entretenimiento",
+    colorIndex: 3,
+    cells: 10,
+    label: "104% · excedido",
+    alert: true,
+    voucher: false,
+  },
+  { name: "Comida", colorIndex: 0, cells: 8, label: "82% · cerca", alert: true, voucher: false },
+  { name: "Transporte", colorIndex: 1, cells: 5, label: "45%", alert: false, voucher: false },
 ];
 
 describe("BudgetCellsWindow", () => {
+  it("un rubro de vales lleva la etiqueta VALES", () => {
+    render(<BudgetCellsWindow rows={[{ ...rows[2]!, voucher: true }, rows[1]!]} more={0} />);
+    expect(screen.getAllByText("VALES")).toHaveLength(1);
+  });
+
   it("es la ventana presupuestos.txt minimizable de Inicio", () => {
     render(<BudgetCellsWindow rows={rows} more={0} />);
     expect(screen.getByRole("button", { name: "Minimizar presupuestos.txt" })).toBeInTheDocument();

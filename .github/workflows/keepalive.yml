@@ -31,12 +31,16 @@ jobs:
             echo "::error::Faltan las variables de repo SUPABASE_URL_* / SUPABASE_PUBLISHABLE_KEY_* de ${{ matrix.env }}"
             exit 1
           fi
-          # SELECT ligero vía PostgREST con la llave publishable: toca Postgres de verdad (a
-          # diferencia de /auth/v1/settings). Sin sesión, RLS devuelve 200 con [] (es éxito).
-          # Si la tabla se renombra, actualiza la consulta.
-          code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 \
+          # Consulta ligera vía PostgREST con la llave publishable: toca Postgres de verdad (a
+          # diferencia de /auth/v1/settings). anon no tiene acceso a ninguna tabla (F1, grants
+          # explícitos), así que se llama a login_locked_until: anon puede ejecutarla, es de
+          # solo lectura (stable) y con un correo inexistente devuelve 200 con null.
+          # Si la función cambia de nombre o pierde el grant a anon, actualiza la consulta.
+          code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 -X POST \
             -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
-            "${SUPABASE_URL%/}/rest/v1/categories?select=id&limit=1")"
+            -H "Content-Type: application/json" \
+            -d '{"p_email":"keepalive@duckfi.invalid"}' \
+            "${SUPABASE_URL%/}/rest/v1/rpc/login_locked_until")"
           echo "HTTP $code"
           case "$code" in
             2??) echo "OK" ;;

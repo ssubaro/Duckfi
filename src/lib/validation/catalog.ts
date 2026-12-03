@@ -15,7 +15,9 @@ export type CategoryInput = z.infer<typeof categoryInputSchema>;
 export const accountInputSchema = z
   .object({
     name: z.string().trim().min(1, "Escribe un nombre").max(60, "Máximo 60 caracteres"),
-    type: z.enum(["cash", "debit", "credit"], { error: "Elige un tipo de cuenta" }),
+    type: z.enum(["cash", "debit", "credit", "voucher"], { error: "Elige un tipo de cuenta" }),
+    /** Rubros permitidos (solo Vales); en otros tipos se ignoran y la BD borra los vínculos. */
+    categoryIds: z.array(z.uuid("Rubro inválido")).max(200).default([]),
     /** Texto tecleado; vacío cuenta como 0. Acepta negativos (deuda de tarjeta). */
     initialBalance: z.string().max(40, "Saldo inválido"),
     /**
@@ -25,9 +27,18 @@ export const accountInputSchema = z
     keepBalance: z.boolean().optional(),
   })
   .transform((v, ctx) => {
+    if (v.type === "voucher" && v.categoryIds.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["categoryIds"],
+        message: "Elige al menos un rubro para los vales",
+      });
+      return z.NEVER;
+    }
+    const categoryIds = v.type === "voucher" ? [...new Set(v.categoryIds)] : [];
     const raw = v.initialBalance.trim();
     if (raw === "" && v.keepBalance) {
-      return { name: v.name, type: v.type, initialBalanceCents: undefined };
+      return { name: v.name, type: v.type, categoryIds, initialBalanceCents: undefined };
     }
     const cents = raw === "" ? 0 : parseSignedAmountToCents(raw);
     if (cents === null) {
@@ -38,6 +49,6 @@ export const accountInputSchema = z
       });
       return z.NEVER;
     }
-    return { name: v.name, type: v.type, initialBalanceCents: cents };
+    return { name: v.name, type: v.type, categoryIds, initialBalanceCents: cents };
   });
 export type AccountInput = z.output<typeof accountInputSchema>;

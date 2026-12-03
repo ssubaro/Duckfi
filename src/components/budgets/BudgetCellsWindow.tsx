@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { catColor } from "@/components/charts/Donut";
+import { ValesTag } from "@/components/ui/ValesTag";
 import { Window, type WindowProps } from "@/components/ui/Window";
 
 export interface BudgetCellsRow {
@@ -10,6 +11,8 @@ export interface BudgetCellsRow {
   /** "82% · cerca", "104% · excedido" or "45%" (budgetLabel). */
   label: string;
   alert: boolean;
+  /** Rubro de vales: lleva la etiqueta VALES. */
+  voucher: boolean;
 }
 
 export interface BudgetCellsWindowProps {
@@ -46,7 +49,10 @@ export function BudgetCellsWindow({ rows, more, windowProps }: BudgetCellsWindow
                     className="size-2.5 shrink-0 border border-(--line)"
                     style={{ background: catColor(r.colorIndex) }}
                   />
-                  <span className="grow">{r.name}</span>
+                  <span className="grow">
+                    {r.name}
+                    {r.voucher && <ValesTag />}
+                  </span>
                   <span className={`font-bold ${r.alert ? "text-(--warn)" : "text-(--ink)"}`}>
                     {r.label}
                   </span>

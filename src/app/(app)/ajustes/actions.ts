@@ -70,17 +70,30 @@ export async function setCategoryArchived(id: string, archived: boolean): Promis
   return { ok: true };
 }
 
+/** 22023: la BD rechazó los rubros (vacío, no es de gasto o ajeno). */
+function accountDbError(error: { code?: string }): ActionResult {
+  return {
+    ok: false,
+    error: error.code === "22023" ? "Rubros no válidos para los vales" : SAVE_ERROR,
+  };
+}
+
+/** save_account espera p_id null al crear (mismo patrón que save_habit). */
+const NEW_ACCOUNT = null as unknown as string;
+
 export async function createAccount(input: unknown): Promise<ActionResult> {
   const parsed = accountInputSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const supabase = await createServerSupabase();
-  const { error } = await supabase.from("accounts").insert({
-    name: parsed.data.name,
-    type: parsed.data.type,
+  const { error } = await supabase.rpc("save_account", {
+    p_id: NEW_ACCOUNT,
+    p_name: parsed.data.name,
+    p_type: parsed.data.type,
     // keepBalance solo aplica al editar: una cuenta nueva sin saldo empieza en 0.
-    initial_balance_cents: parsed.data.initialBalanceCents ?? 0,
+    p_initial_balance_cents: parsed.data.initialBalanceCents ?? 0,
+    p_category_ids: parsed.data.categoryIds,
   });
-  if (error) return { ok: false, error: SAVE_ERROR };
+  if (error) return accountDbError(error);
   refresh();
   return { ok: true };
 }
@@ -91,20 +104,27 @@ export async function updateAccount(id: string, input: unknown): Promise<ActionR
   const parsed = accountInputSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase
-    .from("accounts")
-    .update({
-      name: parsed.data.name,
-      type: parsed.data.type,
-      // undefined (modo privado, campo vacío): conserva el saldo guardado.
-      ...(parsed.data.initialBalanceCents !== undefined && {
-        initial_balance_cents: parsed.data.initialBalanceCents,
-      }),
-    })
-    .eq("id", parsedId.data)
-    .select("id");
-  if (error) return { ok: false, error: SAVE_ERROR };
-  if (data.length === 0) return { ok: false, error: "Cuenta no encontrada" };
+  let balance = parsed.data.initialBalanceCents;
+  if (balance === undefined) {
+    // Modo privado, campo vacío: conserva el saldo guardado.
+    const { data, error } = await supabase
+      .from("accounts")
+      .select("initial_balance_cents")
+      .eq("id", parsedId.data)
+      .maybeSingle();
+    if (error) return { ok: false, error: SAVE_ERROR };
+    if (!data) return { ok: false, error: "Cuenta no encontrada" };
+    balance = data.initial_balance_cents;
+  }
+  const { data, error } = await supabase.rpc("save_account", {
+    p_id: parsedId.data,
+    p_name: parsed.data.name,
+    p_type: parsed.data.type,
+    p_initial_balance_cents: balance,
+    p_category_ids: parsed.data.categoryIds,
+  });
+  if (error) return accountDbError(error);
+  if (!data) return { ok: false, error: "Cuenta no encontrada" };
   refresh();
   return { ok: true };
 }

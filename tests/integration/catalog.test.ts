@@ -67,3 +67,50 @@ describe("lectura del catálogo", () => {
     expect((await fetchProfile(client)).default_account_id).toBeNull();
   });
 });
+
+describe("save_account desde la acción (cuentas Vales)", () => {
+  let client: SupabaseClient<Database>;
+  let userId: string;
+  let catId: string;
+
+  beforeAll(async () => {
+    ({ client, userId } = await createTestUser(uniqueEmail("catalog-vales")));
+    const cat = await client
+      .from("categories")
+      .insert({ name: "Comida", kind: "expense", color_index: 1 })
+      .select("id")
+      .single();
+    if (cat.error) throw cat.error;
+    catId = cat.data.id;
+  });
+
+  afterAll(async () => {
+    await deleteTestUsers([userId]);
+  });
+
+  it("crear con voucher crea vínculos y fetchAccounts los trae; cambiar a debit los borra", async () => {
+    const created = await client.rpc("save_account", {
+      p_id: null as unknown as string,
+      p_name: "Edenred",
+      p_type: "voucher",
+      p_initial_balance_cents: 0,
+      p_category_ids: [catId],
+    });
+    expect(created.error).toBeNull();
+    const id = created.data as string;
+
+    const vale = (await fetchAccounts(client)).find((a) => a.id === id)!;
+    expect(vale.allowedCategoryIds).toEqual([catId]);
+
+    const changed = await client.rpc("save_account", {
+      p_id: id,
+      p_name: "Edenred",
+      p_type: "debit",
+      p_initial_balance_cents: 0,
+      p_category_ids: [catId],
+    });
+    expect(changed.error).toBeNull();
+    const after = (await fetchAccounts(client)).find((a) => a.id === id)!;
+    expect(after.allowedCategoryIds).toEqual([]);
+  });
+});

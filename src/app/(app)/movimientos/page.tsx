@@ -20,6 +20,7 @@ import { parsePeriodType, resolvePeriod } from "@/lib/domain/period-query";
 import {
   filterTransactions,
   groupByLocalDay,
+  freeRows,
   totals,
   TX_FILTERS,
   type TxFilter,
@@ -84,7 +85,7 @@ async function Content({
   const all = await listTransactionRows(periodToUtcRange(period));
   const rows = filterTransactions(all, filter, q);
   const days = groupByLocalDay(rows);
-  const sum = totals(rows);
+  const sum = totals(freeRows(rows));
   const periodParam = (p: Period) => (p.start === current.start ? undefined : p.start);
   const base = { type, period: periodParam(period), filter, q };
 

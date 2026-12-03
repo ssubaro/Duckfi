@@ -31,5 +31,6 @@ export const CAPTURE_ERRORS = {
   unknownAccount: (account: string) => `No existe la cuenta «${account}».`,
   invalidBody: "Faltan datos: monto, rubro e idempotency_key.",
   rateLimited: "Demasiadas capturas seguidas. Espera un minuto.",
+  voucherCategory: (allowed: string) => `Vales solo para: ${allowed}.`,
   internal: "No se guardó. Intenta de nuevo: nada se registró dos veces.",
 } as const;
