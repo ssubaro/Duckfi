@@ -35,6 +35,12 @@ describe("valesView", () => {
     expect(v.tone).toBe("warn");
   });
 
+  it("con mensual 0 y gasto, restante negativo y tono warn", () => {
+    const v = valesView({ ...input, monthlyCents: 0 });
+    expect(v.remainingLabel).toBe("−$300 de $0");
+    expect(v.tone).toBe("warn");
+  });
+
   it("presupuestados primero (límite mes efectivo y celdas); el resto por nombre con lo gastado", () => {
     expect(valesView(input).rows).toEqual([
       {

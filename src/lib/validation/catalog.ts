@@ -46,15 +46,6 @@ export const accountInputSchema = z
     }
     const categoryIds = v.type === "voucher" ? [...new Set(v.categoryIds)] : [];
     if (v.type === "voucher") {
-      const day = /^\d{1,2}$/.test(v.renewalDay.trim()) ? Number(v.renewalDay.trim()) : NaN;
-      if (!(day >= 1 && day <= 28)) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["renewalDay"],
-          message: "El día de renovación va del 1 al 28",
-        });
-        return z.NEVER;
-      }
       const rawMonthly = v.monthlyAmount.trim();
       const keep = rawMonthly === "" && v.keepMonthly === true;
       const monthlyAmountCents = keep ? undefined : parseAmountToCents(rawMonthly);
@@ -63,6 +54,15 @@ export const accountInputSchema = z
           code: "custom",
           path: ["monthlyAmount"],
           message: "Escribe el monto mensual de los vales",
+        });
+        return z.NEVER;
+      }
+      const day = /^\d{1,2}$/.test(v.renewalDay.trim()) ? Number(v.renewalDay.trim()) : NaN;
+      if (!(day >= 1 && day <= 28)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["renewalDay"],
+          message: "El día de renovación va del 1 al 28",
         });
         return z.NEVER;
       }

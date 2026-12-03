@@ -132,6 +132,12 @@ describe("AccountsEditor Vales", () => {
     expect(screen.getByLabelText("Día de renovación")).toBeInTheDocument();
   });
 
+  it("una cuenta Vales nueva trae el día de renovación 1 prellenado", () => {
+    openNew();
+    fireEvent.click(screen.getByRole("radio", { name: "Vales" }));
+    expect(screen.getByLabelText("Día de renovación")).toHaveValue("1");
+  });
+
   it("manda monto mensual y día de renovación", async () => {
     openNew();
     fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "Edenred" } });

@@ -95,7 +95,7 @@ function AccountForm({
     initial?.monthly_amount_cents != null ? centsToInput(initial.monthly_amount_cents) : "",
   );
   const [renewalDay, setRenewalDay] = useState(
-    initial?.renewal_day != null ? String(initial.renewal_day) : "",
+    initial?.renewal_day != null ? String(initial.renewal_day) : "1",
   );
   const [categoryIds, setCategoryIds] = useState<string[]>(initial?.allowedCategoryIds ?? []);
   const [error, setError] = useState<string | null>(null);
@@ -197,7 +197,6 @@ function AccountForm({
               id={`${idPrefix}-renewal`}
               value={renewalDay}
               onChange={(e) => setRenewalDay(e.target.value)}
-              placeholder="1"
               inputMode="numeric"
               maxLength={2}
               autoComplete="off"

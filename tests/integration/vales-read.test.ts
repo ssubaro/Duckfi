@@ -65,6 +65,8 @@ describe("vales (lectura de rubros y mes de vales)", () => {
       if (link.error) throw link.error;
       expect([...(await fetchVoucherCategoryIds(client))]).toEqual([cat.data.id]);
 
+      expect(await fetchValesMonth(client, "2026-12-03")).not.toBeNull();
+
       const arch = await adminClient()
         .from("accounts")
         .update({ archived: true })

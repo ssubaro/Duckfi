@@ -103,6 +103,12 @@ describe("accountInputSchema Vales", () => {
         );
       }
     });
+    it("con monto y día vacíos el primer error es el del monto", () => {
+      const r = accountInputSchema.safeParse({ ...ok, monthlyAmount: "", renewalDay: "" });
+      expect(!r.success && r.error.issues[0]?.message).toBe(
+        "Escribe el monto mensual de los vales",
+      );
+    });
     it("el día va del 1 al 28", () => {
       for (const renewalDay of ["", "0", "29", "1.5", "x"]) {
         const r = accountInputSchema.safeParse({ ...ok, renewalDay });

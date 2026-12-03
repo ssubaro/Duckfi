@@ -73,6 +73,6 @@ Pantalla `/habitos`, alineada en la F4 con `HabitosRetro.dc.html` (la F3 se hizo
 Diseño completo en `docs/specs/2026-12-02-vales-design.md`. Se hace con los patrones existentes:
 
 - **Ajustes › `cuentas.dat`:** tipo "Vales"; al elegirlo aparece una fila de casillas con los rubros de gasto permitidos (mínimo uno), de 44 px.
-- **Inicio › `vales.dat`:** ventana minimizable y reordenable como las demás, solo si hay una cuenta Vales activa. Fila `Saldo de vales` y, por rubro de vales, gastado con vales (barra de 10 celdas si hay presupuesto, `$300 de $1,000`). Respeta el modo privado.
+- **Inicio › `vales.dat`:** ventana minimizable y reordenable como las demás, solo si hay una cuenta Vales activa. Fila `Te quedan $X de $Y` con `Se renuevan el {d} {mes}` (monto mensual que se renueva el día configurado) y, por rubro de vales, gastado con vales (barra de 10 celdas si hay presupuesto, `$300 de $1,000`). Respeta el modo privado.
 - **Etiqueta `VALES`** (mismo estilo que `IPHONE`) en las filas de Movimientos de cuentas Vales y en los rubros de vales de `presupuestos.txt` (Inicio, `/metas` y su editor).
 - **Nuevo movimiento:** con cuenta Vales y GASTO, la rejilla `rubro.sel` muestra solo los rubros permitidos.

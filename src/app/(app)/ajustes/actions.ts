@@ -8,6 +8,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { generateCaptureToken } from "@/lib/tokens";
 import { accountInputSchema, categoryInputSchema } from "@/lib/validation/catalog";
 
+const MONTHLY_ERROR = "Escribe el monto mensual de los vales";
 const SAVE_ERROR = "No se pudo guardar. Intenta de nuevo.";
 const idSchema = z.uuid();
 // El tipo (gasto/ingreso) de un rubro no cambia después de crearlo: los movimientos ya lo usan.
@@ -84,6 +85,10 @@ const NEW_ACCOUNT = null as unknown as string;
 export async function createAccount(input: unknown): Promise<ActionResult> {
   const parsed = accountInputSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
+  const monthly = parsed.data.monthlyAmountCents;
+  if (parsed.data.type === "voucher" && !(monthly !== undefined && monthly > 0)) {
+    return { ok: false, error: MONTHLY_ERROR };
+  }
   const supabase = await createServerSupabase();
   const { error } = await supabase.rpc("save_account", {
     p_id: NEW_ACCOUNT,
@@ -124,9 +129,8 @@ export async function updateAccount(id: string, input: unknown): Promise<ActionR
     balance ??= data.initial_balance_cents;
     monthly ??= data.monthly_amount_cents ?? undefined;
   }
-  if (isVoucher && monthly === undefined) {
-    return { ok: false, error: "Escribe el monto mensual de los vales" };
-  }
+  if (isVoucher && !(monthly !== undefined && monthly > 0))
+    return { ok: false, error: MONTHLY_ERROR };
   const { data, error } = await supabase.rpc("save_account", {
     p_id: parsedId.data,
     p_name: parsed.data.name,
