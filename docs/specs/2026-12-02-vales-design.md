@@ -92,3 +92,26 @@ algo de comida con crédito o así, es un gasto."*
 ## Lo que queda al constructor
 - Nombres internos, forma exacta de los helpers que filtran cuentas Vales, y el texto
   secundario de `vales.dat`, siguiendo `docs/design/` y los tokens existentes.
+
+## Cambio 2026-12-03: monto mensual que se renueva
+
+Decisión del usuario: *"Los vales se renuevan mes con mes"*; eligió **monto mensual fijo** y que
+la renovación sea **otro día del mes** (configurable).
+
+- La cuenta Vales ya no usa saldo inicial ni depósitos para su saldo. Tiene **Monto mensual**
+  (> 0) y **Día de renovación** (1–28).
+- **Mes de vales** (por cuenta): de su día de renovación hasta el día anterior a la siguiente
+  renovación, en fecha local de Ciudad de México. Si hoy es antes del día de renovación, el mes
+  empezó el mes calendario anterior.
+- **Te quedan** = Σ monto mensual de las cuentas Vales activas − lo gastado con vales en el mes
+  de vales de cada cuenta. Lo no gastado no pasa al siguiente mes. Puede ser negativo (aviso).
+- Los ingresos que se registren en una cuenta Vales se ignoran para este cálculo (y siguen fuera
+  del dinero libre).
+- `vales.dat` siempre muestra el mes de vales en curso (no sigue al periodo elegido en Inicio):
+  «Te quedan $X de $Y», «Se renuevan el {día mes}» (la próxima renovación) y, por rubro de vales,
+  lo gastado en el mes de vales contra su presupuesto mensual (límite efectivo de tipo `mes`).
+- Ajustes › Cuentas, tipo Vales: campos «Monto mensual» y «Día de renovación» en lugar de
+  «Saldo inicial». Fila: `Vales · Comida, Salidas, Súper · $1,500 al mes · renueva el día 28`.
+- Migración: las cuentas Vales existentes toman como monto mensual su saldo inicial si es > 0;
+  si no, el último ingreso registrado en esa cuenta; si no hay, 0 (el usuario lo corrige). Día de
+  renovación 1. Su saldo inicial pasa a 0.
