@@ -42,6 +42,7 @@ function tx(categoryId: string, amountCents: number, kind: "income" | "expense" 
     categoryName: categoryId,
     colorIndex: 0,
     accountName: "Débito",
+    voucher: false,
   };
 }
 

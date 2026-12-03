@@ -32,7 +32,7 @@ import {
   type PeriodType,
 } from "@/lib/domain/period";
 import { parsePeriodType, periodsBack, resolvePeriod } from "@/lib/domain/period-query";
-import { totals, type TxRow } from "@/lib/domain/transactions";
+import { freeRows, totals, type TxRow } from "@/lib/domain/transactions";
 import { HeaderActions } from "./HeaderActions";
 import { InicioBoard } from "./InicioBoard";
 import { InicioHero } from "./InicioHero";
@@ -90,15 +90,18 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
     listContributions({ from: period.start, to: period.end }),
   ]);
 
+  // Vales no es dinero libre: fuera de totales, gráficas y ahorro. periodBudget sí recibe todas.
+  const free = freeRows(rows);
   const periodRows = inPeriod(rows, period);
-  const periodTotals = totals(periodRows);
-  const previousTotals = totals(inPeriod(rows, shiftPeriod(period, -1)));
+  const periodFree = inPeriod(free, period);
+  const periodTotals = totals(periodFree);
+  const previousTotals = totals(inPeriod(free, shiftPeriod(period, -1)));
   const lastQuincena = periodContaining(period.end < today ? period.end : today, "quincena");
-  const breakdown = categoryBreakdown(periodRows);
-  const trend = monthlyTrend(rows, endMonth, TREND_MONTHS);
+  const breakdown = categoryBreakdown(periodFree);
+  const trend = monthlyTrend(free, endMonth, TREND_MONTHS);
   const charts = {
     ...(hidden ? maskChartAmounts({ breakdown, trend }) : { breakdown, trend }),
-    savings: quincenaSavings(rows, lastQuincena),
+    savings: quincenaSavings(free, lastQuincena),
     hidden,
     isCurrent,
   };
