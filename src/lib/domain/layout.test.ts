@@ -4,7 +4,7 @@ import { INICIO_WINDOWS, moveWindow, normalizeLayout } from "./layout";
 describe("normalizeLayout", () => {
   it("usa el orden de known cuando no hay nada guardado", () => {
     expect(normalizeLayout(null, INICIO_WINDOWS)).toEqual({
-      order: ["habitos", "graficas", "resumen", "presupuestos"],
+      order: ["habitos", "graficas", "resumen", "presupuestos", "vales"],
       minimized: [],
     });
   });
@@ -12,7 +12,22 @@ describe("normalizeLayout", () => {
   it("agrega presupuestos al final de un layout guardado antes de la F4", () => {
     expect(
       normalizeLayout({ order: ["habitos", "graficas", "resumen"], minimized: [] }, INICIO_WINDOWS),
-    ).toEqual({ order: ["habitos", "graficas", "resumen", "presupuestos"], minimized: [] });
+    ).toEqual({
+      order: ["habitos", "graficas", "resumen", "presupuestos", "vales"],
+      minimized: [],
+    });
+  });
+
+  it("un layout guardado sin vales la agrega al final", () => {
+    expect(
+      normalizeLayout(
+        { order: ["resumen", "habitos", "graficas", "presupuestos"], minimized: ["resumen"] },
+        INICIO_WINDOWS,
+      ),
+    ).toEqual({
+      order: ["resumen", "habitos", "graficas", "presupuestos", "vales"],
+      minimized: ["resumen"],
+    });
   });
 
   it("quita desconocidos y duplicados, y deja minimized dentro de order", () => {
@@ -22,7 +37,7 @@ describe("normalizeLayout", () => {
         INICIO_WINDOWS,
       ),
     ).toEqual({
-      order: ["resumen", "habitos", "graficas", "presupuestos"],
+      order: ["resumen", "habitos", "graficas", "presupuestos", "vales"],
       minimized: ["graficas"],
     });
   });
@@ -31,7 +46,7 @@ describe("normalizeLayout", () => {
     expect(
       normalizeLayout({ order: ["graficas", "resumen"], minimized: [] }, INICIO_WINDOWS),
     ).toEqual({
-      order: ["graficas", "resumen", "habitos", "presupuestos"],
+      order: ["graficas", "resumen", "habitos", "presupuestos", "vales"],
       minimized: [],
     });
   });

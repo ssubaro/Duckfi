@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { listBudgets } from "@/lib/data/budgets";
 import { listCategories } from "@/lib/data/catalog";
 import { isPrivate } from "@/lib/data/prefs";
+import { listVoucherCategoryIds } from "@/lib/data/vales";
 import { effectiveLimits } from "@/lib/domain/budgets";
 import { formatMXN } from "@/lib/domain/money";
 import type { PeriodType } from "@/lib/domain/period";
@@ -15,10 +16,11 @@ function centsToInput(cents: number): string {
 }
 
 async function Editor() {
-  const [budgets, categories, hidden] = await Promise.all([
+  const [budgets, categories, hidden, voucherCategoryIds] = await Promise.all([
     listBudgets(),
     listCategories(), // solo activos: los límites de un rubro archivado se conservan ocultos
     isPrivate(),
+    listVoucherCategoryIds(),
   ]);
 
   const rows: BudgetEditorRow[] = categories
@@ -49,6 +51,7 @@ async function Editor() {
         colorIndex: c.color_index,
         values: { quincena: q.value, mes: m.value },
         placeholders: { quincena: q.placeholder, mes: m.placeholder },
+        voucher: voucherCategoryIds.has(c.id),
       };
     });
 

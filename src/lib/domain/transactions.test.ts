@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { dayTitle, filterTransactions, groupByLocalDay, totals, type TxRow } from "./transactions";
+import {
+  dayTitle,
+  filterTransactions,
+  freeRows,
+  groupByLocalDay,
+  totals,
+  type TxRow,
+} from "./transactions";
 
 function row(over: Partial<TxRow> & { id: string }): TxRow {
   return {
@@ -12,6 +19,7 @@ function row(over: Partial<TxRow> & { id: string }): TxRow {
     categoryName: "Comida",
     colorIndex: 0,
     accountName: "Débito",
+    voucher: false,
     ...over,
   };
 }
@@ -76,6 +84,17 @@ describe("totals", () => {
         row({ id: "c", amountCents: 50 }),
       ]),
     ).toEqual({ incomeCents: 500000, expenseCents: 12100 });
+  });
+});
+
+describe("freeRows", () => {
+  it("quita solo las filas de vales", () => {
+    const rows = [
+      row({ id: "a" }),
+      row({ id: "b", voucher: true, accountName: "Vales" }),
+      row({ id: "c" }),
+    ];
+    expect(freeRows(rows).map((r) => r.id)).toEqual(["a", "c"]);
   });
 });
 

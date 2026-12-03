@@ -47,6 +47,8 @@ export interface WindowBoardProps {
   titles: Record<WindowId, string>;
   windows: Record<WindowId, (props: WindowRenderProps) => ReactNode>;
   className?: string;
+  /** Ventanas que no se dibujan (p. ej. vales sin cuenta); siguen en el orden guardado. */
+  omit?: readonly WindowId[];
 }
 
 interface BoardLayout {
@@ -167,7 +169,14 @@ function SortableWindow({
  * click on the bar still minimizes. Each change is applied at once and saved with
  * saveLayout; if the latest save fails, the board returns to the last saved layout.
  */
-export function WindowBoard({ screen, initial, titles, windows, className }: WindowBoardProps) {
+export function WindowBoard({
+  screen,
+  initial,
+  titles,
+  windows,
+  className,
+  omit,
+}: WindowBoardProps) {
   const [layout, setLayout] = useState<BoardLayout>(
     () => normalizeLayout(initial, INICIO_WINDOWS) as BoardLayout,
   );
@@ -220,9 +229,11 @@ export function WindowBoard({ screen, initial, titles, windows, className }: Win
     apply({ order, minimized: layout.minimized });
   }
 
-  const total = layout.order.length;
+  // Lo visible: las omitidas no entran a la lista arrastrable ni a las posiciones anunciadas.
+  const visible = layout.order.filter((id) => !omit?.includes(id));
+  const total = visible.length;
   const titleOf = (id: UniqueIdentifier) => titles[id as WindowId] ?? String(id);
-  const positionOf = (id: UniqueIdentifier) => layout.order.indexOf(id as WindowId) + 1;
+  const positionOf = (id: UniqueIdentifier) => visible.indexOf(id as WindowId) + 1;
 
   const announcements: Announcements = {
     onDragStart: ({ active }) =>
@@ -249,9 +260,9 @@ export function WindowBoard({ screen, initial, titles, windows, className }: Win
         onDragCancel={dragClickGuard.markDragEnd}
         accessibility={{ announcements, screenReaderInstructions: SCREEN_READER_INSTRUCTIONS }}
       >
-        <SortableContext items={layout.order} strategy={verticalListSortingStrategy}>
+        <SortableContext items={visible} strategy={verticalListSortingStrategy}>
           <div className={className ?? "flex flex-col gap-4"}>
-            {layout.order.map((id) => (
+            {visible.map((id) => (
               <SortableWindow
                 key={id}
                 id={id}

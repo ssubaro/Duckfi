@@ -10,6 +10,7 @@ const row = (over: Partial<BudgetsWindowRow> = {}): BudgetsWindowRow => ({
   pctLabel: "104%",
   alert: "Excedido por $■■■■",
   tone: "warn",
+  voucher: false,
   ...over,
 });
 
@@ -21,6 +22,13 @@ describe("BudgetsWindow", () => {
     const edit = screen.getByRole("link", { name: "Editar presupuestos" });
     expect(edit).toHaveAttribute("href", "/metas/presupuestos");
     expect(edit).toHaveTextContent("editar ›");
+  });
+
+  it("un rubro de vales lleva la etiqueta VALES y uno libre no", () => {
+    render(
+      <BudgetsWindow rows={[row({ voucher: true }), row({ categoryId: "c2", name: "Otro" })]} />,
+    );
+    expect(screen.getAllByText("VALES")).toHaveLength(1);
   });
 
   it("una fila con alerta muestra el texto de la alerta en --warn", () => {

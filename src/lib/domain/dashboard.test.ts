@@ -25,6 +25,7 @@ const tx = (over: Partial<TxRow>): TxRow => ({
   categoryName: "Comida",
   colorIndex: 0,
   accountName: "BBVA",
+  voucher: false,
   ...over,
 });
 const exp = (name: string, colorIndex: number, amountCents: number, at?: string) =>

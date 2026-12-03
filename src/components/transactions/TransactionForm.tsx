@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import { IconButton } from "@/components/ui/IconButton";
 import { PixelNumber } from "@/components/ui/PixelNumber";
 import { Segmented } from "@/components/ui/Segmented";
@@ -128,14 +128,20 @@ function TransactionFormBody({
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? "");
 
   // Rubros del tipo elegido, sin archivados; al editar se conserva el actual aunque esté archivado.
-  const visibleCategories = useMemo(
-    () =>
-      categories.filter((c) => c.kind === kind && (!c.archived || c.id === initial?.categoryId)),
-    [categories, kind, initial?.categoryId],
+  const selectedAccount = accounts.find((a) => a.id === accountId) ?? accounts[0];
+  // Con cuenta Vales y GASTO, solo los rubros permitidos de esa cuenta.
+  const allowedIds =
+    selectedAccount?.type === "voucher" && kind === "expense"
+      ? new Set(selectedAccount.allowedCategoryIds)
+      : null;
+  const visibleCategories = categories.filter(
+    (c) =>
+      c.kind === kind &&
+      (!c.archived || c.id === initial?.categoryId) &&
+      (allowedIds === null || allowedIds.has(c.id) || c.id === initial?.categoryId),
   );
   const selectedCategory =
     visibleCategories.find((c) => c.id === categoryId) ?? visibleCategories[0];
-  const selectedAccount = accounts.find((a) => a.id === accountId) ?? accounts[0];
 
   const [units = "", fraction] = amount.split(".");
   const unitCents = draftToCents(units);
@@ -227,7 +233,17 @@ function TransactionFormBody({
               key={a.id}
               type="button"
               aria-pressed={on}
-              onClick={() => setAccountId(a.id)}
+              onClick={() => {
+                setAccountId(a.id);
+                // Una cuenta Vales no admite el rubro elegido: se limpia la selección.
+                if (
+                  kind === "expense" &&
+                  a.type === "voucher" &&
+                  !a.allowedCategoryIds.includes(categoryId)
+                ) {
+                  setCategoryId("");
+                }
+              }}
               className={`h-11 max-w-40 cursor-pointer truncate border-2 border-(--line) px-2.5 text-xs font-semibold ${
                 on ? "bg-(--tab-on) text-(--tab-on-ink)" : "bg-(--surface) text-(--ink)"
               }`}

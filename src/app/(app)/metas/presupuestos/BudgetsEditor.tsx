@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, useTransition } from "react";
+import { ValesTag } from "@/components/ui/ValesTag";
 import { Window } from "@/components/ui/Window";
 import type { ActionResult } from "@/lib/action-result";
 import type { PeriodType } from "@/lib/domain/period";
@@ -15,6 +16,8 @@ export interface BudgetEditorRow {
   values: Record<PeriodType, string>;
   /** "Se calcula: $1,500", "Sin límite" or "Oculto en modo privado" (built on the server). */
   placeholders: Record<PeriodType, string>;
+  /** Rubro de vales: lleva la etiqueta VALES. */
+  voucher: boolean;
 }
 
 const TYPES: { type: PeriodType; label: string }[] = [
@@ -72,6 +75,7 @@ function BudgetRow({ row }: { row: BudgetEditorRow }) {
           <span id={nameId} className="truncate text-sm font-semibold">
             {row.name}
           </span>
+          {row.voucher && <ValesTag />}
         </span>
         <button type="button" onClick={() => save(["quincena", "mes"])} className={ACTION_BUTTON}>
           GUARDAR <span className="sr-only">{row.name}</span>
