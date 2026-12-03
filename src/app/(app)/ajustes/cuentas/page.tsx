@@ -1,13 +1,14 @@
 import { Suspense } from "react";
-import { getProfile, listAccounts } from "@/lib/data/catalog";
+import { getProfile, listAccounts, listCategories } from "@/lib/data/catalog";
 import { isPrivate } from "@/lib/data/prefs";
 import { formatMXN } from "@/lib/domain/money";
 import { AccountsEditor, type AccountRow } from "../AccountsEditor";
 import { SettingsHeader } from "../SettingsHeader";
 
 async function Accounts() {
-  const [accounts, profile, hidden] = await Promise.all([
+  const [accounts, categories, profile, hidden] = await Promise.all([
     listAccounts({ includeArchived: true }),
+    listCategories({ includeArchived: true }),
     getProfile(),
     isPrivate(),
   ]);
@@ -17,7 +18,13 @@ async function Accounts() {
     initial_balance_cents: hidden ? null : a.initial_balance_cents,
     balanceLabel: formatMXN(a.initial_balance_cents, { hidden }),
   }));
-  return <AccountsEditor accounts={rows} defaultAccountId={profile.default_account_id} />;
+  return (
+    <AccountsEditor
+      accounts={rows}
+      categories={categories}
+      defaultAccountId={profile.default_account_id}
+    />
+  );
 }
 
 export default function CuentasPage() {

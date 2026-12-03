@@ -26,7 +26,11 @@ function parseForm(formData: FormData) {
   return transactionInputSchema.safeParse(raw);
 }
 
-function dbError(error: { code?: string }): ActionResult {
+function dbError(error: { code?: string; message?: string }): ActionResult {
+  // Trigger de Vales: el mensaje ya viene listo ("Vales solo para: Comida, Súper.").
+  if (error.code === "23514" && error.message?.startsWith("Vales solo para:")) {
+    return { ok: false, error: error.message };
+  }
   // El trigger de la BD exige que el tipo del movimiento sea el del rubro (check_violation).
   return { ok: false, error: error.code === "23514" ? KIND_MISMATCH : SAVE_ERROR };
 }

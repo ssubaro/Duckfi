@@ -7,7 +7,15 @@ const base = { user_id: "u", created_at: "2026-01-01T00:00:00Z" };
 const cat = (id: string, name: string, kind: string, archived = false): Category =>
   ({ ...base, id, name, kind, color_index: 0, icon: null, archived }) as unknown as Category;
 const acct = (id: string, name: string, type: string): Account =>
-  ({ ...base, id, name, type, initial_balance_cents: 0, archived: false }) as unknown as Account;
+  ({
+    ...base,
+    id,
+    name,
+    type,
+    initial_balance_cents: 0,
+    archived: false,
+    allowedCategoryIds: [],
+  }) as unknown as Account;
 
 const categories = [
   cat("c1", "Comida", "expense"),
@@ -15,6 +23,10 @@ const categories = [
   cat("c3", "Viejo", "expense", true),
   cat("c4", "Sueldo", "income"),
 ];
+const vales = {
+  ...acct("a3", "Vales", "voucher"),
+  allowedCategoryIds: ["c1", "c5"],
+} as Account;
 const accounts = [acct("a1", "Efectivo", "cash"), acct("a2", "Débito", "debit")];
 const action = vi.fn(async () => null);
 
@@ -101,6 +113,29 @@ describe("TransactionForm", () => {
     expect(del).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Confirmar borrado" }));
     expect(del).toHaveBeenCalledOnce();
+  });
+});
+
+describe("TransactionForm con cuenta Vales", () => {
+  it("con GASTO la rejilla muestra solo los rubros permitidos", () => {
+    renderForm({ accounts: [...accounts, vales] });
+    fireEvent.click(screen.getByRole("button", { name: "Vales" }));
+    expect(gridNames()).toEqual(["Comida"]);
+  });
+
+  it("al cambiar a Vales con otro rubro elegido, se limpia la selección", () => {
+    renderForm({ accounts: [...accounts, vales] });
+    fireEvent.click(within(grid()).getByRole("button", { name: "Transporte" }));
+    fireEvent.click(screen.getByRole("button", { name: "Vales" }));
+    expect(within(grid()).queryByRole("button", { name: "Transporte" })).toBeNull();
+    expect(screen.getByRole("button", { name: /^GUARDAR EN COMIDA · VALES/ })).toBeInTheDocument();
+  });
+
+  it("con INGRESO muestra todos los rubros de ingreso", () => {
+    renderForm({ accounts: [...accounts, vales] });
+    fireEvent.click(screen.getByRole("button", { name: "Vales" }));
+    fireEvent.click(screen.getByRole("radio", { name: "INGRESO" }));
+    expect(gridNames()).toEqual(["Sueldo"]);
   });
 });
 
