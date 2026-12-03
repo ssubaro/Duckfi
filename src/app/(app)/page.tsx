@@ -6,7 +6,7 @@ import { GearIcon } from "@/components/ui/NavIcons";
 import { PeriodNav } from "@/components/ui/PeriodNav";
 import { Segmented } from "@/components/ui/Segmented";
 import { listBudgets } from "@/lib/data/budgets";
-import { getVoucherBalance, listVoucherCategoryIds } from "@/lib/data/vales";
+import { getValesMonth, listVoucherCategoryIds } from "@/lib/data/vales";
 import { valesView } from "@/lib/data/vales-view";
 import { getProfile, listCategories } from "@/lib/data/catalog";
 import { listContributions } from "@/lib/data/goals";
@@ -79,7 +79,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
   // Una sola consulta: del día 1 del mes 5 meses antes del mes del periodo, al fin del periodo.
   const endMonth = periodContaining(period.start, "mes");
   const firstMonth = shiftPeriod(endMonth, -(TREND_MONTHS - 1));
-  const [rows, habitsView, budgets, categories, contributions, voucherCategoryIds, valesBalance] =
+  const [rows, habitsView, budgets, categories, contributions, voucherCategoryIds, valesMonth] =
     await Promise.all([
       listTransactionRows({
         from: periodToUtcRange(firstMonth).from,
@@ -92,7 +92,8 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
       listCategories({ includeArchived: true }),
       listContributions({ from: period.start, to: period.end }),
       listVoucherCategoryIds(),
-      getVoucherBalance(),
+      // vales.dat siempre muestra el mes de vales en curso, no el periodo elegido.
+      getValesMonth(today),
     ]);
 
   // Vales no es dinero libre: fuera de totales, gráficas y ahorro. periodBudget recibe todas y separa libres y vales.
@@ -131,17 +132,19 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
   });
   // Libres primero y luego los rubros de vales (con etiqueta VALES).
   const budgetCells = budgetCellsView([...lines, ...valesLines]);
-  // vales.dat solo con cuenta Vales activa (saldo null = no hay).
+  // vales.dat solo con cuenta Vales activa (null = no hay).
   const vales =
-    valesBalance === null
+    valesMonth === null
       ? null
       : valesView({
-          balanceCents: valesBalance,
+          monthlyCents: valesMonth.monthlyCents,
+          spentCents: valesMonth.spentCents,
+          nextRenewal: valesMonth.nextRenewal,
+          budgets,
+          spentByCategory: valesMonth.spentByCategory,
           categories: categories
             .filter((c) => c.kind === "expense" && !c.archived && voucherCategoryIds.has(c.id))
             .map((c) => ({ id: c.id, name: c.name, colorIndex: c.color_index })),
-          valesLines,
-          rows: periodRows,
           hidden,
         });
   const daysLeft = daysRemaining(period, today);

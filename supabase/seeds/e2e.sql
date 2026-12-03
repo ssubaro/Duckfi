@@ -83,9 +83,9 @@ insert into auth.identities (
   now(), now(), now()
 ) on conflict do nothing;
 
-insert into public.accounts (id, user_id, name, type, initial_balance_cents) values
-  ('d0c0f1d0-0000-4000-8000-000000000101', 'd0c0f1d0-0000-4000-8000-000000000003', 'Débito', 'debit', 0),
-  ('d0c0f1d0-0000-4000-8000-000000000102', 'd0c0f1d0-0000-4000-8000-000000000003', 'Vales', 'voucher', 0)
+insert into public.accounts (id, user_id, name, type, initial_balance_cents, monthly_amount_cents, renewal_day) values
+  ('d0c0f1d0-0000-4000-8000-000000000101', 'd0c0f1d0-0000-4000-8000-000000000003', 'Débito', 'debit', 0, null, null),
+  ('d0c0f1d0-0000-4000-8000-000000000102', 'd0c0f1d0-0000-4000-8000-000000000003', 'Vales', 'voucher', 0, 200000, 1)
 on conflict (id) do nothing;
 
 insert into public.categories (id, user_id, name, kind, color_index, icon) values

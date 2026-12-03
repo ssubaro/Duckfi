@@ -43,7 +43,9 @@ export type Database = {
           created_at: string;
           id: string;
           initial_balance_cents: number;
+          monthly_amount_cents: number | null;
           name: string;
+          renewal_day: number | null;
           type: string;
           user_id: string;
         };
@@ -53,7 +55,9 @@ export type Database = {
           created_at?: string;
           id?: string;
           initial_balance_cents?: number;
+          monthly_amount_cents?: number | null;
           name: string;
+          renewal_day?: number | null;
           type: string;
           user_id?: string;
         };
@@ -62,7 +66,9 @@ export type Database = {
           created_at?: string;
           id?: string;
           initial_balance_cents?: number;
+          monthly_amount_cents?: number | null;
           name?: string;
+          renewal_day?: number | null;
           type?: string;
           user_id?: string;
         };
@@ -547,7 +553,9 @@ export type Database = {
           p_category_ids: string[];
           p_id: string;
           p_initial_balance_cents: number;
+          p_monthly_amount_cents: number;
           p_name: string;
+          p_renewal_day: number;
           p_type: string;
         };
         Returns: string;
@@ -557,7 +565,6 @@ export type Database = {
         Returns: string;
       };
       voucher_allowed_names: { Args: { p_account_id: string }; Returns: string };
-      voucher_balance_cents: { Args: Record<PropertyKey, never>; Returns: number };
     };
     Enums: {
       [_ in never]: never;
