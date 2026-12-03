@@ -67,3 +67,12 @@ Pantalla `/habitos`, alineada en la F4 con `HabitosRetro.dc.html` (la F3 se hizo
 - **Coincide:** encabezado (h1 26 px, fecha de 13 px en `muted`, ojo y "+" de 44 px en `accent`); `hoy · N/M` con barra principal y %, filas de 58 px con casilla de 24 px, nombre de 15 px semibold, chips de rubro de 11 px (o "Sin rubro") y racha "Nd" con flama en `warn`/`muted`; `constancia.exe` (barra secundaria con %, rejilla con `gap` de 3 px, pie "SEP → NOV" y "Menos … Más"); `rachas.dat` (3 celdas en DotGothic16 de 26 px: Racha actual, Récord, vs. mes ant.); `habitos_x_dinero.dat` (filas de 13 px con monto `/día` en bold, barras de 12 px `up`/`warn` y frase con el % en `<strong>`); ventanas fijas (sin minimizar) a 12 px.
 - **Diferencias aceptadas:** se conserva EDITAR HÁBITOS al final; la frase y las etiquetas de `habitos_x_dinero.dat` usan el texto de la F3 ("días con/sin «X»") porque el del mockup conjuga el nombre del hábito; casilla con `role="checkbox"`/`aria-checked` en vez de `aria-pressed`; columnas del heatmap = semanas de lunes a domingo y el rango de meses termina en el mes de hoy; sin datos suficientes se muestra el hábito y la frase sin barras.
 - **Se difiere:** nada.
+
+## Vales (sin mockup)
+
+Diseño completo en `docs/specs/2026-12-02-vales-design.md`. Se hace con los patrones existentes:
+
+- **Ajustes › `cuentas.dat`:** tipo "Vales"; al elegirlo aparece una fila de casillas con los rubros de gasto permitidos (mínimo uno), de 44 px.
+- **Inicio › `vales.dat`:** ventana minimizable y reordenable como las demás, solo si hay una cuenta Vales activa. Fila `Saldo de vales` y, por rubro de vales, gastado con vales (barra de 10 celdas si hay presupuesto, `$300 de $1,000`). Respeta el modo privado.
+- **Etiqueta `VALES`** (mismo estilo que `IPHONE`) en las filas de Movimientos de cuentas Vales y en los rubros de vales de `presupuestos.txt` (Inicio, `/metas` y su editor).
+- **Nuevo movimiento:** con cuenta Vales y GASTO, la rejilla `rubro.sel` muestra solo los rubros permitidos.
