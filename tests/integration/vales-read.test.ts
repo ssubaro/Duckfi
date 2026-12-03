@@ -26,8 +26,8 @@ describe("vales (lectura de rubros y saldo)", () => {
       .select("name")
       .in("id", [...ids]);
     expect((data ?? []).map((c) => c.name).sort()).toEqual(["Comida", "Salidas", "Súper"]);
-    // 2,000 de vales cargados menos 300 gastados.
-    expect(await fetchVoucherBalance(client)).toBe(170_000);
+    // Task 2 lo reemplaza: el saldo acumulado ya no existe.
+    expect(await fetchVoucherBalance(client)).toBeNull();
   });
 
   it("sin cuentas Vales: sin rubros y saldo null", async () => {
@@ -50,7 +50,7 @@ describe("vales (lectura de rubros y saldo)", () => {
         .single();
       const acc = await client
         .from("accounts")
-        .insert({ name: "Vales", type: "voucher" })
+        .insert({ name: "Vales", type: "voucher", monthly_amount_cents: 100000, renewal_day: 1 })
         .select("id")
         .single();
       if (cat.error || acc.error) throw cat.error ?? acc.error;
@@ -59,7 +59,6 @@ describe("vales (lectura de rubros y saldo)", () => {
         .insert({ account_id: acc.data.id, category_id: cat.data.id });
       if (link.error) throw link.error;
       expect([...(await fetchVoucherCategoryIds(client))]).toEqual([cat.data.id]);
-      expect(await fetchVoucherBalance(client)).toBe(0);
 
       const arch = await adminClient()
         .from("accounts")

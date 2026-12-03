@@ -16,17 +16,10 @@ export async function fetchVoucherCategoryIds(client: Client): Promise<Set<strin
 }
 
 /**
- * Saldo de las cuentas Vales activas; null si no hay ninguna (la ventana de saldo no se muestra).
+ * Task 2 lo reemplaza: el saldo acumulado de vales ya no existe (ahora es monto mensual).
+ * Devuelve null para que la ventana de saldo no se muestre mientras tanto.
  */
-export async function fetchVoucherBalance(client: Client): Promise<number | null> {
-  const { count, error: countError } = await client
-    .from("accounts")
-    .select("id", { count: "exact", head: true })
-    .eq("type", "voucher")
-    .eq("archived", false);
-  if (countError) throw new Error(`No se pudo cargar el saldo de vales: ${countError.message}`);
-  if (!count) return null;
-  const { data, error } = await client.rpc("voucher_balance_cents");
-  if (error) throw new Error(`No se pudo cargar el saldo de vales: ${error.message}`);
-  return Number(data);
+export async function fetchVoucherBalance(_client: Client): Promise<number | null> {
+  void _client;
+  return null;
 }

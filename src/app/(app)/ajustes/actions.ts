@@ -92,6 +92,9 @@ export async function createAccount(input: unknown): Promise<ActionResult> {
     // keepBalance solo aplica al editar: una cuenta nueva sin saldo empieza en 0.
     p_initial_balance_cents: parsed.data.initialBalanceCents ?? 0,
     p_category_ids: parsed.data.categoryIds,
+    // Task 2 los llena desde el formulario; mientras tanto, guardar un Vales falla con 22023.
+    p_monthly_amount_cents: null as unknown as number,
+    p_renewal_day: null as unknown as number,
   });
   if (error) return accountDbError(error);
   refresh();
@@ -122,6 +125,9 @@ export async function updateAccount(id: string, input: unknown): Promise<ActionR
     p_type: parsed.data.type,
     p_initial_balance_cents: balance,
     p_category_ids: parsed.data.categoryIds,
+    // Task 2 los llena desde el formulario; mientras tanto, guardar un Vales falla con 22023.
+    p_monthly_amount_cents: null as unknown as number,
+    p_renewal_day: null as unknown as number,
   });
   if (error) return accountDbError(error);
   if (!data) return { ok: false, error: "Cuenta no encontrada" };
