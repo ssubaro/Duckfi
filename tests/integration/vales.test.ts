@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
@@ -30,6 +32,10 @@ type SaveArgs = {
   type: string;
   initial?: number;
   categoryIds?: string[];
+  /** Solo vales; por defecto 1,500 al mes (null = omitido). */
+  monthly?: number | null;
+  /** Solo vales; por defecto día 1 (null = omitido). */
+  day?: number | null;
 };
 
 async function saveAccount(client: Client, args: SaveArgs) {
@@ -39,6 +45,9 @@ async function saveAccount(client: Client, args: SaveArgs) {
     p_type: args.type,
     p_initial_balance_cents: args.initial ?? 0,
     p_category_ids: args.categoryIds ?? [],
+    // Los tipos generados piden number; el RPC acepta null (se prueba que lo rechace).
+    p_monthly_amount_cents: (args.monthly === undefined ? 150000 : args.monthly) as number,
+    p_renewal_day: (args.day === undefined ? 1 : args.day) as number,
   });
 }
 
@@ -71,7 +80,7 @@ async function links(client: Client, accountId: string) {
   return data.map((r) => r.category_id).sort();
 }
 
-describe("Vales: cuentas, rubros permitidos, trigger y saldo", () => {
+describe("Vales: cuentas, rubros permitidos, trigger y monto mensual", () => {
   const createdUserIds: string[] = [];
   let userA: TestUser;
   let userB: TestUser;
@@ -293,41 +302,150 @@ describe("Vales: cuentas, rubros permitidos, trigger y saldo", () => {
     });
   });
 
-  describe("voucher_balance_cents", () => {
-    it("inicial + ingresos − gastos; ignora archivadas y otras cuentas", async () => {
-      const user = await createTestUser(uniqueEmail("vales-bal"));
-      createdUserIds.push(user.userId);
-      const c = user.client;
-      const food = await createCategory(c, "Comida");
-      const pay = await createCategory(c, "Sueldo", "income");
-      const vales = await mustSave(c, { type: "voucher", initial: 10000, categoryIds: [food] });
-      const old = await mustSave(c, {
-        name: "Vieja",
-        type: "voucher",
-        initial: 99900,
-        categoryIds: [food],
-      });
-      const debit = await mustSave(c, { name: "Débito", type: "debit", initial: 777 });
-
-      expect((await addTx(c, vales, pay, "income", 20000)).error).toBeNull();
-      expect((await addTx(c, vales, food, "expense", 4500)).error).toBeNull();
-      expect((await addTx(c, old, food, "expense", 100)).error).toBeNull();
-      expect((await addTx(c, debit, food, "expense", 300)).error).toBeNull();
-      const { error: archError } = await c
+  describe("monto mensual y día de renovación", () => {
+    async function accountRow(id: string) {
+      const { data, error } = await userA.client
         .from("accounts")
-        .update({ archived: true })
-        .eq("id", old);
-      expect(archError).toBeNull();
+        .select("initial_balance_cents, monthly_amount_cents, renewal_day")
+        .eq("id", id)
+        .single();
+      if (error) throw error;
+      return data;
+    }
 
-      const { data, error } = await c.rpc("voucher_balance_cents");
-      expect(error).toBeNull();
-      expect(Number(data)).toBe(10000 + 20000 - 4500);
+    it("voucher guarda monto y día, y deja el saldo inicial en 0", async () => {
+      const id = await mustSave(userA.client, {
+        name: "Mensual",
+        type: "voucher",
+        initial: 9999,
+        categoryIds: [comida],
+        monthly: 200000,
+        day: 28,
+      });
+      expect(await accountRow(id)).toEqual({
+        initial_balance_cents: 0,
+        monthly_amount_cents: 200000,
+        renewal_day: 28,
+      });
     });
 
-    it("sin cuentas de vales → 0", async () => {
-      const { data, error } = await userB.client.rpc("voucher_balance_cents");
-      expect(error).toBeNull();
-      expect(Number(data)).toBe(0);
+    it.each([
+      ["sin monto", { monthly: null }],
+      ["monto 0", { monthly: 0 }],
+      ["monto negativo", { monthly: -5 }],
+      ["sin día", { day: null }],
+      ["día 0", { day: 0 }],
+      ["día 29", { day: 29 }],
+    ])("voucher %s → 22023", async (_name, extra) => {
+      const { error } = await saveAccount(userA.client, {
+        type: "voucher",
+        categoryIds: [comida],
+        ...extra,
+      });
+      expect(error?.code).toBe("22023");
+    });
+
+    it("convertir a debit deja monto y día en null", async () => {
+      const id = await mustSave(userA.client, {
+        name: "A debit",
+        type: "voucher",
+        categoryIds: [comida],
+      });
+      await mustSave(userA.client, { id, name: "A debit", type: "debit", initial: 300 });
+      expect(await accountRow(id)).toEqual({
+        initial_balance_cents: 300,
+        monthly_amount_cents: null,
+        renewal_day: null,
+      });
+    });
+
+    it("un tipo no voucher ignora el monto y el día recibidos", async () => {
+      const id = await mustSave(userA.client, {
+        name: "Débito con monto",
+        type: "debit",
+        monthly: 5000,
+        day: 5,
+      });
+      expect(await accountRow(id)).toMatchObject({
+        monthly_amount_cents: null,
+        renewal_day: null,
+      });
+    });
+
+    it("el constraint rechaza voucher con renewal_day null", async () => {
+      const sql = postgres(inject("supabase").dbUrl, { max: 1 });
+      try {
+        await expect(
+          sql`insert into public.accounts (user_id, name, type, monthly_amount_cents, renewal_day)
+              values (${userA.userId}, 'Directa', 'voucher', 1000, null)`,
+        ).rejects.toMatchObject({ code: "23514" });
+      } finally {
+        await sql.end();
+      }
+    });
+
+    it("la función voucher_balance_cents ya no existe", async () => {
+      const { error } = await userA.client.rpc("voucher_balance_cents" as never);
+      expect(error).not.toBeNull();
+    });
+  });
+
+  describe("backfill de la migración", () => {
+    // Se ejecuta el SQL real de la migración (entre las marcas backfill:start/end) sobre filas
+    // preparadas, dentro de una transacción que se revierte. El constraint se quita en esa
+    // transacción para poder preparar cuentas voucher "anteriores" (con monto en null).
+    const migration = readFileSync(
+      resolve(process.cwd(), "supabase/migrations/20261206090000_vales_mensual.sql"),
+      "utf8",
+    );
+    const backfillSql = migration.split("-- backfill:start")[1]!.split("-- backfill:end")[0]!;
+
+    it("saldo inicial > 0 → monto; sin saldo → último ingreso; sin nada → 0; día 1; saldo 0", async () => {
+      const sql = postgres(inject("supabase").dbUrl, { max: 1 });
+      const user = await createTestUser(uniqueEmail("vales-backfill"));
+      createdUserIds.push(user.userId);
+      const cat = await createCategory(user.client, "Comida");
+      const inc = await createCategory(user.client, "Sueldo", "income");
+      const ids = {
+        conSaldo: "b0000000-0000-4000-8000-000000000001",
+        conIngreso: "b0000000-0000-4000-8000-000000000002",
+        vacia: "b0000000-0000-4000-8000-000000000003",
+        debito: "b0000000-0000-4000-8000-000000000004",
+      };
+      try {
+        await sql.begin(async (tx) => {
+          await tx`alter table public.accounts drop constraint accounts_voucher_monthly_check`;
+          await tx`insert into public.accounts (id, user_id, name, type, initial_balance_cents) values
+            (${ids.conSaldo}, ${user.userId}, 'Con saldo', 'voucher', 150000),
+            (${ids.conIngreso}, ${user.userId}, 'Con ingreso', 'voucher', 0),
+            (${ids.vacia}, ${user.userId}, 'Vacía', 'voucher', 0),
+            (${ids.debito}, ${user.userId}, 'Débito', 'debit', 777)`;
+          await tx`insert into public.account_categories (account_id, category_id, user_id)
+            values (${ids.conIngreso}, ${cat}, ${user.userId})`;
+          await tx`insert into public.transactions
+            (user_id, account_id, category_id, amount_cents, kind, occurred_at) values
+            (${user.userId}, ${ids.conIngreso}, ${inc}, 50000, 'income', now() - interval '2 days'),
+            (${user.userId}, ${ids.conIngreso}, ${inc}, 80000, 'income', now() - interval '1 day'),
+            (${user.userId}, ${ids.conIngreso}, ${cat}, 99999, 'expense', now())`;
+          await tx.unsafe(backfillSql);
+          const rows = await tx<
+            { name: string; initial: string; monthly: string | null; day: number | null }[]
+          >`select name, initial_balance_cents::text as initial,
+                    monthly_amount_cents::text as monthly, renewal_day as day
+             from public.accounts where user_id = ${user.userId} order by name`;
+          expect(rows).toEqual([
+            { name: "Con ingreso", initial: "0", monthly: "80000", day: 1 },
+            { name: "Con saldo", initial: "0", monthly: "150000", day: 1 },
+            { name: "Débito", initial: "777", monthly: null, day: null },
+            { name: "Vacía", initial: "0", monthly: "0", day: 1 },
+          ]);
+          throw new Error("rollback");
+        });
+      } catch (e) {
+        if ((e as Error).message !== "rollback") throw e;
+      } finally {
+        await sql.end();
+      }
     });
   });
 
@@ -359,26 +477,20 @@ describe("Vales: cuentas, rubros permitidos, trigger y saldo", () => {
             auth_t: boolean;
             anon_save: boolean;
             auth_save: boolean;
-            anon_bal: boolean;
-            auth_bal: boolean;
             anon_names: boolean;
           }[]
         >`
           select
             has_table_privilege('anon', 'public.account_categories', 'select') as anon_t,
             has_table_privilege('authenticated', 'public.account_categories', 'insert') as auth_t,
-            has_function_privilege('anon', 'public.save_account(uuid, text, text, bigint, uuid[])', 'execute') as anon_save,
-            has_function_privilege('authenticated', 'public.save_account(uuid, text, text, bigint, uuid[])', 'execute') as auth_save,
-            has_function_privilege('anon', 'public.voucher_balance_cents()', 'execute') as anon_bal,
-            has_function_privilege('authenticated', 'public.voucher_balance_cents()', 'execute') as auth_bal,
+            has_function_privilege('anon', 'public.save_account(uuid, text, text, bigint, uuid[], bigint, smallint)', 'execute') as anon_save,
+            has_function_privilege('authenticated', 'public.save_account(uuid, text, text, bigint, uuid[], bigint, smallint)', 'execute') as auth_save,
             has_function_privilege('anon', 'public.voucher_allowed_names(uuid)', 'execute') as anon_names`;
         expect(row).toEqual({
           anon_t: false,
           auth_t: true,
           anon_save: false,
           auth_save: true,
-          anon_bal: false,
-          auth_bal: true,
           anon_names: false,
         });
       } finally {

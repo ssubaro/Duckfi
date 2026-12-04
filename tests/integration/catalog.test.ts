@@ -95,6 +95,8 @@ describe("save_account desde la acción (cuentas Vales)", () => {
       p_type: "voucher",
       p_initial_balance_cents: 0,
       p_category_ids: [catId],
+      p_monthly_amount_cents: 150000,
+      p_renewal_day: 1,
     });
     expect(created.error).toBeNull();
     const id = created.data as string;
@@ -108,6 +110,8 @@ describe("save_account desde la acción (cuentas Vales)", () => {
       p_type: "debit",
       p_initial_balance_cents: 0,
       p_category_ids: [catId],
+      p_monthly_amount_cents: null as unknown as number,
+      p_renewal_day: null as unknown as number,
     });
     expect(changed.error).toBeNull();
     const after = (await fetchAccounts(client)).find((a) => a.id === id)!;

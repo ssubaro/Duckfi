@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { FORMATTED_AMOUNT, loginAsDemo, loginAsVales } from "./auth";
 
 // Usuario vales@duckfi.test (seed e2e): Débito + cuenta Vales (Comida, Súper, Salidas).
-// Quincena en curso: sueldo $10,000 y depósito de vales $2,000; gasto con vales $300 en Comida,
+// Cuenta Vales: $2,000 al mes, renueva el día 1. Quincena en curso: sueldo $10,000 e ingreso en vales $2,000 (se ignora); gasto con vales $300 en Comida,
 // $150 Comida y $100 Transporte con débito. Presupuestos: Comida $1,000 y Transporte $500.
 // Solo lectura: nada de aquí muta datos.
 
@@ -14,7 +14,7 @@ async function openInicio(page: Page): Promise<void> {
   await expect(page.getByRole("region", { name: "resumen.dat" })).toBeVisible();
 }
 
-test("Inicio: los vales no entran en Ingresos ni Gastos y vales.dat muestra el saldo", async ({
+test("Inicio: los vales no entran en Ingresos ni Gastos y vales.dat muestra Te quedan", async ({
   page,
 }) => {
   await loginAsVales(page);
@@ -27,10 +27,12 @@ test("Inicio: los vales no entran en Ingresos ni Gastos y vales.dat muestra el s
 
   const vales = page.getByRole("region", { name: "vales.dat" });
   await expect(vales).toBeVisible();
-  await expect(vales.getByText("Saldo de vales")).toBeVisible();
-  await expect(vales.getByText("$1,700", { exact: true })).toBeVisible();
-  // Comida: $300 gastados con vales de un presupuesto de vales de $1,000.
-  await expect(vales.getByText("$300 de $1,000", { exact: true })).toBeVisible();
+  await expect(vales.getByText("Te quedan")).toBeVisible();
+  // Monto mensual $2,000 (el ingreso de $2,000 se ignora) menos $300 gastados en el mes de vales.
+  await expect(vales.getByText("$1,700 de $2,000", { exact: true })).toBeVisible();
+  await expect(vales.getByText(/^Se renuevan el \d{1,2} \w{3}$/)).toBeVisible();
+  // Comida: $300 gastados con vales; presupuesto quincenal de $1,000 = $2,000 al mes.
+  await expect(vales.getByText("$300 de $2,000", { exact: true })).toBeVisible();
 });
 
 test("/metas: Transporte en libres; Comida con VALES y $300 gastado de $1,000", async ({
@@ -108,14 +110,14 @@ test("modo privado: vales.dat sin montos en el HTML (solo chromium: cookie Secur
   test.skip(browserName !== "chromium", "WebKit descarta cookies Secure en http://localhost");
   await loginAsVales(page);
   await openInicio(page);
-  // Control positivo: sin modo privado el HTML trae el saldo con formato.
+  // Control positivo: sin modo privado el HTML trae los montos con formato.
   expect(await (await page.request.get("/")).text()).toMatch(FORMATTED_AMOUNT);
 
   await page.getByRole("button", { name: "Ocultar montos" }).click();
   await expect(page.getByRole("button", { name: "Mostrar montos" })).toBeVisible();
   const vales = page.getByRole("region", { name: "vales.dat" });
-  await expect(vales.getByText("Saldo de vales")).toBeVisible();
-  await expect(vales).toContainText("$■■■■");
+  await expect(vales.getByText("Te quedan")).toBeVisible();
+  await expect(vales).toContainText("$■■■■ de $■■■■");
   await expect(vales).not.toContainText(/\$\d/);
   const html = await (await page.request.get("/")).text();
   expect(html).not.toMatch(FORMATTED_AMOUNT);

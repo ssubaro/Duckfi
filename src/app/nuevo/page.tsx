@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { TransactionForm } from "@/components/transactions/TransactionForm";
 import { getProfile, listAccounts, listCategories } from "@/lib/data/catalog";
+import { toFormAccounts } from "@/lib/data/form-account";
 import { toDateTimeLocalInput } from "@/lib/domain/period";
 import { createTransaction } from "../(app)/movimientos/actions";
 
@@ -16,7 +17,7 @@ async function NewTransaction() {
   return (
     <TransactionForm
       categories={categories}
-      accounts={accounts}
+      accounts={toFormAccounts(accounts)}
       defaultAccountId={profile.default_account_id}
       defaultOccurredAt={toDateTimeLocalInput(new Date().toISOString())}
       action={createTransaction}

@@ -6,7 +6,8 @@ import { IconButton } from "@/components/ui/IconButton";
 import { PixelNumber } from "@/components/ui/PixelNumber";
 import { Segmented } from "@/components/ui/Segmented";
 import type { ActionResult } from "@/lib/action-result";
-import type { Account, Category } from "@/lib/data/catalog";
+import type { Category } from "@/lib/data/catalog";
+import type { FormAccount } from "@/lib/data/form-account";
 import { formatMXN } from "@/lib/domain/money";
 import { toDateTimeLocalInput, todayLocal } from "@/lib/domain/period";
 import { AmountKeypad, draftToCents } from "./AmountKeypad";
@@ -28,7 +29,7 @@ export interface TransactionInitial {
 
 export interface TransactionFormProps {
   categories: Category[];
-  accounts: Account[];
+  accounts: FormAccount[];
   defaultAccountId: string | null;
   initial?: TransactionInitial;
   /** Hora de captura por defecto (`YYYY-MM-DDTHH:mm`, CDMX); la fija el servidor. */

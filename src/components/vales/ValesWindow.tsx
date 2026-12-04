@@ -5,7 +5,7 @@ export interface ValesWindowRow {
   categoryId: string;
   name: string;
   colorIndex: number;
-  /** Gastado con Vales en el periodo, ya formateado. */
+  /** Gastado con Vales en el mes de vales, ya formateado. */
   spentLabel: string;
   /** null si el rubro no tiene presupuesto. */
   limitLabel: string | null;
@@ -15,22 +15,36 @@ export interface ValesWindowRow {
 }
 
 export interface ValesWindowProps {
-  balanceLabel: string;
+  /** "{restante} de {mensual}", ya formateado. */
+  remainingLabel: string;
+  /** warn cuando lo gastado pasa del monto mensual. */
+  tone: "ink" | "warn";
+  /** "Se renuevan el 28 dic". */
+  renewalText: string;
   rows: readonly ValesWindowRow[];
   windowProps?: Partial<Pick<WindowProps, "minimized" | "onToggleMinimize" | "dragHandle">>;
 }
 
 const CELLS = Array.from({ length: 10 }, (_, i) => i);
 
-/** vales.dat de Inicio: saldo de Vales y, por rubro de vales, lo gastado (con barra si hay límite). */
-export function ValesWindow({ balanceLabel, rows, windowProps }: ValesWindowProps) {
+/** vales.dat de Inicio: lo que queda del mes de Vales, su renovación y, por rubro de vales, lo gastado (con barra si hay límite). */
+export function ValesWindow({
+  remainingLabel,
+  tone,
+  renewalText,
+  rows,
+  windowProps,
+}: ValesWindowProps) {
   return (
     <Window title="vales.dat" {...windowProps}>
       <div className="-my-0.5 flex flex-col gap-[9px]">
         <div className="flex items-center justify-between gap-2 text-[13px]">
-          <span className="text-(--muted)">Saldo de vales</span>
-          <span className="font-bold">{balanceLabel}</span>
+          <span className="text-(--muted)">Te quedan</span>
+          <span className={`font-bold ${tone === "warn" ? "text-(--warn)" : "text-(--ink)"}`}>
+            {remainingLabel}
+          </span>
         </div>
+        <p className="-mt-1 text-xs text-(--muted)">{renewalText}</p>
         {rows.map((r) => {
           const text = r.limitLabel ? `${r.spentLabel} de ${r.limitLabel}` : r.spentLabel;
           return (
