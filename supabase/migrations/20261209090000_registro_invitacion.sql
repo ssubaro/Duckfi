@@ -63,7 +63,6 @@ update public.profiles set onboarded_at = now() where onboarded_at is null;
 -- ---------------------------------------------------------------------------
 -- 4. Alta de usuario: perfil + datos iniciales (Efectivo, Comida, Otros, Sueldo).
 --    Los seeds ponen `set local duckfi.skip_defaults = 'on'` para no duplicar los suyos.
---    El código de invitación no se conserva en los metadatos.
 -- ---------------------------------------------------------------------------
 create or replace function public.handle_new_user()
 returns trigger
@@ -89,14 +88,33 @@ begin
     update public.profiles set default_account_id = v_account where user_id = new.id;
   end if;
 
-  if new.raw_user_meta_data ? 'invite_code' then
-    update auth.users
-    set raw_user_meta_data = raw_user_meta_data - 'invite_code'
-    where id = new.id;
-  end if;
-
   return new;
 end;
 $$;
 
 revoke execute on function public.handle_new_user() from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 5. El código de invitación no se conserva en los metadatos. Se quita en cada
+--    escritura (BEFORE INSERT OR UPDATE): GoTrue reescribe user_metadata desde
+--    su copia en memoria al confirmar el correo, así que quitarlo una sola vez
+--    tras el alta no basta. El hook ya lo validó antes del insert.
+-- ---------------------------------------------------------------------------
+create or replace function public.strip_invite_code()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.raw_user_meta_data ? 'invite_code' then
+    new.raw_user_meta_data := new.raw_user_meta_data - 'invite_code';
+  end if;
+  return new;
+end;
+$$;
+
+revoke execute on function public.strip_invite_code() from public, anon, authenticated;
+
+create trigger strip_invite_code
+  before insert or update of raw_user_meta_data on auth.users
+  for each row execute function public.strip_invite_code();
