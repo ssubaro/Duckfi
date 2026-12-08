@@ -72,6 +72,7 @@ Los workflows (`.github/workflows/`):
 | `NEXT_PUBLIC_SUPABASE_URL` | URL de `duckfi-prod` | URL de `duckfi-qa` |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | publishable de prod | publishable de qa |
 | `NEXT_PUBLIC_APP_ENV` | `prod` | `qa` |
+| `NEXT_PUBLIC_SHORTCUT_URL` (opcional) | enlace de iCloud del Atajo ([`atajo-compartido.md`](../atajo-compartido.md)) | el mismo enlace |
 
    Para "Preview rama `qa`": al agregar la variable elige el entorno **Preview** y limítala a la rama `qa` (Branch: `qa`). No definas variables de Preview para otras ramas.
 4. **Dominio fijo para qa**: Settings > Domains > Add > `duckfi-qa.vercel.app` (o el nombre libre que prefieras) y asígnalo a la rama Git `qa`. Producción usa el dominio de Production (`duckfi.vercel.app` o el disponible).

@@ -21,4 +21,33 @@ describe("parsePublicEnv", () => {
       /NEXT_PUBLIC_APP_ENV/,
     );
   });
+
+  describe("NEXT_PUBLIC_SHORTCUT_URL (enlace de iCloud del Atajo)", () => {
+    it("es opcional: sin valor o vacía queda undefined", () => {
+      expect(parsePublicEnv(valid).NEXT_PUBLIC_SHORTCUT_URL).toBeUndefined();
+      expect(
+        parsePublicEnv({ ...valid, NEXT_PUBLIC_SHORTCUT_URL: "" }).NEXT_PUBLIC_SHORTCUT_URL,
+      ).toBeUndefined();
+    });
+
+    it("acepta un enlace de iCloud de Atajos", () => {
+      const url = "https://www.icloud.com/shortcuts/0123456789abcdef0123456789abcdef";
+      const env = parsePublicEnv({ ...valid, NEXT_PUBLIC_SHORTCUT_URL: url });
+      expect(env.NEXT_PUBLIC_SHORTCUT_URL).toBe(url);
+    });
+
+    it("rechaza cualquier otro enlace", () => {
+      for (const bad of [
+        "https://example.com/shortcuts/abc",
+        "http://www.icloud.com/shortcuts/abc",
+        "https://www.icloud.com/shortcuts/",
+        "https://www.icloud.com.evil.com/shortcuts/abc",
+        "no-es-url",
+      ]) {
+        expect(() => parsePublicEnv({ ...valid, NEXT_PUBLIC_SHORTCUT_URL: bad })).toThrow(
+          /NEXT_PUBLIC_SHORTCUT_URL/,
+        );
+      }
+    });
+  });
 });
