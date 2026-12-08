@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Window } from "@/components/ui/Window";
 import { getProfile, listAccounts, listCategories } from "@/lib/data/catalog";
+import { getUserEmail } from "@/lib/data/session";
 import { signOut } from "@/app/(auth)/login/actions";
 import { parseTheme } from "@/lib/prefs";
 import { AppearanceSettings } from "./AppearanceSettings";
@@ -16,7 +17,7 @@ const DASHED_LINK =
 const TYPE_LABEL: Record<string, string> = { cash: "Efectivo", debit: "Débito", credit: "Crédito" };
 
 async function AccountWindow() {
-  const profile = await getProfile();
+  const [profile, email] = await Promise.all([getProfile(), getUserEmail()]);
   const name = profile.display_name?.trim() || "Mi cuenta";
   return (
     <Window title="cuenta.usr">
@@ -29,7 +30,7 @@ async function AccountWindow() {
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-[15px] font-bold">{name}</span>
-          <span className="text-xs text-(--muted)">Cuenta única · registros cerrados</span>
+          <span className="truncate text-xs text-(--muted)">{email ?? ""}</span>
         </span>
         <form action={signOut}>
           <button
