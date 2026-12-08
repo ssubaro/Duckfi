@@ -1,6 +1,8 @@
 -- Semilla solo para local/CI (db reset): usuario prefs de las pruebas e2e.
 -- NO va en seed.sql: el job qa corre seed.sql y esta contraseña es pública.
 begin;
+-- Sin datos iniciales del trigger handle_new_user: este seed trae los suyos.
+set local duckfi.skip_defaults = 'on';
 
 -- ---------------------------------------------------------------------------
 -- Usuario prefs: prefs@duckfi.test / prefs-duckfi-local. Lo usan las pruebas e2e
@@ -43,9 +45,10 @@ insert into public.categories (id, user_id, name, kind, color_index, icon) value
   ('d0c0f1d0-0000-4000-8000-0000000000d2', 'd0c0f1d0-0000-4000-8000-000000000002', 'Sueldo', 'income', 1, 'briefcase')
 on conflict (id) do nothing;
 
-insert into public.profiles (user_id, display_name, default_account_id, private_on_open, period_budget_cents) values
-  ('d0c0f1d0-0000-4000-8000-000000000002', 'Prefs', 'd0c0f1d0-0000-4000-8000-0000000000b1', false, 600000)
+insert into public.profiles (user_id, display_name, default_account_id, private_on_open, period_budget_cents, onboarded_at) values
+  ('d0c0f1d0-0000-4000-8000-000000000002', 'Prefs', 'd0c0f1d0-0000-4000-8000-0000000000b1', false, 600000, now())
 on conflict (user_id) do update set
+  onboarded_at = coalesce(public.profiles.onboarded_at, excluded.onboarded_at),
   display_name = excluded.display_name,
   default_account_id = excluded.default_account_id,
   private_on_open = excluded.private_on_open,
@@ -103,9 +106,10 @@ insert into public.account_categories (account_id, category_id, user_id) values
   ('d0c0f1d0-0000-4000-8000-000000000102', 'd0c0f1d0-0000-4000-8000-000000000113', 'd0c0f1d0-0000-4000-8000-000000000003')
 on conflict do nothing;
 
-insert into public.profiles (user_id, display_name, default_account_id, private_on_open) values
-  ('d0c0f1d0-0000-4000-8000-000000000003', 'Vales', 'd0c0f1d0-0000-4000-8000-000000000101', false)
+insert into public.profiles (user_id, display_name, default_account_id, private_on_open, onboarded_at) values
+  ('d0c0f1d0-0000-4000-8000-000000000003', 'Vales', 'd0c0f1d0-0000-4000-8000-000000000101', false, now())
 on conflict (user_id) do update set
+  onboarded_at = coalesce(public.profiles.onboarded_at, excluded.onboarded_at),
   display_name = excluded.display_name,
   default_account_id = excluded.default_account_id,
   private_on_open = excluded.private_on_open;
@@ -122,5 +126,11 @@ insert into public.budgets (id, user_id, category_id, period_type, limit_cents) 
   ('d0c0f1d0-0000-4000-8000-000000000131', 'd0c0f1d0-0000-4000-8000-000000000003', 'd0c0f1d0-0000-4000-8000-000000000111', 'quincena', 100000),
   ('d0c0f1d0-0000-4000-8000-000000000132', 'd0c0f1d0-0000-4000-8000-000000000003', 'd0c0f1d0-0000-4000-8000-000000000114', 'quincena', 50000)
 on conflict (id) do nothing;
+
+
+-- Código de invitación SOLO local/CI (este archivo no corre en qa): DUCKFI-LOCAL.
+insert into public.invite_codes (code_hash, note)
+values (encode(extensions.digest('DUCKFI-LOCAL', 'sha256'), 'hex'), 'solo local/CI')
+on conflict (code_hash) do nothing;
 
 commit;
