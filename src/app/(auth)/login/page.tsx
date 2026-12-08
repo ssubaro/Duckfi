@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { DuckMark } from "@/components/ui/DuckMark";
 import { LoginForm } from "./LoginForm";
 
@@ -13,9 +14,16 @@ export default function LoginPage() {
         <p className="text-[13px] text-(--muted)">Finanzas y hábitos · acceso privado</p>
       </div>
       <LoginForm />
+      <p className="text-center text-[13px]">
+        ¿Tienes un código de invitación?{" "}
+        <Link
+          href="/registro"
+          className="inline-flex min-h-11 items-center font-bold text-(--accent) underline underline-offset-4"
+        >
+          Crea tu cuenta
+        </Link>
+      </p>
       <p className="text-center text-[11px] leading-normal text-(--muted)">
-        Registro cerrado: solo existe tu cuenta.
-        <br />
         Tras 3 intentos fallidos el acceso se bloquea 15 min.
       </p>
     </main>
