@@ -1,6 +1,6 @@
 # CLAUDE.md — Duckfi
 
-App web privada (PWA) de finanzas personales y hábitos, un solo usuario, iPhone. Repo público y portafolio QA → dev. Spec: `docs/specs/2026-11-30-duckfi-design.md`. Planes: `docs/plans/`.
+App web privada (PWA) de finanzas personales y hábitos, para el dueño y conocidos con código de invitación (ADR 0003), iPhone. Repo público y portafolio QA → dev. Spec: `docs/specs/2026-11-30-duckfi-design.md`. Planes: `docs/plans/`.
 
 ## Stack
 
@@ -55,7 +55,7 @@ docs/  specs/ plans/ adr/
 - Nombres en inglés en código; textos de UI y docs en español.
 - TS estricto (`strict`, `noUncheckedIndexedAccess`). Server Actions + Zod.
 - Montos en centavos (`bigint` en BD); zona horaria `America/Mexico_City`; moneda MXN.
-- Toda tabla: `user_id uuid not null default auth.uid() references auth.users` + RLS `user_id = auth.uid()`.
+- Toda tabla: `user_id uuid not null default auth.uid() references auth.users` + RLS `user_id = auth.uid()`. Única excepción: `invite_codes` (configuración; RLS sin políticas para la app, ADR 0003).
 - Fuentes: DotGothic16 (solo números grandes), Space Grotesk (UI), Space Mono (barras de título/etiquetas).
 - Tokens de color exactamente como la tabla de §6 del spec (claro/oscuro).
 - Botones táctiles ≥ 44 px; `viewport-fit=cover` + `env(safe-area-inset-*)`.
