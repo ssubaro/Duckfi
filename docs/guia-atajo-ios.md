@@ -6,26 +6,28 @@ Las listas de este archivo aparecen igual en Duckfi, en **Ajustes › Atajo de i
 
 ## Configuración rápida (Atajo ya armado)
 
-El Atajo compartido no lleva ningún token: al instalarlo, el iPhone te pide el tuyo. Cómo se arma y publica ese Atajo: [`atajo-compartido.md`](atajo-compartido.md). El enlace se configura en `NEXT_PUBLIC_SHORTCUT_URL`; mientras esté vacío, la pantalla avisa que el Atajo listo todavía no está disponible.
+El Atajo compartido no lleva ningún token: al instalarlo, el iPhone te pide el tuyo y la dirección de tu Duckfi. Tus rubros y cuentas los trae de Duckfi, y sin internet guarda el gasto en el iPhone y lo envía después con su fecha real. Cómo se arma y publica ese Atajo: [`atajo-compartido.md`](atajo-compartido.md). El enlace se configura en `NEXT_PUBLIC_SHORTCUT_URL`; mientras esté vacío, la pantalla avisa que el Atajo listo todavía no está disponible.
 
 1. Toca «Generar token nuevo» y luego «Copiar». El token es la llave que deja al Atajo guardar tus gastos; solo se muestra una vez.
-2. Toca «Abrir el Atajo». Se abre la app Atajos con «Duckfi · gasto rápido» ya armado.
-3. Cuando el iPhone te lo pida, pega el token. Vuelve a Duckfi, toca «Copiar dirección» y pégala también. Luego escribe tus rubros separados por comas, igual que en Duckfi (por ejemplo Comida,Otros), y toca «Añadir atajo».
-4. En Ajustes del iPhone › Botón de Acción › Atajo, elige «Duckfi · gasto rápido». Listo: al presionarlo escribes el monto, eliges el rubro y el gasto se guarda en tu cuenta ★.
+2. Toca «Abrir el Atajo». Se abre la app Atajos con el Atajo de Duckfi ya armado.
+3. Cuando el iPhone te lo pida, pega el token. Vuelve a Duckfi, toca «Copiar dirección» y pégala también. Toca «Añadir atajo» y ábrelo una vez con internet para que traiga tus rubros y cuentas.
+4. En Ajustes del iPhone › Botón de Acción › Atajo, elige el Atajo de Duckfi. Al presionarlo escribes el monto, eliges el rubro y la cuenta, y listo. Sin internet también funciona: lo guarda en tu iPhone y lo envía la próxima vez que lo uses con conexión.
 
 ### Si algo falla
 
 El Atajo te avisa con un mensaje. Qué hacer según lo que diga:
 
 - «Token inválido»: el token cambió o se pegó incompleto. Genera uno nuevo aquí y vuelve a instalar el Atajo.
-- «No existe el rubro …»: el nombre no coincide con Duckfi. Reinstala el Atajo y escribe los rubros como aparecen en Ajustes › Rubros.
-- «Elige una cuenta para el Atajo»: marca una cuenta con ★ en Ajustes › Cuentas.
-- «Demasiadas capturas seguidas»: espera un minuto y vuelve a intentarlo.
-- Sin conexión o «No se guardó»: revisa en MOVS si el gasto ya aparece antes de volver a intentarlo, para no registrarlo dos veces.
+- «Abre el Atajo con internet la primera vez»: necesita conexión una vez para traer tus rubros y cuentas.
+- «Guardado sin conexión»: no había internet. El gasto quedó en tu iPhone y se envía solo la próxima vez que uses el Atajo con conexión; no lo registres otra vez.
+- «Se enviará después»: Duckfi no pudo guardarlo en ese momento. Sigue en tu iPhone y se reintenta la próxima vez, sin duplicarse.
+- «La fecha del gasto no es válida…»: ese gasto llevaba más de 30 días sin enviarse. Regístralo a mano en Duckfi con «+».
+- «No existe el rubro …» o «No existe la cuenta …»: lo borraste u ocultaste en Duckfi antes de que el gasto se enviara. Regístralo a mano en Duckfi con «+».
+- ¿No ves un rubro nuevo o una cuenta nueva? Aparece desde la siguiente vez que uses el Atajo con internet.
 
 ## Configuración manual
 
-En la pantalla esta parte está plegada en «Configuración manual». Sirve para armar el Atajo a mano (por ejemplo, para elegir la cuenta en cada gasto).
+En la pantalla esta parte está plegada en «Configuración manual». Sirve para armar un Atajo sencillo a mano, paso a paso. Este no guarda gastos sin internet.
 
 ### Antes de empezar
 

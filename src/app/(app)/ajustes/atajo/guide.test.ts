@@ -38,16 +38,27 @@ describe("guía rápida del Atajo (Atajo ya armado)", () => {
     expect(quick.indexOf("pega el token")).toBeLessThan(quick.indexOf("«Copiar dirección»"));
   });
 
-  it("pide los rubros separados por comas, con el nombre que tienen en Duckfi", () => {
-    expect(quick).toMatch(/rubros separados por comas/);
-    expect(quick).toContain("Comida,Otros");
+  it("no pide escribir rubros: el Atajo los trae de Duckfi y pregunta rubro y cuenta", () => {
+    expect(quick).not.toMatch(/separados por comas|Comida,Otros/);
+    expect(quick).toMatch(/eliges el rubro y la cuenta/);
+  });
+
+  it("explica que sin internet el gasto se guarda y se envía después", () => {
+    expect(quick).toMatch(/Sin internet también funciona/);
   });
 
   it("«Si algo falla» cubre los mensajes que muestra la notificación", () => {
     expect(quickHelp).toContain("«Token inválido»");
+    expect(quickHelp).toContain("«Guardado sin conexión»");
+    expect(quickHelp).toContain("«Se enviará después»");
+    expect(quickHelp).toContain("«La fecha del gasto no es válida");
+    expect(quickHelp).toContain("«Abre el Atajo con internet la primera vez»");
     expect(quickHelp).toContain("«No existe el rubro");
-    expect(quickHelp).toContain("espera un minuto");
-    expect(quickHelp).toMatch(/Sin conexión.*antes de volver a intentarlo/s);
+    expect(quickHelp).toMatch(/rubro nuevo/);
+  });
+
+  it("ya no pide revisar MOVS antes de reintentar: los pendientes no se duplican", () => {
+    expect(quickHelp).not.toMatch(/antes de volver a intentarlo/);
   });
 });
 
