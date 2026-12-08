@@ -142,10 +142,11 @@ Montos en **centavos (`bigint`)** para evitar errores de redondeo. Toda tabla ll
 |---|---|
 | `profiles` | user_id PK, display_name, theme (`light/dark/auto`), default_period (`quincena/mes`), private_on_open bool, ticker_paused bool, ant_threshold_cents |
 | `ui_prefs` | user_id, screen, window_order text[], minimized text[] |
-| `accounts` | id, name, type (`cash/debit/credit`), initial_balance_cents, archived |
+| `accounts` | id, name, type (`cash/debit/credit/voucher`; etiqueta "Vales"), initial_balance_cents, archived |
+| `account_categories` | account_id, category_id (PK compuesta) — rubros de gasto que una cuenta `voucher` puede pagar; un trigger en `transactions` rechaza otros (ver `docs/specs/2026-12-02-vales-design.md`) |
 | `categories` | id, name, kind (`income/expense`), color_index (0–5), icon, archived |
 | `transactions` | id, account_id, category_id, amount_cents (>0), kind (`income/expense`), occurred_at timestamptz, note, source (`web/api`), idempotency_key unique null, created_at |
-| `budgets` | id, category_id, period_type, limit_cents, unique(category_id, period_type) |
+| `budgets` | id, category_id, period_type, limit_cents, unique(user_id, category_id, period_type) |
 | `goals` | id, name, target_cents, target_date, archived |
 | `goal_contributions` | id, goal_id, amount_cents, contributed_at |
 | `recurring_payments` | id, name, amount_cents, frequency (`monthly/biweekly/yearly`), next_due_date, category_id, account_id |

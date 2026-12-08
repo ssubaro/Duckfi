@@ -1,29 +1,37 @@
 import { Window } from "@/components/ui/Window";
-import type { HabitStreakRow } from "@/lib/data/habits-view";
-import { streakLabel } from "@/lib/domain/habits";
+import { formatDelta } from "@/lib/domain/habits";
 
-/** Window "rachas.dat": current streak and record per active habit. */
-export function StreaksWindow({ rows }: { rows: HabitStreakRow[] }) {
+/**
+ * Window "rachas.dat" (HabitosRetro): three cells with the longest current streak, the record
+ * and the consistency points against last month. Each habit's own streak is in its checklist row.
+ */
+export function StreaksWindow({
+  current,
+  best,
+  delta,
+}: {
+  current: number;
+  best: number;
+  delta: number | null;
+}) {
+  const stats = [
+    { value: String(current), label: "Racha actual" },
+    { value: String(best), label: "Récord" },
+    { value: formatDelta(delta), label: "vs. mes ant." },
+  ];
   return (
-    <Window title="rachas.dat" variant="secondary">
-      {rows.length === 0 ? (
-        <p className="text-sm text-(--muted)">Sin hábitos activos.</p>
-      ) : (
-        <ul className="-my-2">
-          {rows.map((r) => (
-            <li
-              key={r.id}
-              className="flex min-h-11 items-center gap-3 border-b border-(--grid) py-1.5 last:border-b-0"
-            >
-              <span className="min-w-0 grow text-sm">{r.name}</span>
-              <span className="flex shrink-0 flex-col items-end text-xs text-(--muted)">
-                <span>Racha {streakLabel(r.current)}</span>
-                <span>Récord {streakLabel(r.best)}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+    <Window title="rachas.dat" collapsible={false}>
+      <dl className="-m-3 grid grid-cols-3">
+        {stats.map((s) => (
+          <div
+            key={s.label}
+            className="flex flex-col-reverse justify-end gap-0.5 border-r-2 border-(--line) p-2.5 last:border-r-0"
+          >
+            <dt className="text-[11px] text-(--muted)">{s.label}</dt>
+            <dd className="font-pixel text-[26px] leading-[1.1]">{s.value}</dd>
+          </div>
+        ))}
+      </dl>
     </Window>
   );
 }

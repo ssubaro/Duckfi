@@ -8,6 +8,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { generateCaptureToken } from "@/lib/tokens";
 import { accountInputSchema, categoryInputSchema } from "@/lib/validation/catalog";
 
+const MONTHLY_ERROR = "Escribe el monto mensual de los vales";
 const SAVE_ERROR = "No se pudo guardar. Intenta de nuevo.";
 const idSchema = z.uuid();
 // El tipo (gasto/ingreso) de un rubro no cambia después de crearlo: los movimientos ya lo usan.
@@ -70,16 +71,37 @@ export async function setCategoryArchived(id: string, archived: boolean): Promis
   return { ok: true };
 }
 
+/** 22023: la BD rechazó los rubros (vacío, no es de gasto o ajeno). */
+function accountDbError(error: { code?: string }): ActionResult {
+  return {
+    ok: false,
+    error: error.code === "22023" ? "Rubros no válidos para los vales" : SAVE_ERROR,
+  };
+}
+
+/** save_account espera p_id null al crear (mismo patrón que save_habit). */
+const NEW_ACCOUNT = null as unknown as string;
+
 export async function createAccount(input: unknown): Promise<ActionResult> {
   const parsed = accountInputSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
+  const monthly = parsed.data.monthlyAmountCents;
+  if (parsed.data.type === "voucher" && !(monthly !== undefined && monthly > 0)) {
+    return { ok: false, error: MONTHLY_ERROR };
+  }
   const supabase = await createServerSupabase();
-  const { error } = await supabase.from("accounts").insert({
-    name: parsed.data.name,
-    type: parsed.data.type,
-    initial_balance_cents: parsed.data.initialBalanceCents,
+  const { error } = await supabase.rpc("save_account", {
+    p_id: NEW_ACCOUNT,
+    p_name: parsed.data.name,
+    p_type: parsed.data.type,
+    // keepBalance solo aplica al editar: una cuenta nueva sin saldo empieza en 0.
+    p_initial_balance_cents: parsed.data.initialBalanceCents ?? 0,
+    p_category_ids: parsed.data.categoryIds,
+    // Solo Vales; en otros tipos la RPC recibe null (la firma lo exige sin tipar el null).
+    p_monthly_amount_cents: (parsed.data.monthlyAmountCents ?? null) as unknown as number,
+    p_renewal_day: (parsed.data.renewalDay ?? null) as unknown as number,
   });
-  if (error) return { ok: false, error: SAVE_ERROR };
+  if (error) return accountDbError(error);
   refresh();
   return { ok: true };
 }
@@ -90,17 +112,36 @@ export async function updateAccount(id: string, input: unknown): Promise<ActionR
   const parsed = accountInputSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase
-    .from("accounts")
-    .update({
-      name: parsed.data.name,
-      type: parsed.data.type,
-      initial_balance_cents: parsed.data.initialBalanceCents,
-    })
-    .eq("id", parsedId.data)
-    .select("id");
-  if (error) return { ok: false, error: SAVE_ERROR };
-  if (data.length === 0) return { ok: false, error: "Cuenta no encontrada" };
+  let balance = parsed.data.initialBalanceCents;
+  let monthly = parsed.data.monthlyAmountCents;
+  const isVoucher = parsed.data.type === "voucher";
+  // Vales guarda saldo inicial 0 (la RPC lo fuerza). Modo privado, campo vacío: se conserva el
+  // saldo (o el monto mensual) guardado.
+  if (isVoucher) balance = 0;
+  if (balance === undefined || (isVoucher && monthly === undefined)) {
+    const { data, error } = await supabase
+      .from("accounts")
+      .select("initial_balance_cents, monthly_amount_cents")
+      .eq("id", parsedId.data)
+      .maybeSingle();
+    if (error) return { ok: false, error: SAVE_ERROR };
+    if (!data) return { ok: false, error: "Cuenta no encontrada" };
+    balance ??= data.initial_balance_cents;
+    monthly ??= data.monthly_amount_cents ?? undefined;
+  }
+  if (isVoucher && !(monthly !== undefined && monthly > 0))
+    return { ok: false, error: MONTHLY_ERROR };
+  const { data, error } = await supabase.rpc("save_account", {
+    p_id: parsedId.data,
+    p_name: parsed.data.name,
+    p_type: parsed.data.type,
+    p_initial_balance_cents: balance,
+    p_category_ids: parsed.data.categoryIds,
+    p_monthly_amount_cents: (isVoucher ? (monthly ?? null) : null) as unknown as number,
+    p_renewal_day: (parsed.data.renewalDay ?? null) as unknown as number,
+  });
+  if (error) return accountDbError(error);
+  if (!data) return { ok: false, error: "Cuenta no encontrada" };
   refresh();
   return { ok: true };
 }

@@ -1,6 +1,16 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import Link from "next/link";
 import { describe, expect, it, vi } from "vitest";
 import { Window } from "./Window";
+
+const GRIP_ATTRIBUTES = {
+  role: "button",
+  tabIndex: 0,
+  "aria-disabled": false,
+  "aria-pressed": undefined,
+  "aria-roledescription": "ventana movible",
+  "aria-describedby": "instrucciones",
+};
 
 describe("Window", () => {
   it("muestra el título en la barra", () => {
@@ -144,9 +154,105 @@ describe("Window", () => {
     expect(bar.className).not.toContain("border-b-2");
   });
 
+  it("con dragHandle la barra recibe barListeners (sin onKeyDown) y evita la selección táctil", () => {
+    const onToggle = vi.fn();
+    const onTouchStart = vi.fn();
+    const onKeyDown = vi.fn();
+    render(
+      <Window
+        title="graficas.exe"
+        minimized={false}
+        onToggleMinimize={onToggle}
+        dragHandle={{
+          label: "Mover graficas.exe",
+          attributes: GRIP_ATTRIBUTES,
+          listeners: undefined,
+          barListeners: { onTouchStart, onKeyDown },
+        }}
+      >
+        x
+      </Window>,
+    );
+    const toggle = screen.getByRole("button", { name: "Minimizar graficas.exe" });
+    for (const cls of ["touch-manipulation", "select-none", "[-webkit-touch-callout:none]"]) {
+      expect(toggle.className).toContain(cls);
+    }
+    fireEvent.touchStart(toggle, { touches: [{ clientX: 1, clientY: 1 }] });
+    expect(onTouchStart).toHaveBeenCalledTimes(1);
+    // Space y Enter en la barra siguen siendo "minimizar": el teclado mueve desde el asa.
+    fireEvent.keyDown(toggle, { key: " ", code: "Space" });
+    expect(onKeyDown).not.toHaveBeenCalled();
+    fireEvent.click(toggle);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("con dragHandle.shouldIgnoreClick() en true el clic de la barra no alterna", () => {
+    const onToggle = vi.fn();
+    render(
+      <Window
+        title="graficas.exe"
+        minimized={false}
+        onToggleMinimize={onToggle}
+        dragHandle={{
+          label: "Mover graficas.exe",
+          attributes: GRIP_ATTRIBUTES,
+          listeners: undefined,
+          shouldIgnoreClick: () => true,
+        }}
+      >
+        x
+      </Window>,
+    );
+    const toggle = screen.getByRole("button", { name: "Minimizar graficas.exe" });
+    fireEvent.click(toggle);
+    expect(onToggle).not.toHaveBeenCalled();
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+  });
+
   it("sin dragHandle no hay botón Mover", () => {
     render(<Window title="graficas.exe">x</Window>);
     expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: /mover/i })).not.toBeInTheDocument();
+  });
+
+  it("con collapsible={false} la barra es un div de 32 px sin botón Minimizar y muestra el aside enlace", () => {
+    render(
+      <Window
+        title="presupuestos.txt"
+        collapsible={false}
+        aside={
+          <Link href="/metas/presupuestos" aria-label="Editar presupuestos">
+            editar ›
+          </Link>
+        }
+      >
+        contenido
+      </Window>,
+    );
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByText("⠿")).not.toBeInTheDocument();
+    expect(screen.queryByText("_")).not.toBeInTheDocument();
+    const link = screen.getByRole("link", { name: "Editar presupuestos" });
+    expect(link).toHaveAttribute("href", "/metas/presupuestos");
+    const bar = screen.getByText("presupuestos.txt").parentElement!;
+    expect(bar.tagName).toBe("DIV");
+    expect(bar.className).toContain("h-8");
+    expect(bar.className).toContain("bg-(--bar-primary)");
+    expect(bar).not.toHaveAttribute("aria-expanded");
+    expect(bar).toContainElement(link);
+    expect(screen.getByText("contenido")).toBeInTheDocument();
+  });
+
+  it("con collapsible={false} el cuerpo se ve aunque llegue minimized", () => {
+    render(
+      <Window title="metas.exe" variant="secondary" collapsible={false} minimized aside="$1,200">
+        contenido
+      </Window>,
+    );
+    expect(screen.getByText("contenido")).toBeInTheDocument();
+    expect(screen.getByText("$1,200")).toBeInTheDocument();
+    expect(screen.getByText("metas.exe").parentElement!.className).toContain(
+      "bg-(--bar-secondary)",
+    );
   });
 });

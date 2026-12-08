@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { TransactionForm } from "@/components/transactions/TransactionForm";
 import { getProfile, listAccounts, listCategories } from "@/lib/data/catalog";
+import { toFormAccounts } from "@/lib/data/form-account";
 import { getTransaction } from "@/lib/data/transactions";
 import {
   isPeriodClosed,
@@ -38,7 +39,7 @@ async function EditTransaction({ params }: { params: PageProps<"/movimientos/[id
   return (
     <TransactionForm
       categories={categories}
-      accounts={accounts}
+      accounts={toFormAccounts(accounts)}
       defaultAccountId={profile.default_account_id}
       closedPeriodWarning={closed}
       closeHref="/movimientos"

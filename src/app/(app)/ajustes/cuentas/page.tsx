@@ -1,14 +1,32 @@
 import { Suspense } from "react";
-import { getProfile, listAccounts } from "@/lib/data/catalog";
-import { AccountsEditor } from "../AccountsEditor";
+import { getProfile, listAccounts, listCategories } from "@/lib/data/catalog";
+import { isPrivate } from "@/lib/data/prefs";
+import { formatMXN } from "@/lib/domain/money";
+import { AccountsEditor, type AccountRow } from "../AccountsEditor";
 import { SettingsHeader } from "../SettingsHeader";
 
 async function Accounts() {
-  const [accounts, profile] = await Promise.all([
+  const [accounts, categories, profile, hidden] = await Promise.all([
     listAccounts({ includeArchived: true }),
+    listCategories({ includeArchived: true }),
     getProfile(),
+    isPrivate(),
   ]);
-  return <AccountsEditor accounts={accounts} defaultAccountId={profile.default_account_id} />;
+  // Modo privado: el saldo inicial y el monto mensual no viajan al cliente, solo su etiqueta "$■■■■".
+  const rows: AccountRow[] = accounts.map((a) => ({
+    ...a,
+    initial_balance_cents: hidden ? null : a.initial_balance_cents,
+    monthly_amount_cents: hidden ? null : a.monthly_amount_cents,
+    balanceLabel: formatMXN(a.initial_balance_cents, { hidden }),
+    monthlyLabel: formatMXN(a.monthly_amount_cents ?? 0, { hidden }),
+  }));
+  return (
+    <AccountsEditor
+      accounts={rows}
+      categories={categories}
+      defaultAccountId={profile.default_account_id}
+    />
+  );
 }
 
 export default function CuentasPage() {

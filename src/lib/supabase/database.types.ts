@@ -3,13 +3,49 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      account_categories: {
+        Row: {
+          account_id: string;
+          category_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          category_id: string;
+          user_id?: string;
+        };
+        Update: {
+          account_id?: string;
+          category_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "account_categories_account_id_user_id_fkey";
+            columns: ["account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "accounts";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "account_categories_category_id_user_id_fkey";
+            columns: ["category_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
       accounts: {
         Row: {
           archived: boolean;
           created_at: string;
           id: string;
           initial_balance_cents: number;
+          monthly_amount_cents: number | null;
           name: string;
+          renewal_day: number | null;
           type: string;
           user_id: string;
         };
@@ -19,7 +55,9 @@ export type Database = {
           created_at?: string;
           id?: string;
           initial_balance_cents?: number;
+          monthly_amount_cents?: number | null;
           name: string;
+          renewal_day?: number | null;
           type: string;
           user_id?: string;
         };
@@ -28,7 +66,9 @@ export type Database = {
           created_at?: string;
           id?: string;
           initial_balance_cents?: number;
+          monthly_amount_cents?: number | null;
           name?: string;
+          renewal_day?: number | null;
           type?: string;
           user_id?: string;
         };
@@ -92,6 +132,45 @@ export type Database = {
         };
         Relationships: [];
       };
+      budgets: {
+        Row: {
+          category_id: string;
+          created_at: string;
+          id: string;
+          limit_cents: number;
+          period_type: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category_id: string;
+          created_at?: string;
+          id?: string;
+          limit_cents: number;
+          period_type: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          category_id?: string;
+          created_at?: string;
+          id?: string;
+          limit_cents?: number;
+          period_type?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "budgets_category_id_user_id_fkey";
+            columns: ["category_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
       categories: {
         Row: {
           archived: boolean;
@@ -122,6 +201,73 @@ export type Database = {
           id?: string;
           kind?: string;
           name?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      goal_contributions: {
+        Row: {
+          amount_cents: number;
+          contributed_at: string;
+          created_at: string;
+          goal_id: string;
+          id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          contributed_at?: string;
+          created_at?: string;
+          goal_id: string;
+          id?: string;
+          user_id?: string;
+        };
+        Update: {
+          amount_cents?: number;
+          contributed_at?: string;
+          created_at?: string;
+          goal_id?: string;
+          id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "goal_contributions_goal_id_user_id_fkey";
+            columns: ["goal_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "goals";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      goals: {
+        Row: {
+          archived: boolean;
+          created_at: string;
+          id: string;
+          name: string;
+          target_cents: number;
+          target_date: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived?: boolean;
+          created_at?: string;
+          id?: string;
+          name: string;
+          target_cents: number;
+          target_date: string;
+          user_id?: string;
+        };
+        Update: {
+          archived?: boolean;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          target_cents?: number;
+          target_date?: string;
           user_id?: string;
         };
         Relationships: [];
@@ -402,10 +548,23 @@ export type Database = {
         }[];
       };
       record_login_failure: { Args: { p_email: string }; Returns: undefined };
+      save_account: {
+        Args: {
+          p_category_ids: string[];
+          p_id: string;
+          p_initial_balance_cents: number;
+          p_monthly_amount_cents: number;
+          p_name: string;
+          p_renewal_day: number;
+          p_type: string;
+        };
+        Returns: string;
+      };
       save_habit: {
         Args: { p_category_ids: string[]; p_id: string; p_name: string };
         Returns: string;
       };
+      voucher_allowed_names: { Args: { p_account_id: string }; Returns: string };
     };
     Enums: {
       [_ in never]: never;

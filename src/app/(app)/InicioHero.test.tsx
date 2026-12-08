@@ -16,11 +16,11 @@ describe("InicioHero", () => {
     expect(screen.getByText("1 día restante")).toBeInTheDocument();
   });
 
-  it("sin presupuesto: enlace a Ajustes en lugar del número", () => {
+  it("sin presupuesto: enlace a Presupuestos en lugar del número", () => {
     render(<InicioHero kind="current" availableCents={null} daysLeft={5} hidden={false} />);
     expect(screen.getByRole("link", { name: "Define tu presupuesto" })).toHaveAttribute(
       "href",
-      "/ajustes#presupuesto",
+      "/metas/presupuestos",
     );
     expect(screen.queryByText(/\$/)).not.toBeInTheDocument();
   });

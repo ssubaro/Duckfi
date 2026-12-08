@@ -25,6 +25,7 @@ type RpcResult =
       kind: "income" | "expense";
       account_name: string;
     }
+  | { status: "voucher_category"; allowed: string }
   | {
       status:
         | "unauthorized"
@@ -126,6 +127,8 @@ Deno.serve(async (req) => {
         return text(422, CAPTURE_ERRORS.unknownAccount(account ?? ""));
       case "no_default_account":
         return text(422, CAPTURE_ERRORS.noDefaultAccount);
+      case "voucher_category":
+        return text(422, CAPTURE_ERRORS.voucherCategory(result.allowed));
       default:
         console.error("capture_transaction unexpected status", {
           status: (result as { status?: unknown }).status,

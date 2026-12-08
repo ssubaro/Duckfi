@@ -4,8 +4,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import { Segmented } from "@/components/ui/Segmented";
 import { Window } from "@/components/ui/Window";
 import type { ActionResult } from "@/lib/action-result";
-import type { Account } from "@/lib/data/catalog";
-import { formatMXN } from "@/lib/domain/money";
+import type { Account, Category } from "@/lib/data/catalog";
 import { createAccount, setAccountArchived, setDefaultAccount, updateAccount } from "./actions";
 import {
   ACTION_BUTTON,
@@ -16,16 +15,34 @@ import {
   PRIMARY_BUTTON,
 } from "./catalog-ui";
 
-type AccountType = "cash" | "debit" | "credit";
+/**
+ * Cuenta tal como la manda la página: en modo privado el saldo y el monto mensual no viajan al
+ * cliente (null) y la fila usa balanceLabel / monthlyLabel, ya formateados en el servidor.
+ */
+export type AccountRow = Omit<Account, "initial_balance_cents" | "monthly_amount_cents"> & {
+  initial_balance_cents: number | null;
+  monthly_amount_cents: number | null;
+  balanceLabel: string;
+  /** Monto mensual formateado (solo Vales). */
+  monthlyLabel: string;
+};
+
+type AccountType = "cash" | "debit" | "credit" | "voucher";
 const TYPE_OPTIONS: { value: AccountType; label: string }[] = [
   { value: "cash", label: "Efectivo" },
   { value: "debit", label: "Débito" },
   { value: "credit", label: "Crédito" },
+  { value: "voucher", label: "Vales" },
 ];
-const TYPE_LABEL: Record<string, string> = { cash: "Efectivo", debit: "Débito", credit: "Crédito" };
+const TYPE_LABEL: Record<string, string> = {
+  cash: "Efectivo",
+  debit: "Débito",
+  credit: "Crédito",
+  voucher: "Vales",
+};
 
 function toAccountType(value: string | undefined): AccountType {
-  return value === "cash" || value === "credit" ? value : "debit";
+  return value === "cash" || value === "credit" || value === "voucher" ? value : "debit";
 }
 
 function centsToInput(cents: number): string {
@@ -37,34 +54,75 @@ function centsToInput(cents: number): string {
 
 function AccountForm({
   initial,
+  categories,
   idPrefix,
   submitLabel,
   onSubmit,
   onCancel,
 }: {
-  initial?: Account;
+  initial?: AccountRow;
+  /** Rubros de gasto no archivados (más los ya vinculados a la cuenta). */
+  categories: Category[];
   idPrefix: string;
   submitLabel: string;
   onSubmit: (input: {
     name: string;
     type: AccountType;
     initialBalance: string;
+    keepBalance?: boolean;
+    monthlyAmount: string;
+    keepMonthly?: boolean;
+    renewalDay: string;
+    categoryIds: string[];
   }) => Promise<ActionResult>;
   onCancel: () => void;
 }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [type, setType] = useState<AccountType>(toAccountType(initial?.type));
-  const [balance, setBalance] = useState(
-    initial ? centsToInput(initial.initial_balance_cents) : "",
+  // Editar en modo privado: el saldo guardado no llegó; vacío = conservarlo.
+  // Congelado al montar: un refresh RSC con la privacidad apagada no debe quitar keepBalance.
+  const [balanceHidden] = useState(
+    () => initial !== undefined && initial.initial_balance_cents === null,
   );
+  const [balance, setBalance] = useState(
+    initial?.initial_balance_cents != null ? centsToInput(initial.initial_balance_cents) : "",
+  );
+  // Igual para el monto mensual de Vales: oculto en modo privado, vacío = conservarlo.
+  const [monthlyHidden] = useState(
+    () => initial?.type === "voucher" && initial.monthly_amount_cents === null,
+  );
+  const [monthly, setMonthly] = useState(
+    initial?.monthly_amount_cents != null ? centsToInput(initial.monthly_amount_cents) : "",
+  );
+  const [renewalDay, setRenewalDay] = useState(
+    initial?.renewal_day != null ? String(initial.renewal_day) : "1",
+  );
+  const [categoryIds, setCategoryIds] = useState<string[]>(initial?.allowedCategoryIds ?? []);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  const choices = categories.filter(
+    (c) => c.kind === "expense" && (!c.archived || initial?.allowedCategoryIds.includes(c.id)),
+  );
+
+  function toggleCategory(id: string) {
+    setCategoryIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+  }
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const result = await onSubmit({ name, type, initialBalance: balance });
+      const result = await onSubmit({
+        name,
+        type,
+        initialBalance: type === "voucher" ? "" : balance,
+        monthlyAmount: type === "voucher" ? monthly : "",
+        renewalDay: type === "voucher" ? renewalDay : "",
+        categoryIds: type === "voucher" ? categoryIds : [],
+        ...(balanceHidden && { keepBalance: true }),
+        ...(monthlyHidden && { keepMonthly: true }),
+      });
       if (result.ok) onCancel();
       else setError(result.error);
     });
@@ -85,20 +143,83 @@ function AccountForm({
       <Field label="Tipo">
         <Segmented name="Tipo" options={TYPE_OPTIONS} value={type} onChange={setType} />
       </Field>
-      <Field
-        label="Saldo inicial"
-        htmlFor={`${idPrefix}-balance`}
-        hint="Opcional. En tarjeta de crédito, la deuda va en negativo (ej. -1,500)."
-      >
-        <input
-          id={`${idPrefix}-balance`}
-          value={balance}
-          onChange={(e) => setBalance(e.target.value)}
-          placeholder="0"
-          autoComplete="off"
-          className={FIELD_INPUT}
-        />
-      </Field>
+      {type === "voucher" && (
+        <fieldset className="flex flex-col gap-1">
+          <legend className="font-mono text-xs font-bold uppercase">Rubros permitidos</legend>
+          {choices.length === 0 ? (
+            <p className="text-sm text-(--muted)">Primero crea un rubro de gasto.</p>
+          ) : (
+            choices.map((c) => (
+              <label
+                key={c.id}
+                className="flex min-h-11 cursor-pointer items-center gap-2 border-2 border-(--line) bg-(--surface) px-3 text-sm font-semibold"
+              >
+                <input
+                  type="checkbox"
+                  checked={categoryIds.includes(c.id)}
+                  onChange={() => toggleCategory(c.id)}
+                  className="size-5 shrink-0 accent-(--accent)"
+                />
+                <span
+                  aria-hidden="true"
+                  className="size-2.5 shrink-0 border border-(--line)"
+                  style={{ background: `var(--cat-${c.color_index})` }}
+                />
+                <span className="min-w-0 truncate">{c.name}</span>
+              </label>
+            ))
+          )}
+        </fieldset>
+      )}
+      {type === "voucher" ? (
+        <>
+          <Field
+            label="Monto mensual"
+            htmlFor={`${idPrefix}-monthly`}
+            hint="Lo que te dan de vales cada mes."
+          >
+            <input
+              id={`${idPrefix}-monthly`}
+              value={monthly}
+              onChange={(e) => setMonthly(e.target.value)}
+              placeholder={monthlyHidden ? "Oculto en modo privado" : "1,500"}
+              inputMode="decimal"
+              autoComplete="off"
+              className={FIELD_INPUT}
+            />
+          </Field>
+          <Field
+            label="Día de renovación"
+            htmlFor={`${idPrefix}-renewal`}
+            hint="Del 1 al 28: el día del mes en que se renuevan."
+          >
+            <input
+              id={`${idPrefix}-renewal`}
+              value={renewalDay}
+              onChange={(e) => setRenewalDay(e.target.value)}
+              inputMode="numeric"
+              maxLength={2}
+              autoComplete="off"
+              className={FIELD_INPUT}
+            />
+          </Field>
+        </>
+      ) : (
+        <Field
+          label="Saldo inicial"
+          htmlFor={`${idPrefix}-balance`}
+          hint="Opcional. En tarjeta de crédito, la deuda va en negativo (ej. -1,500)."
+        >
+          <input
+            id={`${idPrefix}-balance`}
+            value={balance}
+            onChange={(e) => setBalance(e.target.value)}
+            placeholder={balanceHidden ? "Oculto en modo privado" : "0"}
+            autoComplete="off"
+            className={FIELD_INPUT}
+          />
+        </Field>
+      )}
       <FormError message={error} />
       <div className="flex gap-2">
         <button type="submit" disabled={pending} className={PRIMARY_BUTTON}>
@@ -114,14 +235,25 @@ function AccountForm({
 
 export function AccountsEditor({
   accounts,
+  categories,
   defaultAccountId,
 }: {
-  accounts: Account[];
+  accounts: AccountRow[];
+  /** Todos los rubros (incluye archivados: sus nombres se muestran en la fila). */
+  categories: Category[];
   defaultAccountId: string | null;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [rowError, setRowError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  const categoryName = new Map(categories.map((c) => [c.id, c.name]));
+  const allowedNames = (a: AccountRow) =>
+    a.allowedCategoryIds
+      .map((id) => categoryName.get(id))
+      .filter((n): n is string => n !== undefined)
+      .sort((x, y) => x.localeCompare(y, "es"))
+      .join(", ");
 
   const active = accounts.filter((a) => !a.archived);
   const archived = accounts.filter((a) => a.archived);
@@ -134,12 +266,13 @@ export function AccountsEditor({
     });
   }
 
-  function renderRow(a: Account) {
+  function renderRow(a: AccountRow) {
     if (editing === a.id) {
       return (
         <li key={a.id} className="border-b border-(--grid) py-3 last:border-b-0">
           <AccountForm
             initial={a}
+            categories={categories}
             idPrefix={`edit-${a.id}`}
             submitLabel="Guardar"
             onSubmit={(input) => updateAccount(a.id, input)}
@@ -154,7 +287,11 @@ export function AccountsEditor({
         <div className="flex items-baseline justify-between gap-2">
           <span className="min-w-0 truncate text-sm font-semibold">{a.name}</span>
           <span className="shrink-0 font-mono text-xs text-(--muted)">
-            {TYPE_LABEL[a.type] ?? a.type} · {formatMXN(a.initial_balance_cents)}
+            {TYPE_LABEL[a.type] ?? a.type}
+            {a.type === "voucher" && a.allowedCategoryIds.length > 0 && ` · ${allowedNames(a)}`}
+            {a.type === "voucher"
+              ? ` · ${a.monthlyLabel} al mes · renueva el día ${a.renewal_day}`
+              : ` · ${a.balanceLabel}`}
           </span>
         </div>
         {isDefault && (
@@ -208,6 +345,7 @@ export function AccountsEditor({
           <FormError message={rowError} />
           {editing === "new" ? (
             <AccountForm
+              categories={categories}
               idPrefix="new-account"
               submitLabel="Crear cuenta"
               onSubmit={createAccount}

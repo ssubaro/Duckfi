@@ -348,3 +348,71 @@ describe("Edge Function capture (Atajo iOS)", () => {
     expect(data).toEqual([]);
   });
 });
+
+describe("capture_transaction: cuenta de vales", () => {
+  const userIds: string[] = [];
+  let userId: string;
+  let token: string;
+
+  beforeAll(async () => {
+    const user = await createTestUser(uniqueEmail("capture-vales"));
+    userId = user.userId;
+    userIds.push(userId);
+
+    const { data: cats, error: catError } = await user.client
+      .from("categories")
+      .insert([
+        { name: "Comida", kind: "expense", color_index: 0 },
+        { name: "Súper", kind: "expense", color_index: 1 },
+        { name: "Transporte", kind: "expense", color_index: 2 },
+      ])
+      .select("id, name");
+    if (catError) throw catError;
+    const ids = (n: string) => cats.find((c) => c.name === n)!.id;
+
+    const { error } = await user.client.rpc("save_account", {
+      p_id: null as unknown as string,
+      p_name: "Vales",
+      p_type: "voucher",
+      p_initial_balance_cents: 0,
+      p_category_ids: [ids("Súper"), ids("Comida")],
+      p_monthly_amount_cents: 150000,
+      p_renewal_day: 1,
+    });
+    if (error) throw error;
+    ({ token } = await createToken(userId));
+  });
+
+  afterAll(async () => {
+    await deleteTestUsers(userIds);
+  });
+
+  // La Edge Function aún no traduce este status: se prueba la RPC con la llave de servicio.
+  async function rpc(category: string, key: string) {
+    const { data, error } = await adminClient().rpc("capture_transaction", {
+      p_token_hash: sha256Hex(token),
+      p_amount_cents: 5000,
+      p_category: category,
+      p_note: "",
+      p_idempotency_key: key,
+      p_account: "Vales",
+    });
+    if (error) throw error;
+    return data as Record<string, unknown>;
+  }
+
+  it("rubro no permitido → voucher_category con los rubros y sin fila", async () => {
+    const key = randomUUID();
+    expect(await rpc("Transporte", key)).toEqual({
+      status: "voucher_category",
+      allowed: "Comida, Súper",
+    });
+    expect(await rowsFor(userId, key)).toEqual([]);
+  });
+
+  it("rubro permitido → ok", async () => {
+    const key = randomUUID();
+    expect(await rpc("Comida", key)).toMatchObject({ status: "ok", account_name: "Vales" });
+    expect(await rowsFor(userId, key)).toHaveLength(1);
+  });
+});

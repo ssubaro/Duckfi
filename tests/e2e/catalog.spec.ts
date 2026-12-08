@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { loginAsDemo } from "./auth";
+import { FORMATTED_AMOUNT, loginAsDemo } from "./auth";
 
 const DEFAULT_SEED_ACCOUNT = "Débito Banco Pato";
 
@@ -94,6 +94,70 @@ test("cuentas: crear con saldo negativo, usar en el Atajo y archivar quita el pr
   await expect(page.getByRole("listitem").filter({ hasText: DEFAULT_SEED_ACCOUNT })).toContainText(
     "Usada en el Atajo",
   );
+});
+
+// El ojo es una cookie Secure: WebKit la descarta en http://localhost (ver inicio.spec.ts).
+test("cuentas: en modo privado el saldo inicial se oculta y editar no lo pierde", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium", "cookie de privacidad: solo chromium");
+  await loginAsDemo(page);
+  await open(page, "/ajustes/cuentas", "Cuentas");
+  const name = unique("Cuenta");
+  const renamed = `${name}-r`;
+
+  await page.getByRole("button", { name: "+ CUENTA" }).click();
+  await page.getByLabel("Nombre").fill(name);
+  await page.getByLabel("Saldo inicial").fill("1,500");
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: name })).toContainText("$1,500");
+
+  try {
+    // El ojo vive en el encabezado de Inicio; la cookie vale para toda la sesión.
+    await page.goto("/");
+    await page.getByRole("button", { name: "Ocultar montos" }).click();
+    await expect(page.getByRole("button", { name: "Mostrar montos" })).toBeVisible();
+
+    // Ni el HTML ni el payload RSC llevan saldos con formato.
+    expect(await (await page.request.get("/ajustes/cuentas")).text()).not.toMatch(
+      FORMATTED_AMOUNT,
+    );
+    await open(page, "/ajustes/cuentas", "Cuentas");
+    await expect(page.getByRole("listitem").filter({ hasText: name })).toContainText(
+      "Débito · $■■■■",
+    );
+
+    // Editar solo el nombre: el campo empieza vacío y el saldo guardado no cambia.
+    await page.getByRole("button", { name: `Editar ${name}` }).click();
+    const balance = page.getByLabel("Saldo inicial");
+    await expect(balance).toHaveValue("");
+    await expect(balance).toHaveAttribute("placeholder", "Oculto en modo privado");
+    await page.getByLabel("Nombre").fill(renamed);
+    await page.getByRole("button", { name: "Guardar" }).click();
+    const row = page.getByRole("listitem").filter({ hasText: renamed });
+    await expect(row).toContainText("$■■■■");
+
+    await page.goto("/");
+    await page.getByRole("button", { name: "Mostrar montos" }).click();
+    await expect(page.getByRole("button", { name: "Ocultar montos" })).toBeVisible();
+    await open(page, "/ajustes/cuentas", "Cuentas");
+    await expect(row).toContainText("Débito · $1,500");
+  } finally {
+    // Sale del modo privado si la prueba falló a medias y archiva la cuenta.
+    await page.goto("/");
+    const eye = page.getByRole("button", { name: /^(Mostrar|Ocultar) montos$/ });
+    await expect(eye).toBeVisible();
+    if ((await eye.getAttribute("aria-label")) === "Mostrar montos") {
+      await eye.click();
+      await expect(page.getByRole("button", { name: "Ocultar montos" })).toBeVisible();
+    }
+    await open(page, "/ajustes/cuentas", "Cuentas");
+    const archive = page.getByRole("button", { name: new RegExp(`^Archivar ${name}`) });
+    await archive.click();
+    await expect(
+      page.getByRole("region", { name: "Archivadas" }).getByText(new RegExp(`^${name}`)),
+    ).toBeVisible();
+  }
 });
 
 test("el largo máximo de los nombres coincide con el esquema", async ({ page }) => {

@@ -4,6 +4,17 @@ const publicEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.url(),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
   NEXT_PUBLIC_APP_ENV: z.enum(["local", "qa", "prod"]),
+  // Enlace de iCloud del Atajo ya armado (docs/atajo-compartido.md). Vacío = aún no publicado.
+  NEXT_PUBLIC_SHORTCUT_URL: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z
+      .string()
+      .regex(
+        /^https:\/\/www\.icloud\.com\/shortcuts\/[A-Za-z0-9]+$/,
+        "debe ser un enlace de iCloud de Atajos",
+      )
+      .optional(),
+  ),
 });
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
@@ -26,4 +37,5 @@ export const publicEnv: PublicEnv = parsePublicEnv({
   NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
+  NEXT_PUBLIC_SHORTCUT_URL: process.env.NEXT_PUBLIC_SHORTCUT_URL,
 });

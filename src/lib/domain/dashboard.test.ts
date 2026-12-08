@@ -21,9 +21,11 @@ const tx = (over: Partial<TxRow>): TxRow => ({
   occurredAt: "2026-11-10T18:00:00Z",
   note: null,
   source: "web",
+  categoryId: "00000000-0000-0000-0000-00000000c001",
   categoryName: "Comida",
   colorIndex: 0,
   accountName: "BBVA",
+  voucher: false,
   ...over,
 });
 const exp = (name: string, colorIndex: number, amountCents: number, at?: string) =>

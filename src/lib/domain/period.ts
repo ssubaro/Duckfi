@@ -2,6 +2,8 @@ export type PeriodType = "quincena" | "mes";
 /** Calendar date in Mexico City time, `YYYY-MM-DD`. */
 export type LocalDate = string;
 
+const WEEKDAYS_LONG = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+
 export interface Period {
   type: PeriodType;
   start: LocalDate;
@@ -77,6 +79,13 @@ export function periodLabel(p: Period): string {
   return `${start.day}–${end.day} ${MONTHS_SHORT[start.month - 1]} ${start.year}`;
 }
 
+/** "Lunes 30 de noviembre" (screen headers). */
+export function longDateLabel(d: LocalDate): string {
+  const { year, month, day } = parseDate(d);
+  const weekday = WEEKDAYS_LONG[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+  return `${weekday} ${day} de ${MONTHS_LONG[month - 1]}`;
+}
+
 interface WallTime {
   year: number;
   month: number;
@@ -137,6 +146,17 @@ export function periodToUtcRange(p: Period): { from: string; to: string } {
   const next = new Date(Date.UTC(year, month - 1, day + 1));
   const nextDate = fmt(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate());
   return { from: startOfDayUtc(p.start).toISOString(), to: startOfDayUtc(nextDate).toISOString() };
+}
+
+/** Rango UTC de fechas locales: `from` inclusivo (inicio de `start`), `to` exclusivo (inicio de `endExclusive`). */
+export function localRangeToUtc(
+  start: LocalDate,
+  endExclusive: LocalDate,
+): { from: string; to: string } {
+  return {
+    from: startOfDayUtc(start).toISOString(),
+    to: startOfDayUtc(endExclusive).toISOString(),
+  };
 }
 
 export function localDateOf(instant: string | Date): LocalDate {

@@ -8,9 +8,12 @@ export interface TxRow {
   occurredAt: string;
   note: string | null;
   source: "web" | "api";
+  categoryId: string;
   categoryName: string;
   colorIndex: number;
   accountName: string;
+  /** true si la cuenta es de vales: no es dinero libre. */
+  voucher: boolean;
 }
 
 export type TxFilter = "todos" | "gastos" | "ingresos" | "iphone";
@@ -46,6 +49,11 @@ export function groupByLocalDay(rows: TxRow[]): { date: LocalDate; rows: TxRow[]
     else groups.set(date, [r]);
   }
   return [...groups].map(([date, list]) => ({ date, rows: list }));
+}
+
+/** Filas que no son de vales: las únicas que cuentan para el dinero libre. */
+export function freeRows(rows: readonly TxRow[]): TxRow[] {
+  return rows.filter((r) => !r.voucher);
 }
 
 export function totals(rows: TxRow[]): { incomeCents: number; expenseCents: number } {

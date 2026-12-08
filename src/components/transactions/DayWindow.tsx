@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { ValesTag } from "@/components/ui/ValesTag";
 import { Window } from "@/components/ui/Window";
 import { formatMXN } from "@/lib/domain/money";
 import { toDateTimeLocalInput, type LocalDate } from "@/lib/domain/period";
-import { dayTitle, totals, type TxRow } from "@/lib/domain/transactions";
+import { dayTitle, freeRows, totals, type TxRow } from "@/lib/domain/transactions";
 
 function signed(r: TxRow, hidden: boolean): string {
   // Oculto: solo $■■■■, igual que los totales (formatMXN no pone signo al ocultar).
@@ -21,7 +22,7 @@ export function DayWindow({
   /** Modo privado: los montos salen como $■■■■ (resuelto en el servidor). */
   hidden?: boolean;
 }) {
-  const t = totals(rows);
+  const t = totals(freeRows(rows));
   return (
     <Window title={dayTitle(date)} aside={formatMXN(t.incomeCents - t.expenseCents, { hidden })}>
       <ul className="-my-3">
@@ -49,6 +50,7 @@ export function DayWindow({
                     IPHONE
                   </span>
                 )}
+                {r.voucher && <ValesTag />}
                 <span
                   className={`text-[15px] font-bold whitespace-nowrap ${r.kind === "income" ? "text-(--up)" : ""}`}
                 >

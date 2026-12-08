@@ -152,6 +152,20 @@ describe("RLS y esquema inicial", () => {
     expect(error?.code).toBe("23514");
   });
 
+  it.each(["budgets", "goals", "goal_contributions"])(
+    "anon no tiene privilegios sobre %s",
+    async (table) => {
+      const sql = postgres(inject("supabase").dbUrl, { max: 1 });
+      try {
+        const [{ allowed }] = await sql<[{ allowed: boolean }]>`
+          select has_table_privilege('anon', ${"public." + table}, 'select') as allowed`;
+        expect(allowed).toBe(false);
+      } finally {
+        await sql.end();
+      }
+    },
+  );
+
   it.each([
     ["2026-02-20", "quincena", "2026-02-16", "2026-02-28"],
     ["2028-02-20", "quincena", "2028-02-16", "2028-02-29"],

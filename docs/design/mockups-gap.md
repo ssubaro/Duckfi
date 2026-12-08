@@ -43,11 +43,36 @@ Inicio (`/`). Referencia: `DashRetro.dc.html` (claro) y `DashOscuro.dc.html` (os
   - Fila de periodo a 6 px del encabezado: `Segmented` QUINCENA/MES y flechas de 36 px.
   - Franja "PERIODO CERRADO · SOLO LECTURA": borde de 2 px, superficie, padding 6/6/6/10, Space Mono 12 px bold; botón "VOLVER A HOY" en acento con Space Mono 11 px.
   - Hero: etiqueta de 15 px bold (10 px arriba en el periodo actual, 4 px en uno cerrado), valor en DotGothic de 54 px con `line-height: 1` y subtexto de 12 px en `--muted`. "Disponible hoy" en `--accent` (o `--warn` si es negativo); "Resultado del periodo" con signo en `--up` (o `--warn`).
-  - Ventanas a 12 px entre sí, barra principal de 32 px con asa ⠿; `resumen.dat` en rejilla de 2×2 con bordes de 2 px, celdas con padding 8/10, etiqueta de 12 px en `--muted`, valor en DotGothic de 21 px y nota de 12 px semibold.
+  - Ventanas a 12 px entre sí, barra principal de 32 px con asa ⠿; `resumen.dat` en rejilla de 2×2 con bordes de 2 px, celdas con padding 8/10, etiqueta de 12 px en `--muted`, valor en DotGothic de 21 px y nota de 12 px semibold; el 4.º KPI es "Para metas" (F4).
+  - `presupuestos.txt` (F4), última ventana (orden h, g, r, b): barra de 32 px, filas de 13 px con cuadro de color de 10 px y % en bold (`--warn` con "· cerca"/"· excedido"), barra de 10 celdas de 9 px a 3 px; las 5 líneas de mayor % y "y N más en Metas ›".
   - Pato oficial de fondo: celda de 13 px (260×377), `right: -28px`, `top: 96px`, opacidad 0.16, detrás de las ventanas y recortado sin scroll horizontal.
 - **Diferencias aceptadas:**
   - "VOLVER A HOY" mide 44 px de alto (el mockup usa 32) por la regla de 44 px; la franja queda más alta.
   - El pato se coloca a 96 px del contenedor de la pantalla, que empieza debajo del espacio de la insignia de ambiente; en el mockup el marco empieza en la Dynamic Island y la cinta de avisos, así que el pato queda algo más abajo respecto al hero.
-  - El KPI "Neto" ocupa el lugar de "Para metas" hasta la F4.
   - `Segmented` con opciones de 12 px de padding lateral (mockup 10 px) y etiqueta de periodo de 92 px mínimo (mockup 84 px): son los componentes compartidos con Movimientos.
-- **Se difiere:** cinta de avisos (F6), `hábitos_hoy` (F3), `presupuestos.txt` (F4) y `por_pagar` (F5).
+- **Se difiere:** cinta de avisos (F6) y `por_pagar` (F5).
+
+## Pantallas de F4
+
+Presupuestos y metas (`/metas`) y sus editores. Referencia: `MetasRetro.dc.html` (claro y, con `dark: true`, oscuro). Valores medidos, desviaciones y editores sin mockup: ver [`metas.md`](metas.md).
+
+- **Coincide:** encabezado (h1 26 px + ojo), píldora de periodo con la etiqueta a la derecha, hero "Te quedan" (DotGothic16 44 px en `accent`, % de 28 px, barra apilada de 14 px con fondo `empty`), `presupuestos.txt` (barra 32 px con "editar ›" de 32 px, filas de 40 px) y `metas.exe` (gráfica de 340×120, selector del simulador), ventanas a 12 px.
+- **Diferencias aceptadas:** botones del simulador de 44 px; segmento "Sin presupuesto"; nombre de meta como enlace; "+ META" y "Metas archivadas (N)" al pie de `metas.exe`; etiqueta de periodo con año.
+- **Se difiere:** `compromisos.dat` (F5).
+
+### Hábitos
+
+Pantalla `/habitos`, alineada en la F4 con `HabitosRetro.dc.html` (la F3 se hizo sin él). Valores medidos y desviaciones: ver [`habitos.md`](habitos.md).
+
+- **Coincide:** encabezado (h1 26 px, fecha de 13 px en `muted`, ojo y "+" de 44 px en `accent`); `hoy · N/M` con barra principal y %, filas de 58 px con casilla de 24 px, nombre de 15 px semibold, chips de rubro de 11 px (o "Sin rubro") y racha "Nd" con flama en `warn`/`muted`; `constancia.exe` (barra secundaria con %, rejilla con `gap` de 3 px, pie "SEP → NOV" y "Menos … Más"); `rachas.dat` (3 celdas en DotGothic16 de 26 px: Racha actual, Récord, vs. mes ant.); `habitos_x_dinero.dat` (filas de 13 px con monto `/día` en bold, barras de 12 px `up`/`warn` y frase con el % en `<strong>`); ventanas fijas (sin minimizar) a 12 px.
+- **Diferencias aceptadas:** se conserva EDITAR HÁBITOS al final; la frase y las etiquetas de `habitos_x_dinero.dat` usan el texto de la F3 ("días con/sin «X»") porque el del mockup conjuga el nombre del hábito; casilla con `role="checkbox"`/`aria-checked` en vez de `aria-pressed`; columnas del heatmap = semanas de lunes a domingo y el rango de meses termina en el mes de hoy; sin datos suficientes se muestra el hábito y la frase sin barras.
+- **Se difiere:** nada.
+
+## Vales (sin mockup)
+
+Diseño completo en `docs/specs/2026-12-02-vales-design.md`. Se hace con los patrones existentes:
+
+- **Ajustes › `cuentas.dat`:** tipo "Vales"; al elegirlo aparece una fila de casillas con los rubros de gasto permitidos (mínimo uno), de 44 px.
+- **Inicio › `vales.dat`:** ventana minimizable y reordenable como las demás, solo si hay una cuenta Vales activa. Fila `Te quedan $X de $Y` con `Se renuevan el {d} {mes}` (monto mensual que se renueva el día configurado) y, por rubro de vales, gastado con vales (barra de 10 celdas si hay presupuesto, `$300 de $1,000`). Respeta el modo privado.
+- **Etiqueta `VALES`** (mismo estilo que `IPHONE`) en las filas de Movimientos de cuentas Vales y en los rubros de vales de `presupuestos.txt` (Inicio, `/metas` y su editor).
+- **Nuevo movimiento:** con cuenta Vales y GASTO, la rejilla `rubro.sel` muestra solo los rubros permitidos.

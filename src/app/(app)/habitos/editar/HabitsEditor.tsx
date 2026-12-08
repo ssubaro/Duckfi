@@ -127,9 +127,18 @@ function HabitForm({
   );
 }
 
-export function HabitsEditor({ habits, categories }: { habits: Habit[]; categories: Category[] }) {
+export function HabitsEditor({
+  habits,
+  categories,
+  startNew = false,
+}: {
+  habits: Habit[];
+  categories: Category[];
+  /** Abre el alta al cargar (botón "Nuevo hábito" de /habitos). */
+  startNew?: boolean;
+}) {
   // "new" = alta abierta; un id = fila en edición; null = nada abierto.
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(startNew ? "new" : null);
   const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
   const [rowError, setRowError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
