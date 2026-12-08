@@ -18,16 +18,22 @@ async function generate(page: Page): Promise<void> {
 const MUTATES_DEMO = "muta estado compartido del demo";
 test.describe.configure({ mode: "serial" });
 
-test("la guía completa está en la pantalla, con clave que cambia en cada ejecución", async ({
-  page,
-}) => {
+test("pasos simples a la vista; la guía manual completa queda plegada", async ({ page }) => {
   await loginAsDemo(page);
   await openAtajo(page);
-  const guide = page.locator("ol");
-  await expect(guide.getByText(/Fecha actual y luego Formatear fecha/)).toBeVisible();
-  await expect(guide.getByText(/^Número aleatorio: entre 1 y 999999999./)).toBeVisible();
+  const quick = page.getByRole("list", { name: "Pasos para configurar el Atajo" });
+  await expect(quick.getByRole("listitem")).toHaveCount(4);
+  await expect(quick.getByText(/Botón de Acción/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copiar dirección" })).toBeVisible();
+  await expect(page.getByText("«Token inválido»", { exact: false }).first()).toBeVisible();
+
+  const manual = page.locator("details");
+  await expect(manual.getByText(/Fecha actual y luego Formatear fecha/)).toBeHidden();
+  await manual.getByText("Configuración manual").click();
+  await expect(manual.getByText(/Fecha actual y luego Formatear fecha/)).toBeVisible();
+  await expect(manual.getByText(/^Número aleatorio: entre 1 y 999999999./)).toBeVisible();
+  await expect(manual.getByText(/revisa MOVS › filtro iPhone/)).toBeVisible();
   await expect(page.getByText(/UUID/)).toHaveCount(0);
-  await expect(page.getByText(/revisa MOVS › filtro iPhone/)).toBeVisible();
 });
 
 test("generar token lo muestra una vez y al recargar ya no", async ({ page }, testInfo) => {
@@ -70,6 +76,9 @@ for (const colorScheme of ["light", "dark"] as const) {
       ).toEqual([]);
     };
 
+    await check();
+    await page.locator("details").getByText("Configuración manual").click();
+    await expect(page.getByText(/Fecha actual y luego Formatear fecha/)).toBeVisible();
     await check();
     // El estado con token recién generado se revisa solo en chromium (regenerar muta el demo).
     if (testInfo.project.name === "chromium") {
