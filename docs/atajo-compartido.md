@@ -23,7 +23,33 @@ Los archivos viven en iCloud Drive › Atajos › Duckfi y solo tienen montos, r
 - Los nombres de las acciones pueden variar un poco según la versión de iOS. Busca cada acción con la lupa del editor.
 - Al agregar **Si**, el editor pone solo «De lo contrario» y «Fin del si». Al agregar **Repetir con cada**, pone solo «Fin de repetir». Aquí aparecen numerados para que sepas dónde va cada acción, pero no se arrastran.
 - Para usar una variable o el resultado de una acción, toca el campo y elígela en la barra de variables («Seleccionar variable»).
-- En cada **Obtener archivo** desactiva «Mostrar selector de documentos» y **desactiva «Error si no se encuentra»**. En cada **Guardar archivo** desactiva «Preguntar dónde guardar» y **activa «Sobrescribir si el archivo existe»**.
+- **Crea la carpeta antes de empezar:** app **Archivos** › iCloud Drive › **Atajos** (*Shortcuts*) › nueva carpeta **Duckfi**.
+- **Obtener archivo** (*Get File from Folder*): aparece como «Get *File Path* from *Shortcuts*». Deja la carpeta en **Atajos/Shortcuts**, escribe la ruta (por ejemplo `Duckfi/opciones.json`) y, con la flechita **›**, **desactiva «Error si no se encuentra» (*Error If Not Found*)**. La primera vez el archivo no existe y el Atajo no debe detenerse.
+- **Guardar archivo** (*Save File*): desactiva «Preguntar dónde guardar» (*Ask Where to Save*), escribe la ruta en **Subruta** (*Subpath*) y **activa «Sobrescribir si el archivo existe» (*Overwrite If File Exists*)**.
+- Cada acción trae su nombre en español y, en cursiva, en inglés, por si tu iPhone está en inglés. El glosario de abajo traduce las opciones y condiciones.
+
+## Glosario (iPhone en inglés)
+
+| En la guía | En inglés |
+|---|---|
+| tiene algún valor / no tiene ningún valor | has any value / does not have any value |
+| es / empieza con | is / begins with |
+| Resultado del Si | If Result |
+| Detalles de la red · Wi-Fi › Nombre de la red | Network Details · Wi-Fi › Network Name |
+| Red celular › Tecnología de radio | Cellular › Radio Technology |
+| Contenido de la URL | Contents of URL |
+| Mostrar más · Método · Encabezados · Cuerpo de la solicitud · Archivo | Show More · Method · Headers · Request Body · File |
+| Valor del diccionario · Clave | Dictionary Value · Key |
+| Entrada proporcionada · Número | Provided Input · Number |
+| Elemento elegido · Mensaje | Chosen Item · Prompt |
+| Recuento · Primer elemento | Count · First Item |
+| Fecha formateada · «Incluir hora ISO 8601» | Formatted Date · Include ISO 8601 Time |
+| Texto dividido · Personalizado · Saltos de línea | Split Text · Custom · New Lines |
+| Elemento de repetición | Repeat Item |
+| Coincidencias · Patrón | Matches · Pattern |
+| Texto combinado | Combined Text |
+| Confirmar antes de eliminar | Confirm Before Deleting |
+| Archivos › iCloud Drive › Atajos | Files › iCloud Drive › Shortcuts |
 
 ## 1. Acciones, en orden
 
@@ -31,73 +57,73 @@ Los archivos viven en iCloud Drive › Atajos › Duckfi y solo tienen montos, r
 
 | # | Acción | Configuración |
 |---|---|---|
-| 1 | **Texto** | `PEGA_AQUI_TU_TOKEN` |
-| 2 | **Establecer variable** | `Token` = Texto (1) |
-| 3 | **Texto** | `https://<tu-proyecto>.supabase.co/functions/v1/capture` (la dirección de producción; no es secreta) |
-| 4 | **Establecer variable** | `Direccion` = Texto (3) |
+| 1 | **Texto** · *Text* | `PEGA_AQUI_TU_TOKEN` |
+| 2 | **Establecer variable** · *Set Variable* | `Token` = Texto (1) |
+| 3 | **Texto** · *Text* | `https://<tu-proyecto>.supabase.co/functions/v1/capture` (la dirección de producción; no es secreta) |
+| 4 | **Establecer variable** · *Set Variable* | `Direccion` = Texto (3) |
 
 ### B · ¿Hay internet?
 
 | # | Acción | Configuración |
 |---|---|---|
-| 5 | **Obtener detalles de la red** | Wi-Fi › Nombre de la red |
-| 6 | **Si** | Detalles de la red (5) **tiene algún valor** |
-| 7 | &nbsp;&nbsp;**Texto** | `sí` |
-| 8 | **De lo contrario** | |
-| 9 | &nbsp;&nbsp;**Obtener detalles de la red** | Red celular › Tecnología de radio |
-| 10 | &nbsp;&nbsp;**Si** | Detalles de la red (9) **tiene algún valor** |
-| 11 | &nbsp;&nbsp;&nbsp;&nbsp;**Texto** | `sí` |
-| 12 | &nbsp;&nbsp;**De lo contrario** | |
-| 13 | &nbsp;&nbsp;&nbsp;&nbsp;**Texto** | `no` |
-| 14 | &nbsp;&nbsp;**Fin del si** | |
-| 15 | **Fin del si** | |
-| 16 | **Establecer variable** | `Conectado` = Resultado del Si (15) |
+| 5 | **Obtener detalles de la red** · *Get Network Details* | Wi-Fi › Nombre de la red |
+| 6 | **Si** · *If* | Detalles de la red (5) **tiene algún valor** |
+| 7 | &nbsp;&nbsp;**Texto** · *Text* | `sí` |
+| 8 | **De lo contrario** · *Otherwise* | |
+| 9 | &nbsp;&nbsp;**Obtener detalles de la red** · *Get Network Details* | Red celular › Tecnología de radio |
+| 10 | &nbsp;&nbsp;**Si** · *If* | Detalles de la red (9) **tiene algún valor** |
+| 11 | &nbsp;&nbsp;&nbsp;&nbsp;**Texto** · *Text* | `sí` |
+| 12 | &nbsp;&nbsp;**De lo contrario** · *Otherwise* | |
+| 13 | &nbsp;&nbsp;&nbsp;&nbsp;**Texto** · *Text* | `no` |
+| 14 | &nbsp;&nbsp;**Fin del si** · *End If* | |
+| 15 | **Fin del si** · *End If* | |
+| 16 | **Establecer variable** · *Set Variable* | `Conectado` = Resultado del Si (15) |
 
 ### C · Rubros y cuentas
 
 | # | Acción | Configuración |
 |---|---|---|
-| 17 | **Obtener archivo** | Ruta `Duckfi/opciones.json` |
-| 18 | **Si** | Archivo (17) **no tiene ningún valor** (primera vez) |
-| 19 | &nbsp;&nbsp;**Si** | `Conectado` **es** `no` |
-| 20 | &nbsp;&nbsp;&nbsp;&nbsp;**Mostrar notificación** | `Abre el Atajo con internet la primera vez.` |
-| 21 | &nbsp;&nbsp;&nbsp;&nbsp;**Detener este atajo** | |
-| 22 | &nbsp;&nbsp;**Fin del si** | (deja vacío su «De lo contrario») |
-| 23 | &nbsp;&nbsp;**Obtener contenido de URL** | URL: `Direccion`. Método **GET**. Encabezado `Authorization` = `Bearer ` (con un espacio) + `Token` |
-| 24 | &nbsp;&nbsp;**Obtener valor del diccionario** | Clave `categories` en Contenido de la URL (23) |
-| 25 | &nbsp;&nbsp;**Si** | Valor del diccionario (24) **no tiene ningún valor** |
-| 26 | &nbsp;&nbsp;&nbsp;&nbsp;**Mostrar notificación** | Contenido de la URL (23) (por ejemplo «Token inválido…») |
-| 27 | &nbsp;&nbsp;&nbsp;&nbsp;**Detener este atajo** | |
-| 28 | &nbsp;&nbsp;**Fin del si** | |
-| 29 | &nbsp;&nbsp;**Guardar archivo** | Contenido de la URL (23) en `Duckfi/opciones.json` |
-| 30 | **Fin del si** | |
-| 31 | **Obtener archivo** | Ruta `Duckfi/opciones.json` |
-| 32 | **Obtener diccionario de entrada** | Archivo (31) |
-| 33 | **Establecer variable** | `Opciones` = Diccionario (32) |
+| 17 | **Obtener archivo** · *Get File from Folder* | Ruta `Duckfi/opciones.json` |
+| 18 | **Si** · *If* | Archivo (17) **no tiene ningún valor** (primera vez) |
+| 19 | &nbsp;&nbsp;**Si** · *If* | `Conectado` **es** `no` |
+| 20 | &nbsp;&nbsp;&nbsp;&nbsp;**Mostrar notificación** · *Show Notification* | `Abre el Atajo con internet la primera vez.` |
+| 21 | &nbsp;&nbsp;&nbsp;&nbsp;**Detener este atajo** · *Stop This Shortcut* | |
+| 22 | &nbsp;&nbsp;**Fin del si** · *End If* | (deja vacío su «De lo contrario») |
+| 23 | &nbsp;&nbsp;**Obtener contenido de URL** · *Get Contents of URL* | URL: `Direccion`. Método **GET**. Encabezado `Authorization` = `Bearer ` (con un espacio) + `Token` |
+| 24 | &nbsp;&nbsp;**Obtener valor del diccionario** · *Get Dictionary Value* | Clave `categories` en Contenido de la URL (23) |
+| 25 | &nbsp;&nbsp;**Si** · *If* | Valor del diccionario (24) **no tiene ningún valor** |
+| 26 | &nbsp;&nbsp;&nbsp;&nbsp;**Mostrar notificación** · *Show Notification* | Contenido de la URL (23) (por ejemplo «Token inválido…») |
+| 27 | &nbsp;&nbsp;&nbsp;&nbsp;**Detener este atajo** · *Stop This Shortcut* | |
+| 28 | &nbsp;&nbsp;**Fin del si** · *End If* | |
+| 29 | &nbsp;&nbsp;**Guardar archivo** · *Save File* | Contenido de la URL (23) en `Duckfi/opciones.json` |
+| 30 | **Fin del si** · *End If* | |
+| 31 | **Obtener archivo** · *Get File from Folder* | Ruta `Duckfi/opciones.json` |
+| 32 | **Obtener diccionario de entrada** · *Get Dictionary from Input* | Archivo (31) |
+| 33 | **Establecer variable** · *Set Variable* | `Opciones` = Diccionario (32) |
 
 ### D · El gasto
 
 | # | Acción | Configuración |
 |---|---|---|
-| 34 | **Pedir entrada** | Pregunta `¿Cuánto gastaste?`, tipo **Número** |
-| 35 | **Establecer variable** | `Monto` = Entrada proporcionada (34) |
-| 36 | **Obtener valor del diccionario** | Clave `categories` en `Opciones` |
-| 37 | **Elegir de la lista** | Valor del diccionario (36). Mensaje `¿En qué?` |
-| 38 | **Establecer variable** | `Rubro` = Elemento elegido (37) |
-| 39 | **Obtener valor del diccionario** | Clave `accounts` en `Opciones` |
-| 40 | **Establecer variable** | `Cuentas` = Valor del diccionario (39) |
-| 41 | **Contar** | Elementos en `Cuentas` |
-| 42 | **Si** | Recuento (41) **es** `1` |
-| 43 | &nbsp;&nbsp;**Obtener elemento de la lista** | Primer elemento de `Cuentas` |
-| 44 | **De lo contrario** | |
-| 45 | &nbsp;&nbsp;**Elegir de la lista** | `Cuentas`. Mensaje `¿Con qué pagaste?` |
-| 46 | **Fin del si** | |
-| 47 | **Establecer variable** | `Cuenta` = Resultado del Si (46) |
-| 48 | **Fecha actual** | |
-| 49 | **Formatear fecha** | Fecha actual (48), formato **ISO 8601**, «Incluir hora ISO 8601» activado |
-| 50 | **Número aleatorio** | Entre `1` y `999999999` |
-| 51 | **Diccionario** | Ver abajo |
-| 52 | **Establecer variable** | `Gasto` = Diccionario (51) |
+| 34 | **Pedir entrada** · *Ask for Input* | Pregunta `¿Cuánto gastaste?`, tipo **Número** |
+| 35 | **Establecer variable** · *Set Variable* | `Monto` = Entrada proporcionada (34) |
+| 36 | **Obtener valor del diccionario** · *Get Dictionary Value* | Clave `categories` en `Opciones` |
+| 37 | **Elegir de la lista** · *Choose from List* | Valor del diccionario (36). Mensaje `¿En qué?` |
+| 38 | **Establecer variable** · *Set Variable* | `Rubro` = Elemento elegido (37) |
+| 39 | **Obtener valor del diccionario** · *Get Dictionary Value* | Clave `accounts` en `Opciones` |
+| 40 | **Establecer variable** · *Set Variable* | `Cuentas` = Valor del diccionario (39) |
+| 41 | **Contar** · *Count* | Elementos en `Cuentas` |
+| 42 | **Si** · *If* | Recuento (41) **es** `1` |
+| 43 | &nbsp;&nbsp;**Obtener elemento de la lista** · *Get Item from List* | Primer elemento de `Cuentas` |
+| 44 | **De lo contrario** · *Otherwise* | |
+| 45 | &nbsp;&nbsp;**Elegir de la lista** · *Choose from List* | `Cuentas`. Mensaje `¿Con qué pagaste?` |
+| 46 | **Fin del si** · *End If* | |
+| 47 | **Establecer variable** · *Set Variable* | `Cuenta` = Resultado del Si (46) |
+| 48 | **Fecha actual** · *Current Date* | |
+| 49 | **Formatear fecha** · *Format Date* | Fecha actual (48), formato **ISO 8601**, «Incluir hora ISO 8601» activado |
+| 50 | **Número aleatorio** · *Random Number* | Entre `1` y `999999999` |
+| 51 | **Diccionario** · *Dictionary* | Ver abajo |
+| 52 | **Establecer variable** · *Set Variable* | `Gasto` = Diccionario (51) |
 
 **Acción 51 · Diccionario** (cinco elementos):
 
@@ -111,13 +137,13 @@ Los archivos viven en iCloud Drive › Atajos › Duckfi y solo tienen montos, r
 
 | # | Acción | Configuración |
 |---|---|---|
-| 53 | **Obtener archivo** | Ruta `Duckfi/pendientes.txt` |
-| 54 | **Texto** | Archivo (53) + `\|\|\|` + `Gasto`, todo junto y sin espacios |
-| 55 | **Guardar archivo** | Texto (54) en `Duckfi/pendientes.txt` |
-| 56 | **Si** | `Conectado` **es** `no` |
-| 57 | &nbsp;&nbsp;**Mostrar notificación** | `Guardado sin conexión. Se enviará cuando haya internet.` |
-| 58 | &nbsp;&nbsp;**Detener este atajo** | |
-| 59 | **Fin del si** | (deja vacío su «De lo contrario») |
+| 53 | **Obtener archivo** · *Get File from Folder* | Ruta `Duckfi/pendientes.txt` |
+| 54 | **Texto** · *Text* | Archivo (53) + `\|\|\|` + `Gasto`, todo junto y sin espacios |
+| 55 | **Guardar archivo** · *Save File* | Texto (54) en `Duckfi/pendientes.txt` |
+| 56 | **Si** · *If* | `Conectado` **es** `no` |
+| 57 | &nbsp;&nbsp;**Mostrar notificación** · *Show Notification* | `Guardado sin conexión. Se enviará cuando haya internet.` |
+| 58 | &nbsp;&nbsp;**Detener este atajo** · *Stop This Shortcut* | |
+| 59 | **Fin del si** · *End If* | (deja vacío su «De lo contrario») |
 
 `|||` (tres barras verticales) separa un gasto de otro dentro del archivo.
 
@@ -125,31 +151,31 @@ Los archivos viven en iCloud Drive › Atajos › Duckfi y solo tienen montos, r
 
 | # | Acción | Configuración |
 |---|---|---|
-| 60 | **Dividir texto** | Texto (54) por **Personalizado** `\|\|\|` |
-| 61 | **Repetir con cada** | Elemento de Texto dividido (60) |
-| 62 | &nbsp;&nbsp;**Si** | Elemento de repetición **tiene algún valor** |
-| 63 | &nbsp;&nbsp;&nbsp;&nbsp;**Obtener contenido de URL** | Ver abajo |
-| 64 | &nbsp;&nbsp;&nbsp;&nbsp;**Si** | Contenido de la URL (63) **empieza con** `✓` |
-| 65 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**Añadir a variable** | Contenido de la URL (63) a `Mensajes` |
-| 66 | &nbsp;&nbsp;&nbsp;&nbsp;**De lo contrario** | |
-| 67 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**Coincidir texto** | Patrón `^(Demasiadas\|No se guardó\|Token inválido)` en Contenido de la URL (63) |
-| 68 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**Si** | Coincidencias (67) **tiene algún valor** (vale la pena reintentar) |
-| 69 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**Añadir a variable** | Elemento de repetición a `Quedan` |
-| 70 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**Texto** | `Se enviará después: ` + Contenido de la URL (63) |
-| 71 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**Añadir a variable** | Texto (70) a `Mensajes` |
-| 72 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**De lo contrario** | (nunca va a entrar: se avisa y se descarta) |
-| 73 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**Añadir a variable** | Contenido de la URL (63) a `Mensajes` |
-| 74 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**Fin del si** | |
-| 75 | &nbsp;&nbsp;&nbsp;&nbsp;**Fin del si** | |
-| 76 | &nbsp;&nbsp;**Fin del si** | (deja vacío su «De lo contrario») |
-| 77 | **Fin de repetir** | |
-| 78 | **Si** | `Quedan` **tiene algún valor** |
-| 79 | &nbsp;&nbsp;**Combinar texto** | `Quedan` con **Personalizado** `\|\|\|` |
-| 80 | &nbsp;&nbsp;**Guardar archivo** | Texto combinado (79) en `Duckfi/pendientes.txt` |
-| 81 | **De lo contrario** | |
-| 82 | &nbsp;&nbsp;**Obtener archivo** | Ruta `Duckfi/pendientes.txt` |
-| 83 | &nbsp;&nbsp;**Eliminar archivos** | Archivo (82). Desactiva «Confirmar antes de eliminar» |
-| 84 | **Fin del si** | |
+| 60 | **Dividir texto** · *Split Text* | Texto (54) por **Personalizado** `\|\|\|` |
+| 61 | **Repetir con cada** · *Repeat with Each* | Elemento de Texto dividido (60) |
+| 62 | &nbsp;&nbsp;**Si** · *If* | Elemento de repetición **tiene algún valor** |
+| 63 | &nbsp;&nbsp;&nbsp;&nbsp;**Obtener contenido de URL** · *Get Contents of URL* | Ver abajo |
+| 64 | &nbsp;&nbsp;&nbsp;&nbsp;**Si** · *If* | Contenido de la URL (63) **empieza con** `✓` |
+| 65 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**Añadir a variable** · *Add to Variable* | Contenido de la URL (63) a `Mensajes` |
+| 66 | &nbsp;&nbsp;&nbsp;&nbsp;**De lo contrario** · *Otherwise* | |
+| 67 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**Coincidir texto** · *Match Text* | Patrón `^(Demasiadas\|No se guardó\|Token inválido)` en Contenido de la URL (63) |
+| 68 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**Si** · *If* | Coincidencias (67) **tiene algún valor** (vale la pena reintentar) |
+| 69 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**Añadir a variable** · *Add to Variable* | Elemento de repetición a `Quedan` |
+| 70 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**Texto** · *Text* | `Se enviará después: ` + Contenido de la URL (63) |
+| 71 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**Añadir a variable** · *Add to Variable* | Texto (70) a `Mensajes` |
+| 72 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**De lo contrario** · *Otherwise* | (nunca va a entrar: se avisa y se descarta) |
+| 73 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**Añadir a variable** · *Add to Variable* | Contenido de la URL (63) a `Mensajes` |
+| 74 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**Fin del si** · *End If* | |
+| 75 | &nbsp;&nbsp;&nbsp;&nbsp;**Fin del si** · *End If* | |
+| 76 | &nbsp;&nbsp;**Fin del si** · *End If* | (deja vacío su «De lo contrario») |
+| 77 | **Fin de repetir** · *End Repeat* | |
+| 78 | **Si** · *If* | `Quedan` **tiene algún valor** |
+| 79 | &nbsp;&nbsp;**Combinar texto** · *Combine Text* | `Quedan` con **Personalizado** `\|\|\|` |
+| 80 | &nbsp;&nbsp;**Guardar archivo** · *Save File* | Texto combinado (79) en `Duckfi/pendientes.txt` |
+| 81 | **De lo contrario** · *Otherwise* | |
+| 82 | &nbsp;&nbsp;**Obtener archivo** · *Get File from Folder* | Ruta `Duckfi/pendientes.txt` |
+| 83 | &nbsp;&nbsp;**Eliminar archivos** · *Delete Files* | Archivo (82). Desactiva «Confirmar antes de eliminar» |
+| 84 | **Fin del si** · *End If* | |
 
 **Acción 63 · Obtener contenido de URL** (toca «Mostrar más»):
 
@@ -169,17 +195,17 @@ Qué hace con cada respuesta:
 
 | # | Acción | Configuración |
 |---|---|---|
-| 85 | **Obtener contenido de URL** | URL: `Direccion`. Método **GET**. Encabezado `Authorization` = `Bearer ` + `Token` |
-| 86 | **Obtener valor del diccionario** | Clave `categories` en Contenido de la URL (85) |
-| 87 | **Si** | Valor del diccionario (86) **tiene algún valor** |
-| 88 | &nbsp;&nbsp;**Guardar archivo** | Contenido de la URL (85) en `Duckfi/opciones.json` |
-| 89 | **Fin del si** | (deja vacío su «De lo contrario») |
-| 90 | **Combinar texto** | `Mensajes` con **Saltos de línea** |
-| 91 | **Mostrar notificación** | Texto combinado (90) |
+| 85 | **Obtener contenido de URL** · *Get Contents of URL* | URL: `Direccion`. Método **GET**. Encabezado `Authorization` = `Bearer ` + `Token` |
+| 86 | **Obtener valor del diccionario** · *Get Dictionary Value* | Clave `categories` en Contenido de la URL (85) |
+| 87 | **Si** · *If* | Valor del diccionario (86) **tiene algún valor** |
+| 88 | &nbsp;&nbsp;**Guardar archivo** · *Save File* | Contenido de la URL (85) en `Duckfi/opciones.json` |
+| 89 | **Fin del si** · *End If* | (deja vacío su «De lo contrario») |
+| 90 | **Combinar texto** · *Combine Text* | `Mensajes` con **Saltos de línea** |
+| 91 | **Mostrar notificación** · *Show Notification* | Texto combinado (90) |
 
 ## 2. Preguntas al importar
 
-En el editor del Atajo toca **ⓘ** (abajo) › **Configuración** › **Añadir pregunta** (Preguntas de importación). Agrega estas dos, **en este orden**: el token va primero porque en Duckfi solo se muestra una vez y, si la app se recarga al cambiar de app, se pierde. La dirección sigue en pantalla.
+En el editor del Atajo toca **ⓘ** (abajo) › **Configuración** (*Setup*) › **Añadir pregunta** (*Add Question*, en Preguntas de importación / *Import Questions*). Agrega estas dos, **en este orden**: el token va primero porque en Duckfi solo se muestra una vez y, si la app se recarga al cambiar de app, se pierde. La dirección sigue en pantalla.
 
 | Orden | Acción | Pregunta |
 |---|---|---|
@@ -203,7 +229,7 @@ Si algún nombre de acción o ajuste no coincide en tu iPhone, anótalo para cor
 ## 4. Publicarlo
 
 1. Antes de compartir, revisa que la acción 1 diga exactamente `PEGA_AQUI_TU_TOKEN`.
-2. Toca **Compartir › Copiar enlace de iCloud**. El enlace tiene la forma `https://www.icloud.com/shortcuts/<id>`.
+2. Toca **Compartir › Copiar enlace de iCloud** (*Share › Copy iCloud Link*). El enlace tiene la forma `https://www.icloud.com/shortcuts/<id>`.
 3. Pon el enlace en `NEXT_PUBLIC_SHORTCUT_URL` en Vercel (Production y Preview) y vuelve a desplegar.
 4. Instálalo tú mismo desde Duckfi siguiendo los pasos de la pantalla. El Atajo que armaste se queda con el texto de ejemplo; usa el que instalaste.
 
