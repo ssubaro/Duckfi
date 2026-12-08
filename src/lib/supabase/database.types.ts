@@ -552,6 +552,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      capture_options: { Args: { p_token_hash: string }; Returns: Json };
       capture_transaction: {
         Args: {
           p_account?: string;
@@ -559,6 +560,7 @@ export type Database = {
           p_category: string;
           p_idempotency_key: string;
           p_note: string;
+          p_occurred_at?: string;
           p_token_hash: string;
         };
         Returns: Json;
