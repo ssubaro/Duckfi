@@ -33,4 +33,5 @@ export const CAPTURE_ERRORS = {
   rateLimited: "Demasiadas capturas seguidas. Espera un minuto.",
   voucherCategory: (allowed: string) => `Vales solo para: ${allowed}.`,
   internal: "No se guardó. Intenta de nuevo: nada se registró dos veces.",
+  invalidDate: "La fecha del gasto no es válida: debe ser de los últimos 30 días.",
 } as const;

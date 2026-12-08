@@ -533,6 +533,7 @@ export type Database = {
           p_category: string;
           p_idempotency_key: string;
           p_note: string;
+          p_occurred_at?: string;
           p_token_hash: string;
         };
         Returns: Json;
