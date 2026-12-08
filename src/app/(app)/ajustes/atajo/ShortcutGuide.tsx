@@ -93,8 +93,7 @@ export function ShortcutGuide({
         </summary>
         <div className="flex flex-col gap-3 border-t-2 border-(--line) px-3 py-3">
           <p className="text-sm">
-            Para armar el Atajo tú mismo, paso a paso (por ejemplo, si quieres elegir la cuenta en
-            cada gasto).
+            Para armar un Atajo sencillo tú mismo, paso a paso. Este no guarda gastos sin internet.
           </p>
           <p className="text-sm">{SHORTCUT_PREREQ}</p>
           <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm">
