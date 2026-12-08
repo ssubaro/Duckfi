@@ -38,11 +38,14 @@ type CaptureBody = {
 async function capture(token: string | null, body: CaptureBody, method = "POST") {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (token !== null) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`${inject("supabase").apiUrl}/functions/v1/capture`, {
-    method,
-    headers,
-    body: method === "GET" ? undefined : JSON.stringify(body),
-  });
+  const res = await fetch(
+    process.env.CAPTURE_URL ?? `${inject("supabase").apiUrl}/functions/v1/capture`,
+    {
+      method,
+      headers,
+      body: method === "GET" ? undefined : JSON.stringify(body),
+    },
+  );
   return {
     status: res.status,
     text: await res.text(),
@@ -154,8 +157,8 @@ describe("Edge Function capture (Atajo iOS)", () => {
     }
   });
 
-  it("método distinto de POST → 405", async () => {
-    const res = await capture(token, {}, "GET");
+  it("método distinto de GET o POST → 405", async () => {
+    const res = await capture(token, {}, "PUT");
     expect(res.status).toBe(405);
   });
 

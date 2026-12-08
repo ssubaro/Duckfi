@@ -1,8 +1,11 @@
 // Edge Function `capture` (spec §9): registra un movimiento desde el Atajo de iOS.
 // POST /functions/v1/capture · Authorization: Bearer <token del Atajo>
 // Responde texto plano para que el Atajo lo muestre tal cual. Nunca repite el token.
+// GET  /functions/v1/capture · mismo token → {"categories": [...], "accounts": [...]} (JSON)
+// con los rubros de gasto y cuentas del dueño del token, para los menús del Atajo.
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { parseOccurredAt } from "../_shared/capture-date.ts";
 import { CAPTURE_ERRORS, formatCaptureMessage } from "../_shared/capture-message.ts";
 import { amountNumberToCents } from "../_shared/money.ts";
 
@@ -15,6 +18,8 @@ const bodySchema = z.object({
   /** Nombre de la cuenta (opcional). Vacío u omitido → cuenta predeterminada del perfil. */
   account: z.string().max(60).nullish(),
   idempotency_key: z.string().min(8).max(100),
+  /** Fecha real del gasto (ISO 8601 con zona). Omitida → la hora en que llega. */
+  occurred_at: z.string().nullish(),
 });
 
 type RpcResult =
@@ -31,6 +36,7 @@ type RpcResult =
         | "unauthorized"
         | "rate_limited"
         | "invalid_amount"
+        | "invalid_date"
         | "unknown_category"
         | "unknown_account"
         | "no_default_account";
@@ -45,6 +51,10 @@ function createAdminClient() {
     { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
   );
 }
+
+type OptionsResult =
+  | { status: "ok"; categories: string[]; accounts: string[] }
+  | { status: "unauthorized" | "rate_limited" };
 
 function text(status: number, body: string, headers: Record<string, string> = {}): Response {
   return new Response(body, {
@@ -63,11 +73,46 @@ function bearerToken(req: Request): string | null {
   return match?.[1] ?? null;
 }
 
+async function options(token: string): Promise<Response> {
+  try {
+    const supabase = createAdminClient();
+    const { data, error } = await supabase.rpc("capture_options", {
+      p_token_hash: await sha256Hex(token),
+    });
+    if (error) {
+      console.error("capture_options failed", { code: error.code, message: error.message });
+      return text(500, CAPTURE_ERRORS.internal);
+    }
+    const result = data as OptionsResult;
+    switch (result.status) {
+      case "ok":
+        return new Response(
+          JSON.stringify({ categories: result.categories, accounts: result.accounts }),
+          { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" } },
+        );
+      case "unauthorized":
+        return text(401, CAPTURE_ERRORS.unauthorized);
+      case "rate_limited":
+        return text(429, CAPTURE_ERRORS.rateLimited, { "Retry-After": "60" });
+      default:
+        return text(500, CAPTURE_ERRORS.internal);
+    }
+  } catch (err) {
+    console.error("capture options failed", {
+      message: err instanceof Error ? err.message : String(err),
+    });
+    return text(500, CAPTURE_ERRORS.internal);
+  }
+}
+
 Deno.serve(async (req) => {
-  if (req.method !== "POST") return text(405, "Método no permitido.", { Allow: "POST" });
+  if (req.method !== "POST" && req.method !== "GET") {
+    return text(405, "Método no permitido.", { Allow: "GET, POST" });
+  }
 
   const token = bearerToken(req);
   if (!token) return text(401, CAPTURE_ERRORS.unauthorized);
+  if (req.method === "GET") return options(token);
 
   let raw: unknown;
   try {
@@ -83,6 +128,9 @@ Deno.serve(async (req) => {
   const amountCents = amountNumberToCents(amount);
   if (amountCents === null) return text(422, CAPTURE_ERRORS.invalidAmount);
 
+  const occurredAt = parseOccurredAt(input.occurred_at);
+  if (!occurredAt.ok) return text(422, occurredAt.error);
+
   const note = input.note?.trim() ? input.note.trim() : null;
   const account = input.account?.trim() ? input.account.trim() : null;
 
@@ -95,6 +143,7 @@ Deno.serve(async (req) => {
       p_note: note,
       p_idempotency_key: input.idempotency_key,
       p_account: account,
+      p_occurred_at: occurredAt.value,
     });
     if (error) {
       console.error("capture_transaction failed", { code: error.code, message: error.message });
@@ -121,6 +170,8 @@ Deno.serve(async (req) => {
         return text(429, CAPTURE_ERRORS.rateLimited, { "Retry-After": "60" });
       case "invalid_amount":
         return text(422, CAPTURE_ERRORS.invalidAmount);
+      case "invalid_date":
+        return text(422, CAPTURE_ERRORS.invalidDate);
       case "unknown_category":
         return text(422, CAPTURE_ERRORS.unknownCategory(input.category));
       case "unknown_account":
