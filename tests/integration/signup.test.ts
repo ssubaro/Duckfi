@@ -9,6 +9,9 @@ import {
   LOCAL_INVITE_CODE,
   uniqueEmail,
 } from "./helpers";
+import { randomUUID } from "node:crypto";
+
+const TEST_PASSWORD = `pw-${randomUUID()}`;
 
 const INVALID = "El código de invitación no es válido";
 const OFF_CODE = "DUCKFI-OFF";
@@ -53,7 +56,7 @@ describe("registro con código de invitación", () => {
     const email = uniqueEmail("signup");
     const { data, error } = await client.auth.signUp({
       email,
-      password: "pw-segura-123",
+      password: TEST_PASSWORD,
       options: { data: { display_name: "Ana", invite_code: LOCAL_INVITE_CODE } },
     });
     expect(error).toBeNull();
@@ -91,7 +94,7 @@ describe("registro con código de invitación", () => {
   it("recorta a 60 caracteres un nombre largo en vez de fallar", async () => {
     const { data, error } = await publicClient().auth.signUp({
       email: uniqueEmail("signup-largo"),
-      password: "pw-segura-123",
+      password: TEST_PASSWORD,
       options: { data: { invite_code: LOCAL_INVITE_CODE, display_name: `  ${"x".repeat(80)}  ` } },
     });
     expect(error).toBeNull();
@@ -108,7 +111,7 @@ describe("registro con código de invitación", () => {
     const email = uniqueEmail("signup-norm");
     const { data, error } = await publicClient().auth.signUp({
       email,
-      password: "pw-segura-123",
+      password: TEST_PASSWORD,
       options: { data: { invite_code: ` ${LOCAL_INVITE_CODE.toLowerCase()} ` } },
     });
     expect(error).toBeNull();
@@ -123,7 +126,7 @@ describe("registro con código de invitación", () => {
     const email = uniqueEmail("signup-bad");
     const { error } = await publicClient().auth.signUp({
       email,
-      password: "pw-segura-123",
+      password: TEST_PASSWORD,
       options: { data: { invite_code: code } },
     });
     expect(error?.message).toContain(INVALID);

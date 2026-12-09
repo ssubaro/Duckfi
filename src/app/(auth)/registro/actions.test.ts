@@ -16,6 +16,9 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 import { signUp as signUpAction } from "./actions";
+import { randomUUID } from "node:crypto";
+
+const TEST_PASSWORD = `pw-${randomUUID()}`;
 
 const prev = { error: null };
 
@@ -23,7 +26,7 @@ function form(overrides: Record<string, string | null> = {}) {
   const values: Record<string, string | null> = {
     displayName: "Ana",
     email: "ana@x.mx",
-    password: "pw-segura-123",
+    password: TEST_PASSWORD,
     inviteCode: "DUCKFI-LOCAL",
     privacy: "on",
     ...overrides,
@@ -53,7 +56,7 @@ describe("signUp", () => {
     await expect(signUpAction(prev, form())).rejects.toThrow("REDIRECT:/");
     expect(signUp).toHaveBeenCalledWith({
       email: "ana@x.mx",
-      password: "pw-segura-123",
+      password: TEST_PASSWORD,
       options: { data: { display_name: "Ana", invite_code: "DUCKFI-LOCAL" } },
     });
     expect(cookieDelete).toHaveBeenCalled();
@@ -78,6 +81,6 @@ describe("signUp", () => {
     const state = await signUpAction(prev, form());
     expect(state.error).toBe(message);
     expect(state.values).toEqual(keptValues);
-    expect(JSON.stringify(state)).not.toContain("pw-segura-123");
+    expect(JSON.stringify(state)).not.toContain(TEST_PASSWORD);
   });
 });
