@@ -23,6 +23,7 @@ Los archivos viven en iCloud Drive › Atajos › Duckfi y solo tienen montos, r
 - Los nombres de las acciones pueden variar un poco según la versión de iOS. Busca cada acción con la lupa del editor.
 - Al agregar **Si**, el editor pone solo «De lo contrario» y «Fin del si». Al agregar **Repetir con cada**, pone solo «Fin de repetir». Aquí aparecen numerados para que sepas dónde va cada acción, pero no se arrastran.
 - Para usar una variable o el resultado de una acción, toca el campo y elígela en la barra de variables («Seleccionar variable»).
+- **Atajos llena solo el primer campo de cada acción nueva con el resultado de la acción anterior.** Por ejemplo, al agregar *Get File from Folder* después del *Dictionary*, la carpeta aparece como «Dictionary». Si la guía no te pide usar ese resultado, toca el campo › **Borrar** (*Clear*) y elige lo que indica la guía.
 - **Crea la carpeta antes de empezar:** app **Archivos** › iCloud Drive › **Atajos** (*Shortcuts*) › nueva carpeta **Duckfi**.
 - **Obtener archivo** (*Get File from Folder*): aparece como «Get *File Path* from *Shortcuts*». Deja la carpeta en **Atajos/Shortcuts**, escribe la ruta (por ejemplo `Duckfi/opciones.json`) y, con la flechita **›**, **desactiva «Error si no se encuentra» (*Error If Not Found*)**. La primera vez el archivo no existe y el Atajo no debe detenerse.
 - **Guardar archivo** (*Save File*): desactiva «Preguntar dónde guardar» (*Ask Where to Save*), escribe la ruta en **Subruta** (*Subpath*) y **activa «Sobrescribir si el archivo existe» (*Overwrite If File Exists*)**.
@@ -34,6 +35,7 @@ Los archivos viven en iCloud Drive › Atajos › Duckfi y solo tienen montos, r
 |---|---|
 | tiene algún valor / no tiene ningún valor | has any value / does not have any value |
 | es / empieza con | is / begins with |
+| contiene / no contiene | contains / does not contain |
 | Resultado del Si | If Result |
 | Detalles de la red · Wi-Fi › Nombre de la red | Network Details · Wi-Fi › Network Name |
 | Red celular › Tecnología de radio | Cellular › Radio Technology |
@@ -45,11 +47,46 @@ Los archivos viven en iCloud Drive › Atajos › Duckfi y solo tienen montos, r
 | Recuento · Primer elemento | Count · First Item |
 | Fecha formateada · «Incluir hora ISO 8601» | Formatted Date · Include ISO 8601 Time |
 | Texto dividido · Personalizado · Saltos de línea | Split Text · Custom · New Lines |
-| Elemento de repetición | Repeat Item |
+| Elemento de repetición | **Repeat Item** (no *Repeat Index*, que solo es el número de vuelta) |
 | Coincidencias · Patrón | Matches · Pattern |
 | Texto combinado | Combined Text |
-| Confirmar antes de eliminar | Confirm Before Deleting |
+| Eliminar inmediatamente (antes: Confirmar antes de eliminar) | Delete Immediately (antes: Confirm Before Deleting) |
 | Archivos › iCloud Drive › Atajos | Files › iCloud Drive › Shortcuts |
+
+## Cómo configurar las acciones de archivos
+
+### Cómo configurar *Get File from Folder* (acciones 17, 31, 53 y 82)
+
+Recién agregada se ve así: **Get file from** *[algo]* **at path** *example.txt*.
+
+1. Toca lo que dice después de «Get file from». Si dice **Dictionary**, **Text** u otra acción, toca **Borrar** (*Clear*).
+2. Toca el campo vacío y elige la carpeta **Shortcuts** (iCloud Drive › Shortcuts). Ahora dice: **Get file from** *Shortcuts* **at path** *example.txt*.
+3. Toca **example.txt** y escribe la ruta de la guía, por ejemplo `Duckfi/pendientes.txt`.
+4. Toca la flechita **›** y **desactiva «Error If Not Found»**.
+
+Resultado: **Get file from** *Shortcuts* **at path** *Duckfi/pendientes.txt*.
+
+### Cómo configurar *Save File* (acciones 29, 55, 80 y 88)
+
+1. Revisa lo que se guarda (el primer campo): debe ser lo que dice la guía. Si no, tócalo › **Borrar** (*Clear*) y elige la variable correcta.
+2. Toca la flechita **›** y **desactiva «Ask Where to Save»**.
+3. En **Subpath** escribe la ruta de la guía, por ejemplo `Duckfi/pendientes.txt`.
+4. **Activa «Overwrite If File Exists»**.
+
+### Cómo armar la acción 54 (*Text*)
+
+Une lo que ya estaba pendiente con el gasto nuevo:
+
+1. Agrega **Text** y toca dentro del cuadro de texto.
+2. En la barra de variables, encima del teclado, toca **Select Variable** y luego la acción 53 (*Get File from Folder*). Aparece la burbuja **File**.
+3. Justo después, sin espacios, escribe `|||` (tres barras verticales; en el teclado: **123** › **#+=** › **|**).
+4. Justo después, toca **Select Variable** y elige la variable **Gasto**.
+
+Debe verse así: **File**`|||`**Gasto**. La primera vez *File* va vacío y no pasa nada: la acción 62 se salta lo vacío.
+
+### Clave única en el *Dictionary* (acción 51)
+
+`idempotency_key`: toca el valor, inserta **Formatted Date**, escribe `-` y luego inserta **Random Number**. Sin espacios: **Formatted Date**`-`**Random Number**.
 
 ## 1. Acciones, en orden
 
@@ -83,21 +120,21 @@ Los archivos viven en iCloud Drive › Atajos › Duckfi y solo tienen montos, r
 
 | # | Acción | Configuración |
 |---|---|---|
-| 17 | **Obtener archivo** · *Get File from Folder* | Ruta `Duckfi/opciones.json` |
+| 17 | **Obtener archivo** · *Get File from Folder* | Ver **Cómo configurar *Get File from Folder***. Carpeta **Shortcuts**, ruta `Duckfi/opciones.json`, *Error If Not Found* **desactivado** |
 | 18 | **Si** · *If* | Archivo (17) **no tiene ningún valor** (primera vez) |
 | 19 | &nbsp;&nbsp;**Si** · *If* | `Conectado` **es** `no` |
 | 20 | &nbsp;&nbsp;&nbsp;&nbsp;**Mostrar notificación** · *Show Notification* | `Abre el Atajo con internet la primera vez.` |
 | 21 | &nbsp;&nbsp;&nbsp;&nbsp;**Detener este atajo** · *Stop This Shortcut* | |
 | 22 | &nbsp;&nbsp;**Fin del si** · *End If* | (deja vacío su «De lo contrario») |
 | 23 | &nbsp;&nbsp;**Obtener contenido de URL** · *Get Contents of URL* | URL: `Direccion`. Método **GET**. Encabezado `Authorization` = `Bearer ` (con un espacio) + `Token` |
-| 24 | &nbsp;&nbsp;**Obtener valor del diccionario** · *Get Dictionary Value* | Clave `categories` en Contenido de la URL (23) |
-| 25 | &nbsp;&nbsp;**Si** · *If* | Valor del diccionario (24) **no tiene ningún valor** |
-| 26 | &nbsp;&nbsp;&nbsp;&nbsp;**Mostrar notificación** · *Show Notification* | Contenido de la URL (23) (por ejemplo «Token inválido…») |
+| 24 | &nbsp;&nbsp;**Obtener texto de la entrada** · *Get Text from Input* | Entrada: *Contents of URL* (23). Convierte la respuesta en texto sin fallar, sea la lista (JSON) o un mensaje de error |
+| 25 | &nbsp;&nbsp;**Si** · *If* | *Text* (24) **no contiene** (*does not contain*) `categories` |
+| 26 | &nbsp;&nbsp;&nbsp;&nbsp;**Mostrar notificación** · *Show Notification* | *Text* (24): el mensaje de Duckfi (por ejemplo «Token inválido…») |
 | 27 | &nbsp;&nbsp;&nbsp;&nbsp;**Detener este atajo** · *Stop This Shortcut* | |
 | 28 | &nbsp;&nbsp;**Fin del si** · *End If* | |
-| 29 | &nbsp;&nbsp;**Guardar archivo** · *Save File* | Contenido de la URL (23) en `Duckfi/opciones.json` |
+| 29 | &nbsp;&nbsp;**Guardar archivo** · *Save File* | Ver **Cómo configurar *Save File***. Lo que se guarda: *Contents of URL* (23), la respuesta completa con rubros y cuentas; **no** *If Result* ni *Dictionary Value*. *Subpath* `Duckfi/opciones.json`, *Overwrite If File Exists* **activado** |
 | 30 | **Fin del si** · *End If* | |
-| 31 | **Obtener archivo** · *Get File from Folder* | Ruta `Duckfi/opciones.json` |
+| 31 | **Obtener archivo** · *Get File from Folder* | Ver **Cómo configurar *Get File from Folder***. Carpeta **Shortcuts**, ruta `Duckfi/opciones.json`, *Error If Not Found* **desactivado** |
 | 32 | **Obtener diccionario de entrada** · *Get Dictionary from Input* | Archivo (31) |
 | 33 | **Establecer variable** · *Set Variable* | `Opciones` = Diccionario (32) |
 
@@ -123,7 +160,7 @@ Los archivos viven en iCloud Drive › Atajos › Duckfi y solo tienen montos, r
 | 49 | **Formatear fecha** · *Format Date* | Fecha actual (48), formato **ISO 8601**, «Incluir hora ISO 8601» activado |
 | 50 | **Número aleatorio** · *Random Number* | Entre `1` y `999999999` |
 | 51 | **Diccionario** · *Dictionary* | Ver abajo |
-| 52 | **Establecer variable** · *Set Variable* | `Gasto` = Diccionario (51) |
+| 52 | **Establecer variable** · *Set Variable* | `Gasto` = *Dictionary* (51). **No te la saltes:** la acción 54 usa esta variable |
 
 **Acción 51 · Diccionario** (cinco elementos):
 
@@ -137,9 +174,9 @@ Los archivos viven en iCloud Drive › Atajos › Duckfi y solo tienen montos, r
 
 | # | Acción | Configuración |
 |---|---|---|
-| 53 | **Obtener archivo** · *Get File from Folder* | Ruta `Duckfi/pendientes.txt` |
-| 54 | **Texto** · *Text* | Archivo (53) + `\|\|\|` + `Gasto`, todo junto y sin espacios |
-| 55 | **Guardar archivo** · *Save File* | Texto (54) en `Duckfi/pendientes.txt` |
+| 53 | **Obtener archivo** · *Get File from Folder* | Ver **Cómo configurar *Get File from Folder***. Carpeta **Shortcuts**, ruta `Duckfi/pendientes.txt`, *Error If Not Found* **desactivado** |
+| 54 | **Texto** · *Text* | Ver **Cómo armar la acción 54**. Debe verse así: *File* `\|\|\|` *Gasto*, sin espacios |
+| 55 | **Guardar archivo** · *Save File* | Ver **Cómo configurar *Save File***. Lo que se guarda: *Text* (54). *Subpath* `Duckfi/pendientes.txt`, *Overwrite If File Exists* **activado** |
 | 56 | **Si** · *If* | `Conectado` **es** `no` |
 | 57 | &nbsp;&nbsp;**Mostrar notificación** · *Show Notification* | `Guardado sin conexión. Se enviará cuando haya internet.` |
 | 58 | &nbsp;&nbsp;**Detener este atajo** · *Stop This Shortcut* | |
@@ -153,7 +190,7 @@ Los archivos viven en iCloud Drive › Atajos › Duckfi y solo tienen montos, r
 |---|---|---|
 | 60 | **Dividir texto** · *Split Text* | Texto (54) por **Personalizado** `\|\|\|` |
 | 61 | **Repetir con cada** · *Repeat with Each* | Elemento de Texto dividido (60) |
-| 62 | &nbsp;&nbsp;**Si** · *If* | Elemento de repetición **tiene algún valor** |
+| 62 | &nbsp;&nbsp;**Si** · *If* | Elemento de repetición **contiene** (*contains*) `idempotency_key`. Así se salta el pedazo vacío que queda la primera vez, cuando todavía no hay pendientes; con «tiene algún valor» se enviaría y Duckfi respondería «Faltan datos…» |
 | 63 | &nbsp;&nbsp;&nbsp;&nbsp;**Obtener contenido de URL** · *Get Contents of URL* | Ver abajo |
 | 64 | &nbsp;&nbsp;&nbsp;&nbsp;**Si** · *If* | Contenido de la URL (63) **empieza con** `✓` |
 | 65 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**Añadir a variable** · *Add to Variable* | Contenido de la URL (63) a `Mensajes` |
@@ -171,10 +208,10 @@ Los archivos viven en iCloud Drive › Atajos › Duckfi y solo tienen montos, r
 | 77 | **Fin de repetir** · *End Repeat* | |
 | 78 | **Si** · *If* | `Quedan` **tiene algún valor** |
 | 79 | &nbsp;&nbsp;**Combinar texto** · *Combine Text* | `Quedan` con **Personalizado** `\|\|\|` |
-| 80 | &nbsp;&nbsp;**Guardar archivo** · *Save File* | Texto combinado (79) en `Duckfi/pendientes.txt` |
+| 80 | &nbsp;&nbsp;**Guardar archivo** · *Save File* | Ver **Cómo configurar *Save File***. Lo que se guarda: *Combined Text* (79). *Subpath* `Duckfi/pendientes.txt`, *Overwrite If File Exists* **activado** |
 | 81 | **De lo contrario** · *Otherwise* | |
-| 82 | &nbsp;&nbsp;**Obtener archivo** · *Get File from Folder* | Ruta `Duckfi/pendientes.txt` |
-| 83 | &nbsp;&nbsp;**Eliminar archivos** · *Delete Files* | Archivo (82). Desactiva «Confirmar antes de eliminar» |
+| 82 | &nbsp;&nbsp;**Obtener archivo** · *Get File from Folder* | Ver **Cómo configurar *Get File from Folder***. Carpeta **Shortcuts**, ruta `Duckfi/pendientes.txt`, *Error If Not Found* **desactivado** |
+| 83 | &nbsp;&nbsp;**Eliminar archivos** · *Delete Files* | Archivo: *File* (82). Toca **›** y **activa «Eliminar inmediatamente» (*Delete Immediately*)**. En versiones anteriores de iOS: desactiva «Confirmar antes de eliminar» (*Confirm Before Deleting*). Si la primera vez iOS pide permiso para borrar, elige **Permitir siempre** (*Always Allow*) |
 | 84 | **Fin del si** · *End If* | |
 
 **Acción 63 · Obtener contenido de URL** (toca «Mostrar más»):
@@ -196,9 +233,9 @@ Qué hace con cada respuesta:
 | # | Acción | Configuración |
 |---|---|---|
 | 85 | **Obtener contenido de URL** · *Get Contents of URL* | URL: `Direccion`. Método **GET**. Encabezado `Authorization` = `Bearer ` + `Token` |
-| 86 | **Obtener valor del diccionario** · *Get Dictionary Value* | Clave `categories` en Contenido de la URL (85) |
-| 87 | **Si** · *If* | Valor del diccionario (86) **tiene algún valor** |
-| 88 | &nbsp;&nbsp;**Guardar archivo** · *Save File* | Contenido de la URL (85) en `Duckfi/opciones.json` |
+| 86 | **Obtener texto de la entrada** · *Get Text from Input* | Entrada: *Contents of URL* (85) |
+| 87 | **Si** · *If* | *Text* (86) **contiene** (*contains*) `categories` |
+| 88 | &nbsp;&nbsp;**Guardar archivo** · *Save File* | Ver **Cómo configurar *Save File***. Lo que se guarda: *Contents of URL* (85), la respuesta completa con rubros y cuentas; **no** *Dictionary Value*. *Subpath* `Duckfi/opciones.json`, *Overwrite If File Exists* **activado** |
 | 89 | **Fin del si** · *End If* | (deja vacío su «De lo contrario») |
 | 90 | **Combinar texto** · *Combine Text* | `Mensajes` con **Saltos de línea** |
 | 91 | **Mostrar notificación** · *Show Notification* | Texto combinado (90) |
@@ -213,6 +250,8 @@ En el editor del Atajo toca **ⓘ** (abajo) › **Configuración** (*Setup*) ›
 | 2 | Texto (acción 3) | `Pega la dirección de tu Duckfi (Ajustes › Atajo de iOS › Copiar dirección)` |
 
 ## 3. Probarlo antes de publicarlo
+
+**Prueba con una copia.** El Atajo que compartes lleva `PEGA_AQUI_TU_TOKEN` y la dirección de producción, así que al ejecutarlo tal cual Duckfi responde «Token inválido». Mantén presionado el Atajo › **Duplicar** (*Duplicate*). En la copia pon tu token de **qa** en la acción 1 y la dirección de **qa** en la acción 3, y prueba siempre con ella. El original no se toca.
 
 No se pudo probar el Atajo en un iPhone desde el repo. Revisa estos casos en qa antes de compartir el enlace:
 
