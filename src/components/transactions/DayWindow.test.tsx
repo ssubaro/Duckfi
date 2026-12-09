@@ -50,6 +50,18 @@ describe("DayWindow", () => {
     expect(container.textContent).toContain("$4,854.50");
   });
 
+  it("etiquetas por origen: scheduled=AUTO, api=IPHONE, web=ninguna", () => {
+    const base = rows[0]!;
+    const auto = render(<DayWindow date="2026-12-01" rows={[{ ...base, source: "scheduled" }]} />);
+    expect(auto.container.textContent).toContain("AUTO");
+    expect(auto.container.textContent).not.toContain("IPHONE");
+    const api = render(<DayWindow date="2026-12-01" rows={[{ ...base, source: "api" }]} />);
+    expect(api.container.textContent).toContain("IPHONE");
+    expect(api.container.textContent).not.toContain("AUTO");
+    const web = render(<DayWindow date="2026-12-01" rows={[base]} />);
+    expect(web.container.textContent).not.toMatch(/AUTO|IPHONE/);
+  });
+
   it("muestra montos con signo", () => {
     const { container } = render(<DayWindow date="2026-12-01" rows={rows} />);
     expect(container.textContent).toContain("−$145.50");

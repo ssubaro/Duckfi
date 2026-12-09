@@ -69,6 +69,12 @@ describe("filterTransactions", () => {
     expect(filterTransactions(rows, "iphone", "").map((r) => r.id)).toEqual(["cafe"]);
   });
 
+  it("iphone no devuelve filas anotadas solas (scheduled)", () => {
+    const withAuto = [...rows, row({ id: "netflix", source: "scheduled" })];
+    expect(filterTransactions(withAuto, "iphone", "").map((r) => r.id)).toEqual(["cafe"]);
+    expect(filterTransactions(withAuto, "todos", "").map((r) => r.id)).toContain("netflix");
+  });
+
   it("combina filtro y búsqueda", () => {
     expect(filterTransactions(rows, "gastos", "metro").map((r) => r.id)).toEqual(["metro"]);
     expect(filterTransactions(rows, "ingresos", "metro")).toEqual([]);
@@ -84,6 +90,16 @@ describe("totals", () => {
         row({ id: "c", amountCents: 50 }),
       ]),
     ).toEqual({ incomeCents: 500000, expenseCents: 12100 });
+  });
+
+  it("trata scheduled igual que web", () => {
+    expect(
+      totals([
+        row({ id: "a", kind: "income", amountCents: 1000, source: "scheduled" }),
+        row({ id: "b", amountCents: 300, source: "scheduled" }),
+      ]),
+    ).toEqual({ incomeCents: 1000, expenseCents: 300 });
+    expect(freeRows([row({ id: "a", source: "scheduled" })]).map((r) => r.id)).toEqual(["a"]);
   });
 });
 

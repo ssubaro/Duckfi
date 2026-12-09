@@ -7,7 +7,7 @@ export interface TxRow {
   /** ISO instant. */
   occurredAt: string;
   note: string | null;
-  source: "web" | "api";
+  source: "web" | "api" | "scheduled";
   categoryId: string;
   categoryName: string;
   colorIndex: number;

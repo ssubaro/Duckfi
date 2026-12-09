@@ -45,9 +45,9 @@ export function DayWindow({
                   <span className="text-sm font-semibold">{r.categoryName}</span>
                   <span className="truncate text-xs text-(--muted)">{meta}</span>
                 </span>
-                {r.source === "api" && (
+                {(r.source === "api" || r.source === "scheduled") && (
                   <span className="border border-(--line) px-1 py-0.5 font-mono text-[10px] font-bold">
-                    IPHONE
+                    {r.source === "api" ? "IPHONE" : "AUTO"}
                   </span>
                 )}
                 {r.voucher && <ValesTag />}
