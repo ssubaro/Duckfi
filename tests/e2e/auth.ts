@@ -6,6 +6,8 @@ import { createClient } from "@supabase/supabase-js";
 //   - perfil de prefs (theme, periodo, presupuesto, ...) -> ajustes.spec.ts
 //   - ui_prefs de prefs (layout de Inicio)              -> inicio.spec.ts
 //   - usuario vales (cuenta Vales, solo lectura)        -> vales.spec.ts
+//   - usuario pagos (pagos programados; paga y salta)  -> pagos.spec.ts (en serie, solo
+//     chromium; tras una corrida hay que re-sembrar el bloque "pagos" de supabase/seeds/e2e.sql)
 //   - presupuestos y metas del demo                    -> metas.spec.ts (en serie, solo
 //     chromium, con rubros y metas de nombre único que se limpian en finally)
 // Dos archivos corren en paralelo: si mutaran lo mismo se pisarían. Fuera de eso el demo es
@@ -42,6 +44,18 @@ export async function loginAsVales(page: Page): Promise<void> {
   await page.goto("/login");
   await page.getByLabel("Correo").fill(VALES_EMAIL);
   await page.getByLabel("Contraseña").fill(VALES_PASSWORD);
+  await page.getByRole("button", { name: "ENTRAR" }).click();
+  await expect(page).toHaveURL(/\/$/);
+}
+
+export const PAGOS_EMAIL = "pagos@duckfi.test";
+export const PAGOS_PASSWORD = "prefs-duckfi-local";
+
+/** Inicia sesión con el usuario pagos (pagos programados; lo muta solo pagos.spec.ts). */
+export async function loginAsPagos(page: Page): Promise<void> {
+  await page.goto("/login");
+  await page.getByLabel("Correo").fill(PAGOS_EMAIL);
+  await page.getByLabel("Contraseña").fill(PAGOS_PASSWORD);
   await page.getByRole("button", { name: "ENTRAR" }).click();
   await expect(page).toHaveURL(/\/$/);
 }
