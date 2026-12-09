@@ -168,6 +168,20 @@ describe("save_scheduled_payment", () => {
     expect((await occs(pid))[0]).toMatchObject({ id: occ.id, status: "pending" });
   });
 
+  it("edición antes de que corra el cron de hoy no pierde el cobro de hoy", async () => {
+    const u = await setup();
+    const pid = await insertPayment(u.userId, {
+      account_id: u.base.accountId,
+      category_id: u.base.expenseCategoryId,
+      starts_on: addDays(today, -40),
+      generated_through: addDays(today, -1),
+      days: [Number(today.slice(8, 10))],
+    });
+    await save(u, { p_id: pid, p_name: "Renombrado", p_days: [Number(today.slice(8, 10))] });
+    await generate(today, u.userId);
+    expect((await occs(pid)).map((o) => o.due_date)).toContain(today);
+  });
+
   it("edición ignora kind, type y campos MSI", async () => {
     const u = await setup();
     const id = await save(u, {
@@ -405,10 +419,39 @@ describe("pausar y reanudar", () => {
     expect(await generate("2027-01-10", u.userId)).toBe(0);
     expect((await u.client.rpc("resume_scheduled_payment", { p_id: pid })).error).toBeNull();
     const p = await payRow(pid);
-    expect(p).toMatchObject({ status: "active", generated_through: today });
+    expect(p).toMatchObject({ status: "active", generated_through: addDays(today, -1) });
     await generate(addDays(today, 40), u.userId);
     const dates = (await occs(pid)).map((o) => o.due_date);
-    expect(dates.every((d) => d > today)).toBe(true);
+    expect(dates.every((d) => d >= today)).toBe(true);
+  });
+
+  it("reanudar empieza desde hoy: genera el cobro de hoy pero no los días en pausa", async () => {
+    const u = await setup();
+    const pid = await insertPayment(u.userId, {
+      account_id: u.base.accountId,
+      category_id: u.base.expenseCategoryId,
+      starts_on: addDays(today, -40),
+      generated_through: addDays(today, -40),
+      days: [Number(today.slice(8, 10))],
+      status: "paused",
+    });
+    expect((await u.client.rpc("resume_scheduled_payment", { p_id: pid })).error).toBeNull();
+    await generate(today, u.userId);
+    expect((await occs(pid)).map((o) => o.due_date)).toEqual([today]);
+  });
+
+  it("pagar y cancelar a la vez no se bloquean entre sí (mismo orden de bloqueos)", async () => {
+    const u = await setup();
+    for (let i = 0; i < 5; i++) {
+      const { pid, occ } = await pendingOcc(u);
+      const [pay, cancel] = await Promise.all([
+        u.client.rpc("pay_scheduled_occurrence", { p_occurrence_id: occ.id }),
+        u.client.rpc("cancel_scheduled_payment", { p_id: pid }),
+      ]);
+      for (const r of [pay, cancel]) {
+        expect(r.error?.message ?? "").not.toMatch(/deadlock/i);
+      }
+    }
   });
 
   it("resume sobre un pago activo → payment_not_found", async () => {

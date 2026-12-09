@@ -303,4 +303,14 @@ describe("upcomingItems", () => {
     const items = upcomingItems({ ...base, payments: [msi], occurrences: [] });
     expect(items[0]?.amountCents).toBe(334);
   });
+
+  it("MSI con cuotas viejas fuera de la ventana usa generatedCount, no solo las ocurrencias recibidas", () => {
+    const msi = pay({
+      amountCents: 333,
+      days: [12],
+      installment: { total: 3, paidBefore: 0, totalCents: 1000, generatedCount: 2 },
+    });
+    const items = upcomingItems({ ...base, payments: [msi], occurrences: [] });
+    expect(items[0]?.amountCents).toBe(334);
+  });
 });

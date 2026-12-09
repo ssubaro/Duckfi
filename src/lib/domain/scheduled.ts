@@ -77,7 +77,13 @@ export interface SchedulablePayment {
   status: PaymentStatus;
   generatedThrough: LocalDate;
   isVoucherAccount: boolean;
-  installment: { total: number; paidBefore: number; totalCents: number } | null;
+  installment: {
+    total: number;
+    paidBefore: number;
+    totalCents: number;
+    /** Cuotas ya generadas (paid + pending) en todo el historial; sin él se cuentan las ocurrencias recibidas. */
+    generatedCount?: number;
+  } | null;
 }
 
 export interface ScheduledOccurrence {
@@ -129,9 +135,11 @@ function projectedCharges(
   const plan = payment.installment;
   if (!plan) return dates.map((dueDate) => ({ dueDate, amountCents: payment.amountCents }));
 
-  const generated = occurrences.filter(
-    (o) => o.paymentId === payment.id && (o.status === "paid" || o.status === "pending"),
-  ).length;
+  const generated =
+    plan.generatedCount ??
+    occurrences.filter(
+      (o) => o.paymentId === payment.id && (o.status === "paid" || o.status === "pending"),
+    ).length;
   const used = plan.paidBefore + generated;
   const amounts = installmentAmounts(plan.totalCents, plan.total);
   const result: { dueDate: LocalDate; amountCents: number }[] = [];

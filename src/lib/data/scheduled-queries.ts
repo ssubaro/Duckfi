@@ -113,6 +113,8 @@ export async function fetchScheduled(
             total: p.installments_total,
             paidBefore: p.installments_paid_before ?? 0,
             totalCents: p.total_cents,
+            // Todo el historial: la ventana de ocurrencias no basta para saber qué cuota sigue.
+            generatedCount: (paidByPayment.get(p.id) ?? 0) + (pendingByPayment.get(p.id) ?? 0),
           }
         : null,
   }));
