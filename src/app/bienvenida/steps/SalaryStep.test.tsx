@@ -153,6 +153,26 @@ describe("SalaryStep", () => {
     expect(next).not.toHaveBeenCalled();
   });
 
+  it("si avanzar falla tras guardar, no vuelve a crear el sueldo: solo reintenta avanzar", async () => {
+    next.mockRejectedValueOnce(new Error("red"));
+    setup();
+    amount("12000");
+    save();
+    const retry = await screen.findByRole("button", { name: "CONTINUAR" });
+    expect(savePayment).toHaveBeenCalledTimes(1);
+    fireEvent.click(retry);
+    await waitFor(() => expect(next).toHaveBeenCalledTimes(2));
+    expect(savePayment).toHaveBeenCalledTimes(1);
+  });
+
+  it("sueldo ya registrado (recargó a mitad): no muestra el formulario, solo CONTINUAR", () => {
+    setup({ alreadySaved: true });
+    expect(screen.queryByRole("button", { name: "GUARDAR SUELDO" })).toBeNull();
+    expect(screen.getByText(/ya quedó registrado/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "CONTINUAR" }));
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
   it("sin rubro de ingreso deshabilita guardar y lo explica", () => {
     setup({ incomeCategoryId: null });
     expect(screen.getByRole("button", { name: "GUARDAR SUELDO" })).toBeDisabled();

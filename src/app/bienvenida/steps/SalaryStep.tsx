@@ -6,6 +6,7 @@ import { savePayment } from "../../(app)/ajustes/pagos/actions";
 import { ensureWelcomeAccount } from "../actions";
 import { AccountSelect, AmountField, DayField, StepButton } from "../fields";
 import { useWelcome } from "../useWelcome";
+import { SavedStep } from "./SavedStep";
 
 type Schedule = "quincena" | "month" | "other";
 type Mode = "auto" | "manual";
@@ -77,9 +78,12 @@ function toDay(text: string): number | null {
 export function SalaryStep({
   accounts,
   incomeCategoryId,
+  alreadySaved = false,
 }: {
   accounts: { id: string; name: string }[];
   incomeCategoryId: string | null;
+  /** Ya hay un sueldo registrado (recargó entre guardar y avanzar). */
+  alreadySaved?: boolean;
 }) {
   const { next, pending } = useWelcome();
   const [amount, setAmount] = useState("");
@@ -89,6 +93,7 @@ export function SalaryStep({
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? NEW_DEBIT);
   const [newName, setNewName] = useState("");
   const [mode, setMode] = useState<Mode>("auto");
+  const [saved, setSaved] = useState(alreadySaved);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -137,12 +142,19 @@ export function SalaryStep({
         setError(result.error);
         return;
       }
+      setSaved(true);
       await next();
     } catch {
       setError(SAVE_ERROR);
     } finally {
       setBusy(false);
     }
+  }
+
+  if (saved) {
+    return (
+      <SavedStep message="Tu sueldo ya quedó registrado. Lo puedes cambiar después en Ajustes › Pagos programados." />
+    );
   }
 
   return (

@@ -96,6 +96,13 @@ describe("WelcomeWizard", () => {
     expect(screen.getByRole("button", { name: "SALTAR" })).toBeEnabled();
   });
 
+  it("al cambiar de paso mueve el foco al encabezado del paso nuevo", async () => {
+    render(<WelcomeWizard initialStep={0} views={views} />);
+    expect(screen.getByText("Paso 1 de 7")).not.toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "SALTAR" }));
+    await waitFor(() => expect(screen.getByText("Paso 2 de 7")).toHaveFocus());
+  });
+
   it("si avanzar falla, se queda en el paso y muestra el error", async () => {
     advanceOnboarding.mockResolvedValue({
       ok: false,

@@ -114,6 +114,27 @@ describe("VouchersStep", () => {
     expect(next).not.toHaveBeenCalled();
   });
 
+  it("si avanzar falla tras guardar, no crea otra cuenta Vales: solo reintenta avanzar", async () => {
+    next.mockRejectedValueOnce(new Error("red"));
+    setup();
+    yes();
+    fill("1500", "28");
+    save();
+    const retry = await screen.findByRole("button", { name: "CONTINUAR" });
+    fireEvent.click(retry);
+    await waitFor(() => expect(next).toHaveBeenCalledTimes(2));
+    expect(createAccount).toHaveBeenCalledTimes(1);
+  });
+
+  it("vales ya creados (recargó a mitad): solo CONTINUAR", () => {
+    render(
+      <VouchersStep expenseCategories={categories} defaultCategoryIds={[FOOD]} alreadySaved />,
+    );
+    expect(screen.queryByRole("button", { name: "SÍ" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "CONTINUAR" }));
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
   it("las casillas miden al menos 44 px", () => {
     setup();
     yes();

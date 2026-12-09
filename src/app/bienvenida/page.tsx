@@ -48,11 +48,13 @@ async function Welcome() {
       key="sueldo"
       accounts={simpleAccounts}
       incomeCategoryId={pickCategoryId(categories, "income", ["Sueldo"])}
+      alreadySaved={payments.some((p) => p.type === "salary" && p.status !== "cancelled")}
     />,
     <VouchersStep
       key="vales"
       expenseCategories={expenseCategories}
       defaultCategoryIds={defaultVoucherCategoryIds(categories)}
+      alreadySaved={accounts.some((a) => a.type === "voucher")}
     />,
     <InstallmentsStep
       key="msi"

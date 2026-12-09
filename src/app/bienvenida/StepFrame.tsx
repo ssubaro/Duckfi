@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import { Window } from "@/components/ui/Window";
 import { FormError, ACTION_BUTTON } from "../(app)/ajustes/catalog-ui";
 import { WELCOME_STEP_COUNT } from "@/lib/domain/welcome";
@@ -27,6 +27,17 @@ export function StepFrame({
 }) {
   const nested = useContext(InsideFrame);
   const { skip, pending, error } = useWelcome();
+  const heading = useRef<HTMLSpanElement>(null);
+  const shownStep = useRef(stepIndex);
+
+  // Al cambiar de paso, el botón tocado desaparece: el foco pasa al encabezado nuevo para que
+  // VoiceOver lo anuncie. En la primera carga no se mueve.
+  useEffect(() => {
+    if (shownStep.current === stepIndex) return;
+    shownStep.current = stepIndex;
+    heading.current?.focus();
+  }, [stepIndex]);
+
   if (nested) return <>{children}</>;
 
   const current = stepIndex + 1;
@@ -35,7 +46,10 @@ export function StepFrame({
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between font-mono text-xs font-bold uppercase">
-            <span>{`Paso ${current} de ${WELCOME_STEP_COUNT}`}</span>
+            <span ref={heading} tabIndex={-1} className="focus:outline-none">
+              {`Paso ${current} de ${WELCOME_STEP_COUNT}`}
+              <span className="sr-only">{`: ${title}`}</span>
+            </span>
           </div>
           <div
             role="progressbar"

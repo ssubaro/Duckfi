@@ -5,6 +5,7 @@ import { FormError } from "../../(app)/ajustes/catalog-ui";
 import { createAccount } from "../../(app)/ajustes/actions";
 import { AmountField, DayField, StepButton } from "../fields";
 import { useWelcome } from "../useWelcome";
+import { SavedStep } from "./SavedStep";
 
 const SAVE_ERROR = "No se pudo guardar. Intenta de nuevo.";
 const DAY_ERROR = "El día de renovación va del 1 al 28";
@@ -14,15 +15,19 @@ const CATEGORY_ERROR = "Elige al menos un rubro para los vales";
 export function VouchersStep({
   expenseCategories,
   defaultCategoryIds,
+  alreadySaved = false,
 }: {
   expenseCategories: { id: string; name: string }[];
   defaultCategoryIds: string[];
+  /** Ya hay una cuenta Vales (recargó entre guardar y avanzar). */
+  alreadySaved?: boolean;
 }) {
   const { next, skip, pending } = useWelcome();
   const [asking, setAsking] = useState(true);
   const [amount, setAmount] = useState("");
   const [day, setDay] = useState("");
   const [selected, setSelected] = useState<string[]>(defaultCategoryIds);
+  const [saved, setSaved] = useState(alreadySaved);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const disabled = busy || pending;
@@ -57,12 +62,19 @@ export function VouchersStep({
         setError(result.error);
         return;
       }
+      setSaved(true);
       await next();
     } catch {
       setError(SAVE_ERROR);
     } finally {
       setBusy(false);
     }
+  }
+
+  if (saved) {
+    return (
+      <SavedStep message="Tus vales ya quedaron registrados. Los puedes cambiar después en Ajustes › Cuentas." />
+    );
   }
 
   if (asking) {

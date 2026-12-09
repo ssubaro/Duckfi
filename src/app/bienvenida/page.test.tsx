@@ -130,7 +130,20 @@ describe("/bienvenida", () => {
         { id: "a-card", name: "Tarjeta" },
       ],
       incomeCategoryId: "c-sueldo",
+      alreadySaved: false,
     });
+  });
+
+  it("recarga a mitad: sueldo y vales ya guardados no se vuelven a pedir", async () => {
+    m.listScheduled.mockResolvedValue({
+      payments: [payment({ id: "s", kind: "income", type: "salary", days: [15, 31] })],
+      occurrences: [],
+      rows: [],
+    });
+    const [, , salary, vouchers] = await render();
+    expect((salary as ReactElement<Record<string, unknown>>).props.alreadySaved).toBe(true);
+    const hasVoucher = ACCOUNTS.some((a) => a.type === "voucher");
+    expect((vouchers as ReactElement<Record<string, unknown>>).props.alreadySaved).toBe(hasVoucher);
   });
 
   it("vales recibe rubros de gasto y los rubros de comida por defecto", async () => {
