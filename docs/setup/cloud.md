@@ -12,13 +12,16 @@ Repite para **`duckfi-qa`** y **`duckfi-prod`** (Supabase Free permite 2 proyect
 2. Nombre: `duckfi-qa` / `duckfi-prod`. Región: la más cercana (p. ej. `us-east-1` o `us-west-1`; para CDMX suele ser la de EE. UU. más cercana disponible).
 3. Genera una contraseña de base de datos fuerte y guárdala en tu gestor de contraseñas (la usarás como `SUPABASE_DB_PASSWORD`).
 4. **prod**: crea tu usuario desde el Dashboard (Authentication > Users > Add user > Create new user, marca "Auto Confirm User") **antes** de activar el hook del paso 5: el Dashboard no envía código de invitación.
-5. **Registro por invitación** (ADR 0003), en Authentication:
-   - Sign In / Providers: activa "Allow new users to sign up", desactiva "Confirm email" y deja solo Email. Mínimo de contraseña: 8.
-   - Hooks > Before User Created: Postgres function `public.hook_before_user_created` (la crea la migración `20261209090000_registro_invitacion`; aplícala antes de activar el hook).
-   - Crea un código (10+ caracteres al azar) en SQL Editor:
-     `insert into public.invite_codes (code_hash, note) values (encode(extensions.digest(upper('<CÓDIGO>'), 'sha256'), 'hex'), 'conocidos');`
-     Para desactivarlo: `update public.invite_codes set active = false where note = 'conocidos';`
-   - Recuperar contraseña aún no existe en la app: restablécela en Authentication > Users > (usuario) > Reset password o define una nueva.
+5. **Registro por invitación** (ADR 0003). Hazlo en este orden, **después** de que `db-migrate` aplique `20261209090000_registro_invitacion`. Hasta el último paso, deja apagado "Allow new users to sign up": sin el hook, cualquiera con la URL podría crear una cuenta sin código.
+   1. Crea un código (10+ caracteres al azar) en SQL Editor:
+      `insert into public.invite_codes (code_hash, note) values (encode(extensions.digest(upper('<CÓDIGO>'), 'sha256'), 'hex'), 'conocidos');`
+      Para desactivarlo: `update public.invite_codes set active = false where note = 'conocidos';`
+   2. Authentication > Hooks > Before User Created: Postgres function `public.hook_before_user_created` (la crea esa migración). Comprueba que quede activado.
+   3. Authentication > Sign In / Providers: deja solo Email, desactiva "Confirm email" y pon 8 como mínimo de contraseña.
+   4. Al final, en esa misma pantalla, activa "Allow new users to sign up".
+   5. Prueba `/registro` con un código equivocado (debe rechazarlo) y luego con el correcto.
+
+   Recuperar contraseña aún no existe en la app: restablécela en Authentication > Users > (usuario) > Reset password o define una nueva.
 6. **Pagos programados** (ADR 0004): en Database > Extensions activa `pg_cron` antes del primer deploy que traiga la migración `20261210090000_pagos_programados`. Después comprueba el trabajo con `select jobname, schedule, active from cron.job;` (debe salir `duckfi-generate-scheduled`, `0 12 * * *`) y sus corridas en `cron.job_run_details`. Para correrlo a mano desde el SQL Editor: `select public.generate_scheduled_occurrences((now() at time zone 'America/Mexico_City')::date);`
 7. **qa**: el usuario demo lo crea el seed (lo corre el workflow `db-migrate` solo si la BD está vacía).
 8. Anota por proyecto (Project Settings > API / General):
