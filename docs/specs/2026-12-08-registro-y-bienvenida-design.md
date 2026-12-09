@@ -233,6 +233,23 @@ Tres PRs a `dev`, en orden:
 - Plantillas de categorías: reemplazar los rubros iniciales solo si no hay movimientos; si los hay, solo agregar.
 - El seed marca `onboarded_at` y borra los datos iniciales que duplicaría.
 
+### Decisiones del plan del PR 2 (2026-12-09, revisables)
+
+Tomadas en `docs/plans/2026-12-09-pagos-programados.md` mientras el dueño no estaba; detalle y alternativas ahí. ADR 0004.
+
+- Un pago creado hoy no genera el cobro de hoy: el primero es mañana o la fecha futura elegida.
+- "Ya lo pagué" anota el movimiento en la fecha de vencimiento a las 09:00, no en el momento del toque.
+- Los pagos en una cuenta de vales no se restan de "Disponible hoy" (los vales no son dinero libre).
+- Si falla un cobro automático, la ocurrencia queda pendiente (manual para esa fecha) y el cron sigue con los demás.
+- Cancelar pasa las pendientes a `skipped`; pausar las deja.
+- "Por pagar" muestra gastos y también ingresos manuales pendientes ("Ya lo cobré"); un sueldo automático no aparece.
+- Las tablas son de solo lectura para la app; toda escritura va por RPC.
+- Un gasto de tipo "otro" se agrupa en Suscripciones.
+- De un MSI solo se editan nombre, día, modo, cuenta y rubro; total, meses y pagos previos no (se cancela y se crea otro).
+- Topes: $1,000,000 por cobro; MSI hasta $10,000,000 y de 2 a 60 meses.
+- "Por pagar" es la segunda ventana de Inicio para cuentas nuevas.
+- Sin aviso si el cron no corre (queda para F5).
+
 ## Pendiente del dueño
 
 - **Texto del aviso de privacidad:** revisión final.

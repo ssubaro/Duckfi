@@ -32,6 +32,10 @@ Next.js 16 tiene cambios incompatibles: lee `AGENTS.md` y la documentación en `
 - Despliegue: `db-migrate.yml` corre `supabase functions deploy capture` tras las migraciones (el access token necesita permiso de Edge Functions). CI revisa el código Deno con `deno check` y `deno lint`.
 - Código Deno: `supabase/functions/<nombre>/index.ts` + `deno.json` (imports `npm:`); lo compartido va en `supabase/functions/_shared/` sin imports externos para que Vitest también lo pruebe. `index.ts` queda fuera de `tsc` y ESLint (se revisa con `deno check`).
 
+### Tareas programadas
+
+- Los pagos programados se generan con `pg_cron` (todos los días 12:00 UTC = 06:00 CDMX) llamando a `public.generate_scheduled_occurrences(p_today, p_user_id)`. Las pruebas llaman la función con `p_today` y `p_user_id`, sin esperar al cron. Ver ADR 0004.
+
 ## Estructura de carpetas
 
 ```
