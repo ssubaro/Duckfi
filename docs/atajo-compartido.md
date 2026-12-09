@@ -128,10 +128,10 @@ Debe verse así: **File**`|||`**Gasto**. La primera vez *File* va vacío y no pa
 | 23 | &nbsp;&nbsp;**Obtener contenido de URL** · *Get Contents of URL* | URL: `Direccion`. Método **GET**. Encabezado `Authorization` = `Bearer ` (con un espacio) + `Token` |
 | 24 | &nbsp;&nbsp;**Obtener valor del diccionario** · *Get Dictionary Value* | Clave `categories` en Contenido de la URL (23) |
 | 25 | &nbsp;&nbsp;**Si** · *If* | Valor del diccionario (24) **no tiene ningún valor** |
-| 26 | &nbsp;&nbsp;&nbsp;&nbsp;**Mostrar notificación** · *Show Notification* | Contenido de la URL (23) (por ejemplo «Token inválido…») |
+| 26 | &nbsp;&nbsp;&nbsp;&nbsp;**Mostrar notificación** · *Show Notification* | *Contents of URL* (23), **no** *Dictionary Value*: aquí está vacío. Muestra el mensaje de Duckfi (por ejemplo «Token inválido…») |
 | 27 | &nbsp;&nbsp;&nbsp;&nbsp;**Detener este atajo** · *Stop This Shortcut* | |
 | 28 | &nbsp;&nbsp;**Fin del si** · *End If* | |
-| 29 | &nbsp;&nbsp;**Guardar archivo** · *Save File* | Ver **Cómo configurar *Save File***. Lo que se guarda: *Contents of URL* (23). *Subpath* `Duckfi/opciones.json`, *Overwrite If File Exists* **activado** |
+| 29 | &nbsp;&nbsp;**Guardar archivo** · *Save File* | Ver **Cómo configurar *Save File***. Lo que se guarda: *Contents of URL* (23), la respuesta completa con rubros y cuentas; **no** *If Result* ni *Dictionary Value*. *Subpath* `Duckfi/opciones.json`, *Overwrite If File Exists* **activado** |
 | 30 | **Fin del si** · *End If* | |
 | 31 | **Obtener archivo** · *Get File from Folder* | Ver **Cómo configurar *Get File from Folder***. Carpeta **Shortcuts**, ruta `Duckfi/opciones.json`, *Error If Not Found* **desactivado** |
 | 32 | **Obtener diccionario de entrada** · *Get Dictionary from Input* | Archivo (31) |
@@ -234,7 +234,7 @@ Qué hace con cada respuesta:
 | 85 | **Obtener contenido de URL** · *Get Contents of URL* | URL: `Direccion`. Método **GET**. Encabezado `Authorization` = `Bearer ` + `Token` |
 | 86 | **Obtener valor del diccionario** · *Get Dictionary Value* | Clave `categories` en Contenido de la URL (85) |
 | 87 | **Si** · *If* | Valor del diccionario (86) **tiene algún valor** |
-| 88 | &nbsp;&nbsp;**Guardar archivo** · *Save File* | Ver **Cómo configurar *Save File***. Lo que se guarda: *Contents of URL* (85). *Subpath* `Duckfi/opciones.json`, *Overwrite If File Exists* **activado** |
+| 88 | &nbsp;&nbsp;**Guardar archivo** · *Save File* | Ver **Cómo configurar *Save File***. Lo que se guarda: *Contents of URL* (85), la respuesta completa con rubros y cuentas; **no** *Dictionary Value*. *Subpath* `Duckfi/opciones.json`, *Overwrite If File Exists* **activado** |
 | 89 | **Fin del si** · *End If* | (deja vacío su «De lo contrario») |
 | 90 | **Combinar texto** · *Combine Text* | `Mensajes` con **Saltos de línea** |
 | 91 | **Mostrar notificación** · *Show Notification* | Texto combinado (90) |
