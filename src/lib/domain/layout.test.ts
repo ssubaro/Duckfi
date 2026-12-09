@@ -4,28 +4,33 @@ import { INICIO_WINDOWS, moveWindow, normalizeLayout } from "./layout";
 describe("normalizeLayout", () => {
   it("usa el orden de known cuando no hay nada guardado", () => {
     expect(normalizeLayout(null, INICIO_WINDOWS)).toEqual({
-      order: ["habitos", "graficas", "resumen", "presupuestos", "vales"],
+      order: ["habitos", "por_pagar", "graficas", "resumen", "presupuestos", "vales"],
       minimized: [],
     });
+  });
+
+  it("por_pagar es la segunda ventana, después de hábitos", () => {
+    expect(INICIO_WINDOWS[0]).toBe("habitos");
+    expect(INICIO_WINDOWS[1]).toBe("por_pagar");
   });
 
   it("agrega presupuestos al final de un layout guardado antes de la F4", () => {
     expect(
       normalizeLayout({ order: ["habitos", "graficas", "resumen"], minimized: [] }, INICIO_WINDOWS),
     ).toEqual({
-      order: ["habitos", "graficas", "resumen", "presupuestos", "vales"],
+      order: ["habitos", "graficas", "resumen", "por_pagar", "presupuestos", "vales"],
       minimized: [],
     });
   });
 
-  it("un layout guardado sin vales la agrega al final", () => {
+  it("un layout guardado sin vales ni por_pagar los agrega al final", () => {
     expect(
       normalizeLayout(
         { order: ["resumen", "habitos", "graficas", "presupuestos"], minimized: ["resumen"] },
         INICIO_WINDOWS,
       ),
     ).toEqual({
-      order: ["resumen", "habitos", "graficas", "presupuestos", "vales"],
+      order: ["resumen", "habitos", "graficas", "presupuestos", "por_pagar", "vales"],
       minimized: ["resumen"],
     });
   });
@@ -37,7 +42,7 @@ describe("normalizeLayout", () => {
         INICIO_WINDOWS,
       ),
     ).toEqual({
-      order: ["resumen", "habitos", "graficas", "presupuestos", "vales"],
+      order: ["resumen", "habitos", "por_pagar", "graficas", "presupuestos", "vales"],
       minimized: ["graficas"],
     });
   });
@@ -46,7 +51,7 @@ describe("normalizeLayout", () => {
     expect(
       normalizeLayout({ order: ["graficas", "resumen"], minimized: [] }, INICIO_WINDOWS),
     ).toEqual({
-      order: ["graficas", "resumen", "habitos", "presupuestos", "vales"],
+      order: ["graficas", "resumen", "habitos", "por_pagar", "presupuestos", "vales"],
       minimized: [],
     });
   });
