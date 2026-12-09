@@ -51,9 +51,9 @@ describe("signUp", () => {
     expect(signUp).not.toHaveBeenCalled();
   });
 
-  it("manda nombre y código en los metadatos y redirige a Inicio", async () => {
+  it("manda nombre y código en los metadatos y redirige a la bienvenida", async () => {
     signUp.mockResolvedValue({ data: {}, error: null });
-    await expect(signUpAction(prev, form())).rejects.toThrow("REDIRECT:/");
+    await expect(signUpAction(prev, form())).rejects.toThrow("REDIRECT:/bienvenida");
     expect(signUp).toHaveBeenCalledWith({
       email: "ana@x.mx",
       password: TEST_PASSWORD,

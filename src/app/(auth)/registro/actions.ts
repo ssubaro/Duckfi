@@ -56,5 +56,5 @@ export async function signUp(_prev: SignUpState, formData: FormData): Promise<Si
 
   // Igual que al entrar: el modo privado parte de `private_on_open`.
   (await cookies()).delete(PRIVACY_COOKIE);
-  redirect("/");
+  redirect("/bienvenida");
 }
