@@ -190,7 +190,7 @@ Debe verse así: **File**`|||`**Gasto**. La primera vez *File* va vacío y no pa
 |---|---|---|
 | 60 | **Dividir texto** · *Split Text* | Texto (54) por **Personalizado** `\|\|\|` |
 | 61 | **Repetir con cada** · *Repeat with Each* | Elemento de Texto dividido (60) |
-| 62 | &nbsp;&nbsp;**Si** · *If* | Elemento de repetición **contiene** (*contains*) `idempotency_key`. Así se salta el pedazo vacío que queda la primera vez, cuando todavía no hay pendientes; con «tiene algún valor» se enviaría y Duckfi respondería «Faltan datos…» |
+| 62 | &nbsp;&nbsp;**Si** · *If* | Elemento de repetición **contiene** (*contains*) `idempotency_key` (escríbelo a mano en el campo de texto: es una palabra, no una variable; si no aparece «contains», toca *Repeat Item* y elige el tipo **Text**). Así se salta el pedazo vacío que queda la primera vez, cuando todavía no hay pendientes; con «tiene algún valor» se enviaría y Duckfi respondería «Faltan datos…» |
 | 63 | &nbsp;&nbsp;&nbsp;&nbsp;**Obtener contenido de URL** · *Get Contents of URL* | Ver abajo |
 | 64 | &nbsp;&nbsp;&nbsp;&nbsp;**Si** · *If* | Contenido de la URL (63) **empieza con** `✓` |
 | 65 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**Añadir a variable** · *Add to Variable* | Contenido de la URL (63) a `Mensajes` |
