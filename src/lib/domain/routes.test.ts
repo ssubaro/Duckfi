@@ -12,6 +12,8 @@ describe("routeAccess", () => {
     ["/registro", true, "/"],
     ["/privacidad", true, "allow"],
     ["/", true, "allow"],
+    ["/bienvenida", true, "allow"],
+    ["/bienvenida", false, "/login"],
   ] as const)("routeAccess(%s, %s) → %s", (path, logged, expected) => {
     expect(routeAccess(path, logged)).toBe(expected);
   });

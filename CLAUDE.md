@@ -40,9 +40,9 @@ Next.js 16 tiene cambios incompatibles: lee `AGENTS.md` y la documentación en `
 
 ```
 src/
-  app/                 rutas (App Router); grupos (auth)/login y (app)/ (Inicio, Nuevo, Movimientos, Ajustes y /ajustes/atajo)
+  app/                 rutas (App Router); grupos (auth)/login·registro y (app)/ (Inicio, Movimientos, Ajustes, /ajustes/atajo, /ajustes/pagos); /nuevo, /bienvenida y /privacidad sin nav
   components/ui/       componentes base del sistema de diseño
-  lib/domain/          lógica pura: dinero, periodos, rachas… (sin React/Supabase)
+  lib/domain/          lógica pura: dinero, periodos, rachas, pagos programados (scheduled.ts), bienvenida (welcome*.ts)… (sin React/Supabase)
   lib/supabase/        clientes server/browser
   lib/env.ts           variables de entorno validadas con Zod
   styles/tokens.css    tokens de color/tipografía

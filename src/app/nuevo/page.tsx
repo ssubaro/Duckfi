@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { TransactionForm } from "@/components/transactions/TransactionForm";
 import { getProfile, listAccounts, listCategories } from "@/lib/data/catalog";
 import { toFormAccounts } from "@/lib/data/form-account";
+import { requireOnboarded } from "@/lib/data/onboarding";
 import { toDateTimeLocalInput } from "@/lib/domain/period";
 import { createTransaction } from "../(app)/movimientos/actions";
 
@@ -9,6 +10,7 @@ import { createTransaction } from "../(app)/movimientos/actions";
 export const metadata = { title: "Nuevo movimiento · Duckfi" };
 
 async function NewTransaction() {
+  await requireOnboarded();
   const [categories, accounts, profile] = await Promise.all([
     listCategories(),
     listAccounts(),

@@ -250,6 +250,25 @@ Tomadas en `docs/plans/2026-12-09-pagos-programados.md` mientras el dueño no es
 - "Por pagar" es la segunda ventana de Inicio para cuentas nuevas.
 - Sin aviso si el cron no corre (queda para F5).
 
+### Decisiones del plan del PR 3 (2026-12-09, revisables)
+
+Tomadas en `docs/plans/2026-12-09-bienvenida.md` mientras el dueño no estaba; detalle y alternativas ahí.
+
+- La guardia que manda a `/bienvenida` vive en el layout de `(app)`, `/nuevo` y la edición de movimientos, no en el proxy (el proxy no consulta la BD).
+- El paso actual se guarda en `profiles.onboarding_step`: recargar o cerrar la app reanuda donde se quedó y no duplica sueldo ni suscripciones.
+- `/bienvenida` vive fuera del grupo `(app)`, sin nav, como `/nuevo`.
+- "Otros" no se quita ni se renombra en la bienvenida.
+- Los ingresos toman los colores 0, 1… por orden.
+- Los rubros iniciales se reemplazan solo si ninguno está en uso (movimientos, pagos programados, vales o presupuestos); si no, solo se agregan los que falten.
+- MSI y suscripciones se crean en modo automático; se cambian a manual en Ajustes › Pagos.
+- El presupuesto sugerido se redondea hacia abajo a múltiplos de $100; sin ingreso fijo no se sugiere nada.
+- Los pagos fijos del presupuesto son los gastos programados fuera de cuentas Vales; si superan lo sugerido se avisa sin bloquear.
+- Responder "Sí" a ocultar montos aplica desde la próxima apertura.
+- Lo agregado en la bienvenida no tiene "Quitar": se edita en Ajustes › Pagos.
+- Las cuentas que crea la bienvenida se reutilizan por nombre y tipo (reintentos sin duplicar).
+- "Crear mis categorías" parte solo con Sueldo como ingreso.
+- Tras registrarse siempre se entra a `/bienvenida`; su guardia regresa a Inicio si ya se terminó.
+
 ## Pendiente del dueño
 
 - **Texto del aviso de privacidad:** revisión final.
