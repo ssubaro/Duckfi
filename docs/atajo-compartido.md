@@ -46,7 +46,7 @@ Los archivos viven en iCloud Drive › Atajos › Duckfi y solo tienen montos, r
 | Recuento · Primer elemento | Count · First Item |
 | Fecha formateada · «Incluir hora ISO 8601» | Formatted Date · Include ISO 8601 Time |
 | Texto dividido · Personalizado · Saltos de línea | Split Text · Custom · New Lines |
-| Elemento de repetición | Repeat Item |
+| Elemento de repetición | **Repeat Item** (no *Repeat Index*, que solo es el número de vuelta) |
 | Coincidencias · Patrón | Matches · Pattern |
 | Texto combinado | Combined Text |
 | Confirmar antes de eliminar | Confirm Before Deleting |
