@@ -115,6 +115,19 @@ async function AccountsWindow() {
   );
 }
 
+function PaymentsWindow() {
+  return (
+    <Window title="pagos.dat" variant="secondary">
+      <p className="mb-3 text-[13px] leading-snug">
+        Sueldo, suscripciones y compras a meses sin intereses que se anotan solos o te avisan.
+      </p>
+      <Link href="/ajustes/pagos" className={DASHED_LINK}>
+        + PAGO · EDITAR PAGOS PROGRAMADOS ›
+      </Link>
+    </Window>
+  );
+}
+
 function Fallback({ title }: { title: string }) {
   return (
     <Window title={title} variant="secondary">
@@ -140,6 +153,7 @@ export default function AjustesPage() {
         <Suspense fallback={<Fallback title="cuentas.dat" />}>
           <AccountsWindow />
         </Suspense>
+        <PaymentsWindow />
         <Window title="atajo_ios.lnk">
           <div className="flex flex-col gap-2">
             <p className="text-[13px] leading-snug">
