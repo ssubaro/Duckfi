@@ -69,7 +69,8 @@ begin
       account_id = coalesce(p_account_id, sp.account_id),
       category_id = coalesce(p_category_id, sp.category_id),
       mode = coalesce(p_mode, sp.mode),
-      generated_through = greatest(sp.generated_through, v_today)
+      -- Desde mañana para lo nuevo, pero sin perder el cobro de hoy si el cron aún no corre.
+      generated_through = greatest(sp.generated_through, v_today - 1)
   where sp.id = p_id
     and sp.user_id = v_uid
     and sp.status in ('active', 'paused')
@@ -98,10 +99,25 @@ declare
   v_amount bigint;
   v_tx uuid;
   v_done integer;
+  v_pid uuid;
 begin
   if v_uid is null then
     raise exception 'not_authenticated';
   end if;
+
+  -- Orden de bloqueos: primero el pago y luego la ocurrencia, igual que
+  -- cancelar, borrar y generar, para no caer en deadlock.
+  select o.scheduled_payment_id into v_pid
+  from public.scheduled_occurrences o
+  where o.id = p_occurrence_id and o.user_id = v_uid;
+  if not found then
+    raise exception 'occurrence_not_found';
+  end if;
+
+  select * into v_pay
+  from public.scheduled_payments sp
+  where sp.id = v_pid and sp.user_id = v_uid
+  for update;
 
   select * into v_occ
   from public.scheduled_occurrences o
@@ -121,11 +137,6 @@ begin
   if v_amount <= 0 then
     raise exception 'invalid_amount';
   end if;
-
-  select * into v_pay
-  from public.scheduled_payments sp
-  where sp.id = v_occ.scheduled_payment_id and sp.user_id = v_uid
-  for update;
 
   insert into public.transactions
     (user_id, account_id, category_id, amount_cents, kind, occurred_at, note, source, idempotency_key)
@@ -220,8 +231,9 @@ begin
     raise exception 'not_authenticated';
   end if;
   update public.scheduled_payments
+  -- Empieza desde hoy: los días en pausa no se generan, el de hoy sí.
   set status = 'active',
-      generated_through = (now() at time zone 'America/Mexico_City')::date
+      generated_through = (now() at time zone 'America/Mexico_City')::date - 1
   where id = p_id and user_id = v_uid and status = 'paused';
   if not found then
     raise exception 'payment_not_found';
