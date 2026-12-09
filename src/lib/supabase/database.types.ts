@@ -690,7 +690,9 @@ export type Database = {
         };
         Returns: Json;
       };
+      cancel_scheduled_payment: { Args: { p_id: string }; Returns: undefined };
       clear_login_failures: { Args: Record<PropertyKey, never>; Returns: undefined };
+      delete_scheduled_payment: { Args: { p_id: string }; Returns: undefined };
       habit_streak: { Args: { p_habit_id: string; p_today?: string }; Returns: number };
       generate_scheduled_occurrences: {
         Args: { p_today: string; p_user_id?: string };
@@ -705,7 +707,13 @@ export type Database = {
           start_date: string;
         }[];
       };
+      pause_scheduled_payment: { Args: { p_id: string }; Returns: undefined };
+      pay_scheduled_occurrence: {
+        Args: { p_amount_cents?: number | null; p_occurrence_id: string };
+        Returns: Json;
+      };
       record_login_failure: { Args: { p_email: string }; Returns: undefined };
+      resume_scheduled_payment: { Args: { p_id: string }; Returns: undefined };
       save_account: {
         Args: {
           p_category_ids: string[];
@@ -722,6 +730,25 @@ export type Database = {
         Args: { p_category_ids: string[]; p_id: string; p_name: string };
         Returns: string;
       };
+      save_scheduled_payment: {
+        Args: {
+          p_account_id: string;
+          p_amount_cents: number;
+          p_category_id: string;
+          p_days: number[];
+          p_id: string | null;
+          p_installments_paid_before: number | null;
+          p_installments_total: number | null;
+          p_kind: string;
+          p_mode: string;
+          p_name: string;
+          p_starts_on: string;
+          p_total_cents: number | null;
+          p_type: string;
+        };
+        Returns: string;
+      };
+      skip_scheduled_occurrence: { Args: { p_occurrence_id: string }; Returns: undefined };
       scheduled_due_dates: {
         Args: { p_days: number[]; p_from: string; p_to: string };
         Returns: string[];
