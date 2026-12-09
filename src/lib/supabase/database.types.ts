@@ -421,6 +421,7 @@ export type Database = {
           default_period: string;
           display_name: string | null;
           onboarded_at: string | null;
+          onboarding_step: number;
           period_budget_cents: number | null;
           private_on_open: boolean;
           theme: string;
@@ -435,6 +436,7 @@ export type Database = {
           default_period?: string;
           display_name?: string | null;
           onboarded_at?: string | null;
+          onboarding_step?: number;
           period_budget_cents?: number | null;
           private_on_open?: boolean;
           theme?: string;
@@ -448,6 +450,7 @@ export type Database = {
           default_period?: string;
           display_name?: string | null;
           onboarded_at?: string | null;
+          onboarding_step?: number;
           period_budget_cents?: number | null;
           private_on_open?: boolean;
           theme?: string;
@@ -677,6 +680,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      apply_category_template: {
+        Args: { p_expenses: string[]; p_incomes: string[] };
+        Returns: undefined;
+      };
       capture_options: { Args: { p_token_hash: string }; Returns: Json };
       capture_transaction: {
         Args: {
