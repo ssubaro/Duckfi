@@ -5,6 +5,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { Window } from "@/components/ui/Window";
 import type { ActionResult } from "@/lib/action-result";
 import type { Category } from "@/lib/data/catalog";
+import { nextFreeColor } from "@/lib/domain/categories";
 import { createCategory, setCategoryArchived, updateCategory } from "./actions";
 import {
   ACTION_BUTTON,
@@ -25,12 +26,15 @@ const KIND_OPTIONS: { value: Kind; label: string }[] = [
 
 function CategoryForm({
   initial,
+  usedColors,
   idPrefix,
   submitLabel,
   onSubmit,
   onCancel,
 }: {
   initial?: Category;
+  /** Solo en el alta: colores de los rubros activos por tipo, para proponer uno libre. */
+  usedColors?: Record<Kind, number[]>;
   idPrefix: string;
   submitLabel: string;
   onSubmit: (input: { name: string; kind: Kind; colorIndex: number }) => Promise<ActionResult>;
@@ -38,7 +42,20 @@ function CategoryForm({
 }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [kind, setKind] = useState<Kind>(initial?.kind === "income" ? "income" : "expense");
-  const [colorIndex, setColorIndex] = useState(initial?.color_index ?? 0);
+  const freeColor = (k: Kind) => nextFreeColor(usedColors?.[k] ?? []);
+  const [colorIndex, setColorIndex] = useState(initial?.color_index ?? freeColor(kind));
+  // Mientras la persona no elija color, el alta sigue proponiendo el libre del tipo elegido.
+  const [colorTouched, setColorTouched] = useState(false);
+
+  function changeKind(next: Kind) {
+    setKind(next);
+    if (!initial && !colorTouched) setColorIndex(freeColor(next));
+  }
+
+  function changeColor(index: number) {
+    setColorTouched(true);
+    setColorIndex(index);
+  }
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -66,11 +83,11 @@ function CategoryForm({
       </Field>
       {!initial && (
         <Field label="Tipo">
-          <Segmented name="Tipo" options={KIND_OPTIONS} value={kind} onChange={setKind} />
+          <Segmented name="Tipo" options={KIND_OPTIONS} value={kind} onChange={changeKind} />
         </Field>
       )}
       <Field label="Color">
-        <ColorPicker value={colorIndex} onChange={setColorIndex} />
+        <ColorPicker value={colorIndex} onChange={changeColor} />
       </Field>
       <FormError message={error} />
       <div className="flex gap-2">
@@ -171,6 +188,10 @@ export function CategoriesEditor({ categories }: { categories: Category[] }) {
           <FormError message={rowError} />
           {editing === "new" ? (
             <CategoryForm
+              usedColors={{
+                expense: active.filter((c) => c.kind === "expense").map((c) => c.color_index),
+                income: active.filter((c) => c.kind === "income").map((c) => c.color_index),
+              }}
               idPrefix="new-category"
               submitLabel="Crear rubro"
               onSubmit={createCategory}

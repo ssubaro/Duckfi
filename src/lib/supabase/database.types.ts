@@ -367,6 +367,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      invite_codes: {
+        Row: {
+          active: boolean;
+          code_hash: string;
+          created_at: string;
+          id: string;
+          note: string | null;
+        };
+        Insert: {
+          active?: boolean;
+          code_hash: string;
+          created_at?: string;
+          id?: string;
+          note?: string | null;
+        };
+        Update: {
+          active?: boolean;
+          code_hash?: string;
+          created_at?: string;
+          id?: string;
+          note?: string | null;
+        };
+        Relationships: [];
+      };
       login_attempts: {
         Row: {
           attempted_at: string;
@@ -396,6 +420,7 @@ export type Database = {
           default_account_id: string | null;
           default_period: string;
           display_name: string | null;
+          onboarded_at: string | null;
           period_budget_cents: number | null;
           private_on_open: boolean;
           theme: string;
@@ -409,6 +434,7 @@ export type Database = {
           default_account_id?: string | null;
           default_period?: string;
           display_name?: string | null;
+          onboarded_at?: string | null;
           period_budget_cents?: number | null;
           private_on_open?: boolean;
           theme?: string;
@@ -421,6 +447,7 @@ export type Database = {
           default_account_id?: string | null;
           default_period?: string;
           display_name?: string | null;
+          onboarded_at?: string | null;
           period_budget_cents?: number | null;
           private_on_open?: boolean;
           theme?: string;
