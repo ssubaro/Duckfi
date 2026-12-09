@@ -19,8 +19,8 @@ test("registro con código válido llega a Inicio con los datos iniciales", asyn
   await fillRegister(page, LOCAL_INVITE_CODE);
   await expect(page).toHaveURL(/\/$/);
   await page.goto("/nuevo");
-  await expect(page.getByRole("button", { name: "Comida" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Otros" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Comida", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Otros", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /GUARDAR EN COMIDA · EFECTIVO/ })).toBeVisible();
 });
 
