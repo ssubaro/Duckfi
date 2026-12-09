@@ -49,7 +49,7 @@ Los archivos viven en iCloud Drive › Atajos › Duckfi y solo tienen montos, r
 | Elemento de repetición | **Repeat Item** (no *Repeat Index*, que solo es el número de vuelta) |
 | Coincidencias · Patrón | Matches · Pattern |
 | Texto combinado | Combined Text |
-| Confirmar antes de eliminar | Confirm Before Deleting |
+| Eliminar inmediatamente (antes: Confirmar antes de eliminar) | Delete Immediately (antes: Confirm Before Deleting) |
 | Archivos › iCloud Drive › Atajos | Files › iCloud Drive › Shortcuts |
 
 ## Cómo configurar las acciones de archivos
@@ -210,7 +210,7 @@ Debe verse así: **File**`|||`**Gasto**. La primera vez *File* va vacío y no pa
 | 80 | &nbsp;&nbsp;**Guardar archivo** · *Save File* | Ver **Cómo configurar *Save File***. Lo que se guarda: *Combined Text* (79). *Subpath* `Duckfi/pendientes.txt`, *Overwrite If File Exists* **activado** |
 | 81 | **De lo contrario** · *Otherwise* | |
 | 82 | &nbsp;&nbsp;**Obtener archivo** · *Get File from Folder* | Ver **Cómo configurar *Get File from Folder***. Carpeta **Shortcuts**, ruta `Duckfi/pendientes.txt`, *Error If Not Found* **desactivado** |
-| 83 | &nbsp;&nbsp;**Eliminar archivos** · *Delete Files* | Archivo: *File* (82). Toca **›** y desactiva «Confirmar antes de eliminar» (*Confirm Before Deleting*) |
+| 83 | &nbsp;&nbsp;**Eliminar archivos** · *Delete Files* | Archivo: *File* (82). Toca **›** y **activa «Eliminar inmediatamente» (*Delete Immediately*)**. En versiones anteriores de iOS: desactiva «Confirmar antes de eliminar» (*Confirm Before Deleting*). Si la primera vez iOS pide permiso para borrar, elige **Permitir siempre** (*Always Allow*) |
 | 84 | **Fin del si** · *End If* | |
 
 **Acción 63 · Obtener contenido de URL** (toca «Mostrar más»):
