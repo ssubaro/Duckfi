@@ -257,7 +257,7 @@ No se pudo probar el Atajo en un iPhone desde el repo. Revisa estos casos en qa 
 
 1. **Primera vez sin internet** (modo avión): avisa «Abre el Atajo con internet la primera vez.».
 2. **Primera vez con internet**: aparecen tus rubros y cuentas; el gasto llega a Duckfi y la notificación dice «✓ …».
-3. **Sin internet** (modo avión) registra dos gastos: cada vez dice «Guardado sin conexión…».
+3. **Sin internet** (modo avión) registra dos gastos: cada vez dice «Guardado sin conexión…». Usa modo avión con el Wi-Fi también apagado. Si solo apagas los datos móviles, iOS sigue reportando la red celular, el Atajo cree que hay conexión y sale el error de iOS «The Internet connection appears to be offline»; el gasto de todos modos ya quedó en pendientes (acción 55) y se envía la siguiente vez.
 4. **Vuelve la conexión** y registra otro: la notificación muestra los tres «✓ …». En Duckfi aparecen los tres, **con la fecha y hora en que los hiciste**.
 5. **Repite el paso 4 sin internet a mitad** (por ejemplo, Wi-Fi sin salida a internet): si sale un error de iOS, vuelve a usarlo con internet. Nada se pierde ni se duplica.
 6. **Crea un rubro nuevo en Duckfi**: aparece en el menú desde la segunda vez que usas el Atajo con internet.
