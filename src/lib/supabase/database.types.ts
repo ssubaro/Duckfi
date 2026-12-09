@@ -464,6 +464,131 @@ export type Database = {
           },
         ];
       };
+      scheduled_occurrences: {
+        Row: {
+          amount_cents: number;
+          created_at: string;
+          due_date: string;
+          id: string;
+          scheduled_payment_id: string;
+          status: string;
+          transaction_id: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          created_at?: string;
+          due_date: string;
+          id?: string;
+          scheduled_payment_id: string;
+          status?: string;
+          transaction_id?: string | null;
+          user_id?: string;
+        };
+        Update: {
+          amount_cents?: number;
+          created_at?: string;
+          due_date?: string;
+          id?: string;
+          scheduled_payment_id?: string;
+          status?: string;
+          transaction_id?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "scheduled_occurrences_scheduled_payment_id_user_id_fkey";
+            columns: ["scheduled_payment_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "scheduled_payments";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "scheduled_occurrences_transaction_id_user_id_fkey";
+            columns: ["transaction_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "transactions";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      scheduled_payments: {
+        Row: {
+          account_id: string;
+          amount_cents: number;
+          category_id: string;
+          created_at: string;
+          days: number[];
+          generated_through: string;
+          id: string;
+          installments_paid_before: number | null;
+          installments_total: number | null;
+          kind: string;
+          mode: string;
+          name: string;
+          starts_on: string;
+          status: string;
+          total_cents: number | null;
+          type: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          amount_cents: number;
+          category_id: string;
+          created_at?: string;
+          days: number[];
+          generated_through: string;
+          id?: string;
+          installments_paid_before?: number | null;
+          installments_total?: number | null;
+          kind: string;
+          mode?: string;
+          name: string;
+          starts_on?: string;
+          status?: string;
+          total_cents?: number | null;
+          type: string;
+          user_id?: string;
+        };
+        Update: {
+          account_id?: string;
+          amount_cents?: number;
+          category_id?: string;
+          created_at?: string;
+          days?: number[];
+          generated_through?: string;
+          id?: string;
+          installments_paid_before?: number | null;
+          installments_total?: number | null;
+          kind?: string;
+          mode?: string;
+          name?: string;
+          starts_on?: string;
+          status?: string;
+          total_cents?: number | null;
+          type?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "scheduled_payments_account_id_user_id_fkey";
+            columns: ["account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "accounts";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "scheduled_payments_category_id_user_id_fkey";
+            columns: ["category_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
       transactions: {
         Row: {
           account_id: string;
@@ -565,8 +690,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      cancel_scheduled_payment: { Args: { p_id: string }; Returns: undefined };
       clear_login_failures: { Args: Record<PropertyKey, never>; Returns: undefined };
+      delete_scheduled_payment: { Args: { p_id: string }; Returns: undefined };
       habit_streak: { Args: { p_habit_id: string; p_today?: string }; Returns: number };
+      generate_scheduled_occurrences: {
+        Args: { p_today: string; p_user_id?: string };
+        Returns: number;
+      };
       login_failures_count: { Args: { p_email: string }; Returns: number };
       login_locked_until: { Args: { p_email: string }; Returns: string };
       period_bounds: {
@@ -576,7 +707,13 @@ export type Database = {
           start_date: string;
         }[];
       };
+      pause_scheduled_payment: { Args: { p_id: string }; Returns: undefined };
+      pay_scheduled_occurrence: {
+        Args: { p_amount_cents?: number | null; p_occurrence_id: string };
+        Returns: Json;
+      };
       record_login_failure: { Args: { p_email: string }; Returns: undefined };
+      resume_scheduled_payment: { Args: { p_id: string }; Returns: undefined };
       save_account: {
         Args: {
           p_category_ids: string[];
@@ -592,6 +729,29 @@ export type Database = {
       save_habit: {
         Args: { p_category_ids: string[]; p_id: string; p_name: string };
         Returns: string;
+      };
+      save_scheduled_payment: {
+        Args: {
+          p_account_id: string;
+          p_amount_cents: number;
+          p_category_id: string;
+          p_days: number[];
+          p_id: string | null;
+          p_installments_paid_before: number | null;
+          p_installments_total: number | null;
+          p_kind: string;
+          p_mode: string;
+          p_name: string;
+          p_starts_on: string;
+          p_total_cents: number | null;
+          p_type: string;
+        };
+        Returns: string;
+      };
+      skip_scheduled_occurrence: { Args: { p_occurrence_id: string }; Returns: undefined };
+      scheduled_due_dates: {
+        Args: { p_days: number[]; p_from: string; p_to: string };
+        Returns: string[];
       };
       voucher_allowed_names: { Args: { p_account_id: string }; Returns: string };
     };

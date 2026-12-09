@@ -11,6 +11,7 @@ vi.mock("@/app/(app)/layout-actions", () => ({
 
 const TITLES = {
   habitos: "hábitos_hoy",
+  por_pagar: "por_pagar.dat",
   graficas: "graficas.exe",
   resumen: "resumen.dat",
   presupuestos: "presupuestos.txt",
@@ -18,6 +19,11 @@ const TITLES = {
 } as const;
 
 const WINDOWS: WindowBoardProps["windows"] = {
+  por_pagar: (p) => (
+    <Window title="por_pagar.dat" {...p}>
+      contenido por_pagar
+    </Window>
+  ),
   habitos: (p) => (
     <Window title="hábitos_hoy" {...p}>
       contenido habitos
@@ -47,7 +53,7 @@ const WINDOWS: WindowBoardProps["windows"] = {
 
 function renderBoard(
   initial: WindowBoardProps["initial"],
-  omit: WindowBoardProps["omit"] = ["vales"],
+  omit: WindowBoardProps["omit"] = ["vales", "por_pagar"],
 ) {
   return render(
     <WindowBoard screen="inicio" initial={initial} titles={TITLES} windows={WINDOWS} omit={omit} />,
@@ -137,7 +143,7 @@ describe("WindowBoard", () => {
 
   it("respeta el orden inicial y muestra minimizada la ventana de initial.minimized", () => {
     renderBoard({
-      order: ["resumen", "graficas", "habitos", "presupuestos", "vales"],
+      order: ["resumen", "graficas", "habitos", "presupuestos", "por_pagar", "vales"],
       minimized: ["resumen"],
     });
     expect(renderedOrder()).toEqual([
@@ -167,7 +173,7 @@ describe("WindowBoard", () => {
     expect(screen.queryByText("contenido resumen")).not.toBeInTheDocument();
     expect(saveLayout).toHaveBeenCalledWith({
       screen: "inicio",
-      order: ["graficas", "resumen", "habitos", "presupuestos", "vales"],
+      order: ["graficas", "resumen", "habitos", "presupuestos", "por_pagar", "vales"],
       minimized: ["resumen"],
     });
     await flush();
@@ -186,7 +192,7 @@ describe("WindowBoard", () => {
     ]);
     expect(saveLayout).toHaveBeenCalledWith({
       screen: "inicio",
-      order: ["resumen", "graficas", "habitos", "presupuestos", "vales"],
+      order: ["resumen", "graficas", "habitos", "presupuestos", "por_pagar", "vales"],
       minimized: [],
     });
     expect(screen.getByText("Moviste graficas.exe a la posición 2 de 4")).toBeInTheDocument();
@@ -202,7 +208,7 @@ describe("WindowBoard", () => {
     // Sí se movió y se intentó guardar; al fallar volvió al orden original.
     expect(saveLayout).toHaveBeenCalledWith({
       screen: "inicio",
-      order: ["resumen", "graficas", "habitos", "presupuestos", "vales"],
+      order: ["resumen", "graficas", "habitos", "presupuestos", "por_pagar", "vales"],
       minimized: [],
     });
     expect(renderedOrder()).toEqual([
@@ -259,7 +265,7 @@ describe("WindowBoard", () => {
   it("no se resetea con nuevas props del servidor (el estado optimista manda)", () => {
     saveLayout.mockResolvedValue({ ok: true });
     const { rerender } = renderBoard({
-      order: ["graficas", "resumen", "habitos", "presupuestos", "vales"],
+      order: ["graficas", "resumen", "habitos", "presupuestos", "por_pagar", "vales"],
       minimized: [],
     });
     fireEvent.click(screen.getByRole("button", { name: "Minimizar resumen.dat" }));
@@ -285,7 +291,7 @@ describe("WindowBoard", () => {
     it("una pulsación larga en la barra arrastra y el clic al soltar no minimiza", () => {
       saveLayout.mockResolvedValue({ ok: true });
       const { container } = renderBoard({
-        order: ["graficas", "resumen", "habitos", "presupuestos", "vales"],
+        order: ["graficas", "resumen", "habitos", "presupuestos", "por_pagar", "vales"],
         minimized: [],
       });
       const bar = screen.getByRole("button", { name: "Minimizar resumen.dat" });
@@ -322,7 +328,7 @@ describe("WindowBoard", () => {
       );
       expect(saveLayout).toHaveBeenCalledWith({
         screen: "inicio",
-        order: ["graficas", "resumen", "habitos", "presupuestos", "vales"],
+        order: ["graficas", "resumen", "habitos", "presupuestos", "por_pagar", "vales"],
         minimized: ["resumen"],
       });
     });

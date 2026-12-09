@@ -1,6 +1,13 @@
 // Ventanas de Inicio, en el orden por defecto (mockup DashRetro: h, g, r, b). Las fases siguientes
-// agregan las suyas aquí (por_pagar: F5).
-export const INICIO_WINDOWS = ["habitos", "graficas", "resumen", "presupuestos", "vales"] as const;
+// agregan las suyas aquí. por_pagar va segunda; los layouts guardados la reciben al final.
+export const INICIO_WINDOWS = [
+  "habitos",
+  "por_pagar",
+  "graficas",
+  "resumen",
+  "presupuestos",
+  "vales",
+] as const;
 export type WindowId = (typeof INICIO_WINDOWS)[number];
 
 export interface Layout {

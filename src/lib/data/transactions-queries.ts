@@ -36,7 +36,7 @@ export async function fetchTransactionRows(
     amountCents: t.amount_cents,
     occurredAt: t.occurred_at,
     note: t.note,
-    source: t.source === "api" ? "api" : "web",
+    source: t.source === "api" || t.source === "scheduled" ? t.source : "web",
     categoryId: t.category_id,
     categoryName: t.categories?.name ?? "Sin rubro",
     colorIndex: t.categories?.color_index ?? 0,
