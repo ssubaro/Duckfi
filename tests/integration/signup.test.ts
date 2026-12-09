@@ -67,10 +67,11 @@ describe("registro con código de invitación", () => {
     ]);
     const { data: profile } = await client
       .from("profiles")
-      .select("default_account_id, onboarded_at")
+      .select("default_account_id, onboarded_at, display_name")
       .single();
     expect(profile?.default_account_id).toBe(accounts?.[0]?.id);
     expect(profile?.onboarded_at).toBeNull();
+    expect(profile?.display_name).toBe("Ana");
 
     const { data: categories } = await client
       .from("categories")
@@ -85,6 +86,22 @@ describe("registro con código de invitación", () => {
     const { data: admin } = await adminClient().auth.admin.getUserById(userId);
     expect(admin.user?.user_metadata).not.toHaveProperty("invite_code");
     expect(admin.user?.user_metadata).toMatchObject({ display_name: "Ana" });
+  });
+
+  it("recorta a 60 caracteres un nombre largo en vez de fallar", async () => {
+    const { data, error } = await publicClient().auth.signUp({
+      email: uniqueEmail("signup-largo"),
+      password: "pw-segura-123",
+      options: { data: { invite_code: LOCAL_INVITE_CODE, display_name: `  ${"x".repeat(80)}  ` } },
+    });
+    expect(error).toBeNull();
+    createdUserIds.push(data.user!.id);
+    const { data: profile } = await adminClient()
+      .from("profiles")
+      .select("display_name")
+      .eq("user_id", data.user!.id)
+      .single();
+    expect(profile?.display_name).toBe("x".repeat(60));
   });
 
   it("acepta el código con espacios y minúsculas", async () => {

@@ -11,14 +11,14 @@ Repite para **`duckfi-qa`** y **`duckfi-prod`** (Supabase Free permite 2 proyect
 1. Entra a <https://supabase.com/dashboard> > New project.
 2. Nombre: `duckfi-qa` / `duckfi-prod`. Región: la más cercana (p. ej. `us-east-1` o `us-west-1`; para CDMX suele ser la de EE. UU. más cercana disponible).
 3. Genera una contraseña de base de datos fuerte y guárdala en tu gestor de contraseñas (la usarás como `SUPABASE_DB_PASSWORD`).
-4. **Registro por invitación** (ADR 0003), en Authentication:
+4. **prod**: crea tu usuario desde el Dashboard (Authentication > Users > Add user > Create new user, marca "Auto Confirm User") **antes** de activar el hook del paso 5: el Dashboard no envía código de invitación.
+5. **Registro por invitación** (ADR 0003), en Authentication:
    - Sign In / Providers: activa "Allow new users to sign up", desactiva "Confirm email" y deja solo Email. Mínimo de contraseña: 8.
    - Hooks > Before User Created: Postgres function `public.hook_before_user_created` (la crea la migración `20261209090000_registro_invitacion`; aplícala antes de activar el hook).
    - Crea un código (10+ caracteres al azar) en SQL Editor:
      `insert into public.invite_codes (code_hash, note) values (encode(extensions.digest(upper('<CÓDIGO>'), 'sha256'), 'hex'), 'conocidos');`
      Para desactivarlo: `update public.invite_codes set active = false where note = 'conocidos';`
    - Recuperar contraseña aún no existe en la app: restablécela en Authentication > Users > (usuario) > Reset password o define una nueva.
-5. **prod**: crea el único usuario desde el Dashboard (Authentication > Users > Add user > Create new user, marca "Auto Confirm User"). Ese usuario aún no tiene fila en `profiles`: F1 añade el trigger/upsert que la crea.
 6. **qa**: el usuario demo lo crea el seed (lo corre el workflow `db-migrate` solo si la BD está vacía).
 7. Anota por proyecto (Project Settings > API / General):
    - Project URL (`https://<ref>.supabase.co`) -> `SUPABASE_URL_QA` o `SUPABASE_URL_PROD` (variable de repo) y `NEXT_PUBLIC_SUPABASE_URL` en Vercel

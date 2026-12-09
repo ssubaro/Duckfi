@@ -61,7 +61,7 @@ alter table public.profiles add column onboarded_at timestamptz;
 update public.profiles set onboarded_at = now() where onboarded_at is null;
 
 -- ---------------------------------------------------------------------------
--- 4. Alta de usuario: perfil + datos iniciales (Efectivo, Comida, Otros, Sueldo).
+-- 4. Alta de usuario: perfil (con su nombre) + datos iniciales (Efectivo, Comida, Otros, Sueldo).
 --    Los seeds ponen `set local duckfi.skip_defaults = 'on'` para no duplicar los suyos.
 -- ---------------------------------------------------------------------------
 create or replace function public.handle_new_user()
@@ -73,7 +73,10 @@ as $$
 declare
   v_account uuid;
 begin
-  insert into public.profiles (user_id) values (new.id) on conflict do nothing;
+  -- El nombre del registro llega en los metadatos; se recorta al límite de la columna.
+  insert into public.profiles (user_id, display_name)
+  values (new.id, nullif(left(btrim(coalesce(new.raw_user_meta_data->>'display_name', '')), 60), ''))
+  on conflict do nothing;
 
   if coalesce(current_setting('duckfi.skip_defaults', true), '') <> 'on' then
     insert into public.accounts (user_id, name, type, initial_balance_cents)
