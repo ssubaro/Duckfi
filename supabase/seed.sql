@@ -6,6 +6,8 @@
 -- Usuario demo: demo@duckfi.test / demo-duckfi-local (DEMO_PASSWORD de .env.example).
 
 begin;
+-- Sin datos iniciales del trigger handle_new_user: este seed trae los suyos.
+set local duckfi.skip_defaults = 'on';
 
 -- ---------------------------------------------------------------------------
 -- Usuario demo en Auth (+ identidad email para que el login con contraseña funcione).
@@ -66,9 +68,10 @@ on conflict (id) do nothing;
 -- Perfil (después de las cuentas: default_account_id apunta a Débito). El trigger
 -- on_auth_user_created ya creó la fila, por eso el upsert.
 -- ---------------------------------------------------------------------------
-insert into public.profiles (user_id, display_name, default_account_id, private_on_open, period_budget_cents) values
-  ('d0c0f1d0-0000-4000-8000-000000000001', 'Demo', 'd0c0f1d0-0000-4000-8000-0000000000a2', false, 600000)
+insert into public.profiles (user_id, display_name, default_account_id, private_on_open, period_budget_cents, onboarded_at) values
+  ('d0c0f1d0-0000-4000-8000-000000000001', 'Demo', 'd0c0f1d0-0000-4000-8000-0000000000a2', false, 600000, now())
 on conflict (user_id) do update set
+  onboarded_at = coalesce(public.profiles.onboarded_at, excluded.onboarded_at),
   display_name = excluded.display_name,
   default_account_id = excluded.default_account_id,
   private_on_open = excluded.private_on_open,

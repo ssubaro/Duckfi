@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Window } from "@/components/ui/Window";
 import { getProfile, listAccounts, listCategories } from "@/lib/data/catalog";
+import { getUserEmail } from "@/lib/data/session";
 import { signOut } from "@/app/(auth)/login/actions";
 import { parseTheme } from "@/lib/prefs";
 import { AppearanceSettings } from "./AppearanceSettings";
@@ -16,7 +17,7 @@ const DASHED_LINK =
 const TYPE_LABEL: Record<string, string> = { cash: "Efectivo", debit: "Débito", credit: "Crédito" };
 
 async function AccountWindow() {
-  const profile = await getProfile();
+  const [profile, email] = await Promise.all([getProfile(), getUserEmail()]);
   const name = profile.display_name?.trim() || "Mi cuenta";
   return (
     <Window title="cuenta.usr">
@@ -29,7 +30,7 @@ async function AccountWindow() {
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-[15px] font-bold">{name}</span>
-          <span className="text-xs text-(--muted)">Cuenta única · registros cerrados</span>
+          <span className="truncate text-xs text-(--muted)">{email ?? ""}</span>
         </span>
         <form action={signOut}>
           <button
@@ -114,6 +115,19 @@ async function AccountsWindow() {
   );
 }
 
+function PaymentsWindow() {
+  return (
+    <Window title="pagos.dat" variant="secondary">
+      <p className="mb-3 text-[13px] leading-snug">
+        Sueldo, suscripciones y compras a meses sin intereses que se anotan solos o te avisan.
+      </p>
+      <Link href="/ajustes/pagos" className={DASHED_LINK}>
+        + PAGO · EDITAR PAGOS PROGRAMADOS ›
+      </Link>
+    </Window>
+  );
+}
+
 function Fallback({ title }: { title: string }) {
   return (
     <Window title={title} variant="secondary">
@@ -139,6 +153,7 @@ export default function AjustesPage() {
         <Suspense fallback={<Fallback title="cuentas.dat" />}>
           <AccountsWindow />
         </Suspense>
+        <PaymentsWindow />
         <Window title="atajo_ios.lnk">
           <div className="flex flex-col gap-2">
             <p className="text-[13px] leading-snug">

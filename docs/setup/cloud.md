@@ -11,14 +11,24 @@ Repite para **`duckfi-qa`** y **`duckfi-prod`** (Supabase Free permite 2 proyect
 1. Entra a <https://supabase.com/dashboard> > New project.
 2. Nombre: `duckfi-qa` / `duckfi-prod`. Región: la más cercana (p. ej. `us-east-1` o `us-west-1`; para CDMX suele ser la de EE. UU. más cercana disponible).
 3. Genera una contraseña de base de datos fuerte y guárdala en tu gestor de contraseñas (la usarás como `SUPABASE_DB_PASSWORD`).
-4. **Deshabilitar signup**: Authentication > Sign In / Providers > desactiva "Allow new users to sign up" (y deja solo Email).
-5. **prod**: crea el único usuario desde el Dashboard (Authentication > Users > Add user > Create new user, marca "Auto Confirm User"). Ese usuario aún no tiene fila en `profiles`: F1 añade el trigger/upsert que la crea.
-6. **qa**: el usuario demo lo crea el seed (lo corre el workflow `db-migrate` solo si la BD está vacía).
-7. Anota por proyecto (Project Settings > API / General):
+4. **prod**: crea tu usuario desde el Dashboard (Authentication > Users > Add user > Create new user, marca "Auto Confirm User") **antes** de activar el hook del paso 5: el Dashboard no envía código de invitación.
+5. **Registro por invitación** (ADR 0003). Hazlo en este orden, **después** de que `db-migrate` aplique `20261209090000_registro_invitacion`. Hasta el último paso, deja apagado "Allow new users to sign up": sin el hook, cualquiera con la URL podría crear una cuenta sin código.
+   1. Crea un código (10+ caracteres al azar) en SQL Editor:
+      `insert into public.invite_codes (code_hash, note) values (encode(extensions.digest(upper('<CÓDIGO>'), 'sha256'), 'hex'), 'conocidos');`
+      Para desactivarlo: `update public.invite_codes set active = false where note = 'conocidos';`
+   2. Authentication > Hooks > Before User Created: Postgres function `public.hook_before_user_created` (la crea esa migración). Comprueba que quede activado.
+   3. Authentication > Sign In / Providers: deja solo Email, desactiva "Confirm email" y pon 8 como mínimo de contraseña.
+   4. Al final, en esa misma pantalla, activa "Allow new users to sign up".
+   5. Prueba `/registro` con un código equivocado (debe rechazarlo) y luego con el correcto.
+
+   Recuperar contraseña aún no existe en la app: restablécela en Authentication > Users > (usuario) > Reset password o define una nueva.
+6. **Pagos programados** (ADR 0004): en Database > Extensions activa `pg_cron` antes del primer deploy que traiga la migración `20261210090000_pagos_programados`. Después comprueba el trabajo con `select jobname, schedule, active from cron.job;` (debe salir `duckfi-generate-scheduled`, `0 12 * * *`) y sus corridas en `cron.job_run_details`. Para correrlo a mano desde el SQL Editor: `select public.generate_scheduled_occurrences((now() at time zone 'America/Mexico_City')::date);`
+7. **qa**: el usuario demo lo crea el seed (lo corre el workflow `db-migrate` solo si la BD está vacía).
+8. Anota por proyecto (Project Settings > API / General):
    - Project URL (`https://<ref>.supabase.co`) -> `SUPABASE_URL_QA` o `SUPABASE_URL_PROD` (variable de repo) y `NEXT_PUBLIC_SUPABASE_URL` en Vercel
    - Publishable key (`sb_publishable_...`) -> `SUPABASE_PUBLISHABLE_KEY_QA` o `_PROD` (variable de repo) y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` en Vercel
    - Project ref (Project Settings > General > Reference ID) -> `SUPABASE_PROJECT_REF`
-8. Crea un access token personal en <https://supabase.com/dashboard/account/tokens> -> `SUPABASE_ACCESS_TOKEN` (el mismo sirve para ambos ambientes). Debe tener permiso sobre **Edge Functions** además de migraciones: `db-migrate` despliega la función `capture` del Atajo solo (`supabase functions deploy capture`) después de aplicar las migraciones, así que no hay que desplegarla a mano.
+9. Crea un access token personal en <https://supabase.com/dashboard/account/tokens> -> `SUPABASE_ACCESS_TOKEN` (el mismo sirve para ambos ambientes). Debe tener permiso sobre **Edge Functions** además de migraciones: `db-migrate` despliega la función `capture` del Atajo solo (`supabase functions deploy capture`) después de aplicar las migraciones, así que no hay que desplegarla a mano.
 
 **Nunca** uses ni copies la llave secreta (`sb_secret_...` / `service_role`) en Vercel ni en GitHub.
 

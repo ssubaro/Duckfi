@@ -1,0 +1,9 @@
+# Falsos positivos: contraseña de prueba ("pw-…") en commits ya publicados de feat/registro-invitacion.
+# Desde el commit que agrega este archivo las pruebas la generan con randomUUID().
+7726937a2d729f6205e1610b462da7ea504fe898:src/app/(auth)/registro/actions.test.ts:generic-api-key:26
+7726937a2d729f6205e1610b462da7ea504fe898:src/app/(auth)/registro/actions.test.ts:generic-api-key:56
+add91af70965ab502911d39141fa13bb62ed84a0:tests/integration/signup.test.ts:generic-api-key:56
+add91af70965ab502911d39141fa13bb62ed84a0:tests/integration/signup.test.ts:generic-api-key:94
+add91af70965ab502911d39141fa13bb62ed84a0:tests/integration/signup.test.ts:generic-api-key:109
+cc660d340f88642f4e40bab9f930a1079cb9c31f:tests/integration/signup.test.ts:generic-api-key:94
+e4aeef52c38ac7003ace0648f19ef3707faca714:docs/plans/2026-12-08-registro-invitacion.md:generic-api-key:88

@@ -6,6 +6,8 @@ import { GearIcon } from "@/components/ui/NavIcons";
 import { PeriodNav } from "@/components/ui/PeriodNav";
 import { Segmented } from "@/components/ui/Segmented";
 import { listBudgets } from "@/lib/data/budgets";
+import { porPagarRows } from "@/components/scheduled/por-pagar-rows";
+import { listScheduled } from "@/lib/data/scheduled";
 import { getValesMonth, listVoucherCategoryIds } from "@/lib/data/vales";
 import { valesView } from "@/lib/data/vales-view";
 import { getProfile, listCategories } from "@/lib/data/catalog";
@@ -34,6 +36,7 @@ import {
   type PeriodType,
 } from "@/lib/domain/period";
 import { parsePeriodType, periodsBack, resolvePeriod } from "@/lib/domain/period-query";
+import { committedCents, upcomingItems } from "@/lib/domain/scheduled";
 import { freeRows, totals, type TxRow } from "@/lib/domain/transactions";
 import { HeaderActions } from "./HeaderActions";
 import { InicioBoard } from "./InicioBoard";
@@ -79,22 +82,31 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
   // Una sola consulta: del día 1 del mes 5 meses antes del mes del periodo, al fin del periodo.
   const endMonth = periodContaining(period.start, "mes");
   const firstMonth = shiftPeriod(endMonth, -(TREND_MONTHS - 1));
-  const [rows, habitsView, budgets, categories, contributions, voucherCategoryIds, valesMonth] =
-    await Promise.all([
-      listTransactionRows({
-        from: periodToUtcRange(firstMonth).from,
-        to: periodToUtcRange(period).to,
-      }),
-      // hábitos_hoy siempre es el de hoy, aunque se vea un periodo cerrado.
-      getHabitsView(today),
-      listBudgets(),
-      // Con archivados: budgetLines los salta, pero sus presupuestos se conservan.
-      listCategories({ includeArchived: true }),
-      listContributions({ from: period.start, to: period.end }),
-      listVoucherCategoryIds(),
-      // vales.dat siempre muestra el mes de vales en curso, no el periodo elegido.
-      getValesMonth(today),
-    ]);
+  const [
+    rows,
+    habitsView,
+    budgets,
+    categories,
+    contributions,
+    voucherCategoryIds,
+    valesMonth,
+    scheduled,
+  ] = await Promise.all([
+    listTransactionRows({
+      from: periodToUtcRange(firstMonth).from,
+      to: periodToUtcRange(period).to,
+    }),
+    // hábitos_hoy siempre es el de hoy, aunque se vea un periodo cerrado.
+    getHabitsView(today),
+    listBudgets(),
+    // Con archivados: budgetLines los salta, pero sus presupuestos se conservan.
+    listCategories({ includeArchived: true }),
+    listContributions({ from: period.start, to: period.end }),
+    listVoucherCategoryIds(),
+    // vales.dat siempre muestra el mes de vales en curso, no el periodo elegido.
+    getValesMonth(today),
+    listScheduled(),
+  ]);
 
   // Vales no es dinero libre: fuera de totales, gráficas y ahorro. periodBudget recibe todas y separa libres y vales.
   const free = freeRows(rows);
@@ -147,6 +159,31 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
             .map((c) => ({ id: c.id, name: c.name, colorIndex: c.color_index })),
           hidden,
         });
+  // Por pagar y lo comprometido solo aplican al periodo en curso: uno cerrado es solo lectura.
+  const porPagar =
+    scheduled.payments.length === 0
+      ? null
+      : {
+          items: isCurrent
+            ? porPagarRows(
+                upcomingItems({
+                  payments: scheduled.payments,
+                  occurrences: scheduled.occurrences,
+                  today,
+                }),
+                today,
+                hidden,
+              )
+            : [],
+        };
+  const committed = isCurrent
+    ? committedCents({
+        payments: scheduled.payments,
+        occurrences: scheduled.occurrences,
+        period,
+        today,
+      })
+    : 0;
   const daysLeft = daysRemaining(period, today);
   const periodParam = (p: Period) => (p.start === current.start ? undefined : p.start);
 
@@ -192,7 +229,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
                 : availableTodayCents({
                     budgetCents: budget.cents,
                     spentCents: periodTotals.expenseCents,
-                    committedCents: 0, // pagos comprometidos: F5
+                    committedCents: committed,
                     daysLeft,
                   })
             }
@@ -219,6 +256,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
           habits={{ items: habitsView.checklist, today, heat: habitsView.heat }}
           budgets={budgetCells}
           vales={vales}
+          porPagar={porPagar}
         />
       </div>
     </>

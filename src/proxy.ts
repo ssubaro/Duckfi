@@ -1,9 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { routeAccess } from "@/lib/domain/routes";
 import { publicEnv } from "@/lib/env";
 
-// Refresca la sesión de Supabase en cada request y protege las rutas: sin sesión → /login;
-// con sesión en /login → /.
+// Refresca la sesión de Supabase en cada request y protege las rutas (routeAccess): sin sesión
+// → /login; con sesión en /login o /registro → /; /privacidad es pública.
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -29,12 +30,11 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const isLoggedIn = Boolean(data?.claims);
   const { pathname } = request.nextUrl;
-  const isLoginRoute = pathname === "/login";
+  const access = routeAccess(pathname, isLoggedIn);
 
-  if (isLoggedIn === isLoginRoute) {
-    // (sin sesión y fuera de /login) o (con sesión y en /login)
+  if (access !== "allow") {
     const target = request.nextUrl.clone();
-    target.pathname = isLoginRoute ? "/" : "/login";
+    target.pathname = access;
     target.search = "";
     const redirect = NextResponse.redirect(target);
     // Conserva las cookies de sesión refrescadas.

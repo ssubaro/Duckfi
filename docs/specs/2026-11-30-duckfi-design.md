@@ -25,7 +25,8 @@ Doble propósito:
 - Repo público desde el primer commit sin exponer datos ni secretos.
 
 **No-metas (v1)**
-- Multiusuario, registro abierto, app nativa, sincronización con bancos, resumen semanal (descartado por el dueño).
+- Registro abierto a cualquiera, app nativa, sincronización con bancos, resumen semanal (descartado por el dueño).
+- *Actualizado 2026-12-08:* ya no es de un solo usuario. Conocidos del dueño crean su cuenta con **código de invitación** (ADR 0003, `docs/specs/2026-12-08-registro-y-bienvenida-design.md`).
 - Soporte para Android o escritorio más allá de "se ve bien".
 
 **Anti-metas (sería un fracaso aunque funcione)**
@@ -36,7 +37,7 @@ Doble propósito:
 
 ## 3. Restricciones
 
-- **Costo cero:** Vercel Hobby, Supabase Free, GitHub Free. Vercel Hobby es solo para uso personal no comercial (es el caso).
+- **Costo cero:** Vercel Hobby, Supabase Free, GitHub Free. Vercel Hobby es solo para uso personal no comercial (es el caso: el dueño y conocidos invitados, sin cobro).
 - **Supabase Free pausa proyectos con poca actividad en 7 días** → mitigación en §11.
 - **Cron en Vercel Hobby:** máximo una ejecución diaria y con precisión de ±59 min → los avisos programados se hacen con `pg_cron` en Supabase (ver §9).
 - **Web Push en iOS:** solo funciona si la PWA está agregada a la pantalla de inicio (iOS 16.4+).

@@ -1,6 +1,6 @@
 # CLAUDE.md — Duckfi
 
-App web privada (PWA) de finanzas personales y hábitos, un solo usuario, iPhone. Repo público y portafolio QA → dev. Spec: `docs/specs/2026-11-30-duckfi-design.md`. Planes: `docs/plans/`.
+App web privada (PWA) de finanzas personales y hábitos, para el dueño y conocidos con código de invitación (ADR 0003), iPhone. Repo público y portafolio QA → dev. Spec: `docs/specs/2026-11-30-duckfi-design.md`. Planes: `docs/plans/`.
 
 ## Stack
 
@@ -32,13 +32,17 @@ Next.js 16 tiene cambios incompatibles: lee `AGENTS.md` y la documentación en `
 - Despliegue: `db-migrate.yml` corre `supabase functions deploy capture` tras las migraciones (el access token necesita permiso de Edge Functions). CI revisa el código Deno con `deno check` y `deno lint`.
 - Código Deno: `supabase/functions/<nombre>/index.ts` + `deno.json` (imports `npm:`); lo compartido va en `supabase/functions/_shared/` sin imports externos para que Vitest también lo pruebe. `index.ts` queda fuera de `tsc` y ESLint (se revisa con `deno check`).
 
+### Tareas programadas
+
+- Los pagos programados se generan con `pg_cron` (todos los días 12:00 UTC = 06:00 CDMX) llamando a `public.generate_scheduled_occurrences(p_today, p_user_id)`. Las pruebas llaman la función con `p_today` y `p_user_id`, sin esperar al cron. Ver ADR 0004.
+
 ## Estructura de carpetas
 
 ```
 src/
-  app/                 rutas (App Router); grupos (auth)/login y (app)/ (Inicio, Nuevo, Movimientos, Ajustes y /ajustes/atajo)
+  app/                 rutas (App Router); grupos (auth)/login·registro y (app)/ (Inicio, Movimientos, Ajustes, /ajustes/atajo, /ajustes/pagos); /nuevo, /bienvenida y /privacidad sin nav
   components/ui/       componentes base del sistema de diseño
-  lib/domain/          lógica pura: dinero, periodos, rachas… (sin React/Supabase)
+  lib/domain/          lógica pura: dinero, periodos, rachas, pagos programados (scheduled.ts), bienvenida (welcome*.ts)… (sin React/Supabase)
   lib/supabase/        clientes server/browser
   lib/env.ts           variables de entorno validadas con Zod
   styles/tokens.css    tokens de color/tipografía
@@ -55,7 +59,7 @@ docs/  specs/ plans/ adr/
 - Nombres en inglés en código; textos de UI y docs en español.
 - TS estricto (`strict`, `noUncheckedIndexedAccess`). Server Actions + Zod.
 - Montos en centavos (`bigint` en BD); zona horaria `America/Mexico_City`; moneda MXN.
-- Toda tabla: `user_id uuid not null default auth.uid() references auth.users` + RLS `user_id = auth.uid()`.
+- Toda tabla: `user_id uuid not null default auth.uid() references auth.users` + RLS `user_id = auth.uid()`. Única excepción: `invite_codes` (configuración; RLS sin políticas para la app, ADR 0003).
 - Fuentes: DotGothic16 (solo números grandes), Space Grotesk (UI), Space Mono (barras de título/etiquetas).
 - Tokens de color exactamente como la tabla de §6 del spec (claro/oscuro).
 - Botones táctiles ≥ 44 px; `viewport-fit=cover` + `env(safe-area-inset-*)`.
@@ -78,3 +82,17 @@ docs/  specs/ plans/ adr/
 ## Definición de terminado
 
 typecheck + lint + unit + integración + e2e/axe en verde, y revisión en qa (iPhone). El PR incluye la sección "Asistencia de IA".
+
+## Agentes
+
+La sesión principal es el **orquestador**: habla con el dueño, decide a quién llamar, hace push, abre PRs y pide permiso para tocar Supabase local. Los subagentes viven en `.claude/agents/` y solo se llaman cuando hace falta:
+
+| Caso                                       | Flujo                                                                                                                                                                                                                                       |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cambio chico (≤ 2 archivos, sin migración) | El orquestador lo hace solo, sin subagentes.                                                                                                                                                                                                |
+| Feature nueva                              | Orquestador diseña con el dueño (`superpowers:brainstorming`; `/grill-me` si el dueño quiere que lo cuestionen) → `planner` → orquestador implementa, o un `implementer` por tarea si hay 3+ independientes → `validator` una vez al final. |
+| Revisar un PR                              | `validator`, o `/code-review <PR> --comment` para dejar comentarios en GitHub.                                                                                                                                                              |
+
+- Los subagentes no hablan con el dueño, no hacen push y no tocan `db:reset`/`db:stop`/`db:start` ni corren e2e: Supabase local es compartido.
+- Implementadores en paralelo: cada uno en su worktree (`isolation: worktree`).
+- Skills globales que usan (se instalan una vez por máquina con `npx skills add <repo> --skill <nombre> -g -a claude-code`): `vercel-labs/agent-skills` (`vercel-react-best-practices`), `anthropics/skills` (`frontend-design`), `supabase/agent-skills` (`supabase-postgres-best-practices`), `mattpocock/skills` (`grill-me`, `grilling`, `improve-codebase-architecture`), `juliusbrussee/caveman` (`caveman`) y `vercel-labs/agent-browser` (`agent-browser`, además `npm i -g agent-browser && agent-browser install`). Superpowers viene como plugin.

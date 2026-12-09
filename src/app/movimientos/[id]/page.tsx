@@ -4,6 +4,7 @@ import { z } from "zod";
 import { TransactionForm } from "@/components/transactions/TransactionForm";
 import { getProfile, listAccounts, listCategories } from "@/lib/data/catalog";
 import { toFormAccounts } from "@/lib/data/form-account";
+import { requireOnboarded } from "@/lib/data/onboarding";
 import { getTransaction } from "@/lib/data/transactions";
 import {
   isPeriodClosed,
@@ -18,6 +19,7 @@ import { deleteTransaction, updateTransaction } from "../../(app)/movimientos/ac
 export const metadata = { title: "Editar movimiento · Duckfi" };
 
 async function EditTransaction({ params }: { params: PageProps<"/movimientos/[id]">["params"] }) {
+  await requireOnboarded();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const [tx, categories, allAccounts, profile] = await Promise.all([
