@@ -35,6 +35,7 @@ Los archivos viven en iCloud Drive › Atajos › Duckfi y solo tienen montos, r
 |---|---|
 | tiene algún valor / no tiene ningún valor | has any value / does not have any value |
 | es / empieza con | is / begins with |
+| contiene / no contiene | contains / does not contain |
 | Resultado del Si | If Result |
 | Detalles de la red · Wi-Fi › Nombre de la red | Network Details · Wi-Fi › Network Name |
 | Red celular › Tecnología de radio | Cellular › Radio Technology |
@@ -126,9 +127,9 @@ Debe verse así: **File**`|||`**Gasto**. La primera vez *File* va vacío y no pa
 | 21 | &nbsp;&nbsp;&nbsp;&nbsp;**Detener este atajo** · *Stop This Shortcut* | |
 | 22 | &nbsp;&nbsp;**Fin del si** · *End If* | (deja vacío su «De lo contrario») |
 | 23 | &nbsp;&nbsp;**Obtener contenido de URL** · *Get Contents of URL* | URL: `Direccion`. Método **GET**. Encabezado `Authorization` = `Bearer ` (con un espacio) + `Token` |
-| 24 | &nbsp;&nbsp;**Obtener valor del diccionario** · *Get Dictionary Value* | Clave `categories` en Contenido de la URL (23) |
-| 25 | &nbsp;&nbsp;**Si** · *If* | Valor del diccionario (24) **no tiene ningún valor** |
-| 26 | &nbsp;&nbsp;&nbsp;&nbsp;**Mostrar notificación** · *Show Notification* | *Contents of URL* (23), **no** *Dictionary Value*: aquí está vacío. Muestra el mensaje de Duckfi (por ejemplo «Token inválido…») |
+| 24 | &nbsp;&nbsp;**Obtener texto de la entrada** · *Get Text from Input* | Entrada: *Contents of URL* (23). Convierte la respuesta en texto sin fallar, sea la lista (JSON) o un mensaje de error |
+| 25 | &nbsp;&nbsp;**Si** · *If* | *Text* (24) **no contiene** (*does not contain*) `categories` |
+| 26 | &nbsp;&nbsp;&nbsp;&nbsp;**Mostrar notificación** · *Show Notification* | *Text* (24): el mensaje de Duckfi (por ejemplo «Token inválido…») |
 | 27 | &nbsp;&nbsp;&nbsp;&nbsp;**Detener este atajo** · *Stop This Shortcut* | |
 | 28 | &nbsp;&nbsp;**Fin del si** · *End If* | |
 | 29 | &nbsp;&nbsp;**Guardar archivo** · *Save File* | Ver **Cómo configurar *Save File***. Lo que se guarda: *Contents of URL* (23), la respuesta completa con rubros y cuentas; **no** *If Result* ni *Dictionary Value*. *Subpath* `Duckfi/opciones.json`, *Overwrite If File Exists* **activado** |
@@ -232,8 +233,8 @@ Qué hace con cada respuesta:
 | # | Acción | Configuración |
 |---|---|---|
 | 85 | **Obtener contenido de URL** · *Get Contents of URL* | URL: `Direccion`. Método **GET**. Encabezado `Authorization` = `Bearer ` + `Token` |
-| 86 | **Obtener valor del diccionario** · *Get Dictionary Value* | Clave `categories` en Contenido de la URL (85) |
-| 87 | **Si** · *If* | Valor del diccionario (86) **tiene algún valor** |
+| 86 | **Obtener texto de la entrada** · *Get Text from Input* | Entrada: *Contents of URL* (85) |
+| 87 | **Si** · *If* | *Text* (86) **contiene** (*contains*) `categories` |
 | 88 | &nbsp;&nbsp;**Guardar archivo** · *Save File* | Ver **Cómo configurar *Save File***. Lo que se guarda: *Contents of URL* (85), la respuesta completa con rubros y cuentas; **no** *Dictionary Value*. *Subpath* `Duckfi/opciones.json`, *Overwrite If File Exists* **activado** |
 | 89 | **Fin del si** · *End If* | (deja vacío su «De lo contrario») |
 | 90 | **Combinar texto** · *Combine Text* | `Mensajes` con **Saltos de línea** |
@@ -249,6 +250,8 @@ En el editor del Atajo toca **ⓘ** (abajo) › **Configuración** (*Setup*) ›
 | 2 | Texto (acción 3) | `Pega la dirección de tu Duckfi (Ajustes › Atajo de iOS › Copiar dirección)` |
 
 ## 3. Probarlo antes de publicarlo
+
+**Prueba con una copia.** El Atajo que compartes lleva `PEGA_AQUI_TU_TOKEN` y la dirección de producción, así que al ejecutarlo tal cual Duckfi responde «Token inválido». Mantén presionado el Atajo › **Duplicar** (*Duplicate*). En la copia pon tu token de **qa** en la acción 1 y la dirección de **qa** en la acción 3, y prueba siempre con ella. El original no se toca.
 
 No se pudo probar el Atajo en un iPhone desde el repo. Revisa estos casos en qa antes de compartir el enlace:
 
