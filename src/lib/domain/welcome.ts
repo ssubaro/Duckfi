@@ -86,7 +86,7 @@ export function normalizeTemplateNames(input: {
 interface CategoryLike {
   id: string;
   name: string;
-  kind: "income" | "expense";
+  kind: string;
   archived: boolean;
 }
 

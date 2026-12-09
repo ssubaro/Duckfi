@@ -15,8 +15,15 @@ async function fillRegister(page: Page, code: string) {
   await page.getByRole("button", { name: "CREAR CUENTA" }).click();
 }
 
-test("registro con código válido llega a Inicio con los datos iniciales", async ({ page }) => {
+test("registro con código válido llega a la bienvenida; saltarla deja los datos iniciales", async ({
+  page,
+}) => {
   await fillRegister(page, LOCAL_INVITE_CODE);
+  await expect(page).toHaveURL(/\/bienvenida$/);
+  for (let step = 1; step <= 7; step++) {
+    await expect(page.getByText(`Paso ${step} de 7`)).toBeVisible();
+    await page.getByRole("button", { name: "SALTAR" }).click();
+  }
   await expect(page).toHaveURL(/\/$/);
   await page.goto("/nuevo");
   await expect(page.getByRole("button", { name: "Comida", exact: true })).toBeVisible();
