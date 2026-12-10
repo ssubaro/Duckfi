@@ -36,7 +36,7 @@ function setup(props: Partial<React.ComponentProps<typeof SalaryStep>> = {}) {
   return render(<SalaryStep accounts={accounts} incomeCategoryId={INCOME} {...props} />);
 }
 const amount = (v: string) =>
-  fireEvent.change(screen.getByLabelText("Monto por pago"), { target: { value: v } });
+  fireEvent.change(screen.getByLabelText("¿Cuánto ganas al mes?"), { target: { value: v } });
 const save = () => fireEvent.click(screen.getByRole("button", { name: "GUARDAR SUELDO" }));
 
 beforeEach(() => {
@@ -48,7 +48,7 @@ beforeEach(() => {
 describe("SalaryStep", () => {
   it("muestra los campos, Automático por defecto y el aviso del primer pago", () => {
     setup();
-    expect(screen.getByLabelText("Monto por pago")).toHaveAttribute("inputmode", "decimal");
+    expect(screen.getByLabelText("¿Cuánto ganas al mes?")).toHaveAttribute("inputmode", "decimal");
     expect(screen.getByRole("radio", { name: "Cada quincena (15 y último)" })).toHaveAttribute(
       "aria-checked",
       "true",
@@ -62,16 +62,17 @@ describe("SalaryStep", () => {
     expect(screen.getByText("El primer pago se anota en su próxima fecha")).toBeInTheDocument();
   });
 
-  it("quincena guarda días 15 y 31", async () => {
+  it("quincena divide el sueldo mensual entre 2, lo muestra y guarda días 15 y 31", async () => {
     setup();
-    amount("12000");
+    amount("24,000");
+    expect(screen.getByText("Se anotan $12,000 cada quincena")).toBeInTheDocument();
     save();
     await waitFor(() => expect(next).toHaveBeenCalledTimes(1));
     expect(savePayment).toHaveBeenCalledWith(null, {
       type: "salary",
       kind: "income",
       name: "Sueldo",
-      amount: "12000",
+      amount: "12000.00",
       days: [15, 31],
       mode: "auto",
       accountId: CASH,
@@ -83,17 +84,18 @@ describe("SalaryStep", () => {
     setup();
     amount("20000");
     fireEvent.click(screen.getByRole("radio", { name: "Una vez al mes" }));
+    expect(screen.getByText("Se anotan $20,000 cada mes")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Día del mes"), { target: { value: "30" } });
     fireEvent.click(screen.getByRole("radio", { name: "Manual" }));
     save();
     await waitFor(() => expect(savePayment).toHaveBeenCalled());
     expect(savePayment).toHaveBeenCalledWith(
       null,
-      expect.objectContaining({ days: [30], mode: "manual", amount: "20000" }),
+      expect.objectContaining({ days: [30], mode: "manual", amount: "20000.00" }),
     );
   });
 
-  it("otros días pide dos días", async () => {
+  it("otros días pide dos días y divide entre 2", async () => {
     setup();
     amount("5000");
     fireEvent.click(screen.getByRole("radio", { name: "Otros días" }));
@@ -101,7 +103,28 @@ describe("SalaryStep", () => {
     fireEvent.change(screen.getByLabelText("Segundo día"), { target: { value: "20" } });
     save();
     await waitFor(() => expect(savePayment).toHaveBeenCalled());
-    expect(savePayment).toHaveBeenCalledWith(null, expect.objectContaining({ days: [5, 20] }));
+    expect(savePayment).toHaveBeenCalledWith(
+      null,
+      expect.objectContaining({ days: [5, 20], amount: "2500.00" }),
+    );
+  });
+
+  it("con centavos impares redondea cada pago hacia abajo", async () => {
+    setup();
+    amount("15000.55");
+    save();
+    await waitFor(() => expect(savePayment).toHaveBeenCalled());
+    expect(savePayment).toHaveBeenCalledWith(null, expect.objectContaining({ amount: "7500.27" }));
+  });
+
+  it("monto inválido: no muestra cálculo y lo manda tal cual para que la validación responda", async () => {
+    savePayment.mockResolvedValue({ ok: false, error: "Monto inválido" });
+    setup();
+    amount("abc");
+    expect(screen.queryByText(/Se anotan/)).not.toBeInTheDocument();
+    save();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Monto inválido");
+    expect(savePayment).toHaveBeenCalledWith(null, expect.objectContaining({ amount: "abc" }));
   });
 
   it("día vacío o fuera de rango no llama la acción", async () => {
