@@ -84,7 +84,7 @@ export function GoalForm({
           onChange={(e) => setTarget(e.target.value)}
           inputMode="decimal"
           autoComplete="off"
-          placeholder={targetHidden ? "Oculto en modo privado" : "Ej. 20,000"}
+          placeholder={targetHidden ? "Oculto en modo privado" : "Ej. 14,600"}
           className={FIELD_INPUT}
         />
       </Field>

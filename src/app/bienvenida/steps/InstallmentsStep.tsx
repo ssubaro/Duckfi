@@ -186,7 +186,7 @@ export function InstallmentsStep({
             label="Total de la compra"
             value={total}
             onChange={setTotal}
-            placeholder="12,000"
+            placeholder="7,480"
             disabled={disabled}
           />
           <div className="grid grid-cols-2 gap-3">

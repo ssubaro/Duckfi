@@ -28,7 +28,7 @@ const NEW_CARD = "66666666-6666-4666-8666-666666666666";
 
 const withCard = [
   { id: CASH, name: "Efectivo", type: "cash" },
-  { id: CARD, name: "BBVA", type: "credit" },
+  { id: CARD, name: "Banco Ejemplo", type: "credit" },
   { id: VOUCHER, name: "Edenred", type: "voucher" },
 ];
 const noCard = [
@@ -91,7 +91,7 @@ describe("InstallmentsStep", () => {
       "Ojo: tu banco puede mostrar menos saldo disponible en la tarjeta. Aparta el total de la compra aunque aquí solo cuente el pago de cada mes.",
     );
     const options = screen.getAllByRole("option").map((o) => o.textContent);
-    expect(options).toContain("BBVA");
+    expect(options).toContain("Banco Ejemplo");
     expect(options).toContain("Efectivo");
     expect(options).not.toContain("Edenred");
     expect(options).not.toContain("Tarjeta de crédito (nueva)");

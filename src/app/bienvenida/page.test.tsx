@@ -84,7 +84,7 @@ beforeEach(() => {
   m.listAccounts.mockResolvedValue(ACCOUNTS);
   m.listScheduled.mockResolvedValue({
     payments: [
-      payment({ id: "1", kind: "income", amountCents: 1_200_000, days: [1, 15] }), // 24,000/mes
+      payment({ id: "1", kind: "income", amountCents: 870_000, days: [1, 15] }), // 17,400/mes
       payment({ id: "2", amountCents: 100_000, days: [5] }), // 1,000/mes
       payment({ id: "3", amountCents: 500_000, days: [1], isVoucherAccount: true }), // vales: no cuenta
     ],
@@ -178,9 +178,9 @@ describe("/bienvenida", () => {
 
   it("presupuesto: sugerido desde ingresos fijos y pagos fijos por quincena (sin vales)", async () => {
     const [, , , , , , , budget] = await render();
-    // 24,000 × 0.9 / 2 = 10,800 · gastos fijos 1,000/mes → 500 por quincena
+    // 17,400 × 0.9 / 2 = 7,830 → 7,800 · gastos fijos 1,000/mes → 500 por quincena
     expect((budget as ReactElement<Record<string, unknown>>).props).toEqual({
-      suggestedCents: 1_080_000,
+      suggestedCents: 780_000,
       fixedPerPeriodCents: 50_000,
     });
   });

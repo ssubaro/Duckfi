@@ -24,9 +24,9 @@ const rows = [
 ];
 
 const head = {
-  remainingLabel: "$1,200 de $1,500",
+  remainingLabel: "$830 de $1,130",
   tone: "ink" as const,
-  renewalText: "Se renuevan el 28 dic",
+  renewalText: "Se renuevan el 17 dic",
 };
 
 describe("ValesWindow", () => {
@@ -35,13 +35,13 @@ describe("ValesWindow", () => {
     expect(screen.getByRole("button", { name: "Minimizar vales.dat" })).toBeInTheDocument();
     expect(screen.getByText("Te quedan")).toBeInTheDocument();
     expect(screen.queryByText("Saldo de vales")).not.toBeInTheDocument();
-    expect(screen.getByText("$1,200 de $1,500")).toBeInTheDocument();
-    expect(screen.getByText("Se renuevan el 28 dic")).toBeInTheDocument();
+    expect(screen.getByText("$830 de $1,130")).toBeInTheDocument();
+    expect(screen.getByText("Se renuevan el 17 dic")).toBeInTheDocument();
   });
 
   it("con tono warn el restante usa el color de aviso", () => {
-    render(<ValesWindow {...head} tone="warn" remainingLabel="−$200 de $1,500" rows={rows} />);
-    expect(screen.getByText("−$200 de $1,500")).toHaveClass("text-(--warn)");
+    render(<ValesWindow {...head} tone="warn" remainingLabel="−$200 de $1,130" rows={rows} />);
+    expect(screen.getByText("−$200 de $1,130")).toHaveClass("text-(--warn)");
   });
 
   it("con presupuesto muestra gastado de límite y 10 celdas, 9 llenas", () => {

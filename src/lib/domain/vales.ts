@@ -46,7 +46,7 @@ export function valesMonth(
   };
 }
 
-/** "Se renuevan el 28 dic". */
+/** "Se renuevan el 17 dic". */
 export function renewalLabel(d: LocalDate): string {
   const [, month = 1, day = 1] = d.split("-").map(Number);
   return `Se renuevan el ${day} ${MONTHS_SHORT[month - 1]}`;

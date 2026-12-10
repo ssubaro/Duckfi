@@ -92,7 +92,7 @@ export const accountInputSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["initialBalance"],
-        message: "Saldo inválido. Ejemplo: 1,500 o -1,500.50",
+        message: "Saldo inválido. Ejemplo: 3,270 o -2,640.50",
       });
       return z.NEVER;
     }

@@ -74,7 +74,7 @@ export function ContributionsEditor({
                 onChange={(e) => setAmount(e.target.value)}
                 inputMode="decimal"
                 autoComplete="off"
-                placeholder="Ej. 500"
+                placeholder="Ej. 340"
                 className={FIELD_INPUT}
               />
             </Field>

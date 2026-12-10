@@ -42,9 +42,9 @@ describe("templateInputSchema", () => {
 
 describe("ensureAccountInputSchema", () => {
   it("acepta débito y crédito", () => {
-    expect(ensureAccountInputSchema.safeParse({ name: "Débito BBVA", type: "debit" }).success).toBe(
-      true,
-    );
+    expect(
+      ensureAccountInputSchema.safeParse({ name: "Débito Banco Ejemplo", type: "debit" }).success,
+    ).toBe(true);
     expect(
       ensureAccountInputSchema.safeParse({ name: "Tarjeta de crédito", type: "credit" }).success,
     ).toBe(true);

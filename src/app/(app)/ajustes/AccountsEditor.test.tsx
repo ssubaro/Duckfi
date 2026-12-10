@@ -26,7 +26,7 @@ const categories = [
 function row(initial_balance_cents: number | null): AccountRow {
   return {
     id: "a1",
-    name: "BBVA",
+    name: "Banco Ejemplo",
     type: "debit",
     archived: false,
     initial_balance_cents,
@@ -48,7 +48,7 @@ describe("AccountsEditor edición con saldo oculto", () => {
     const { rerender } = render(
       <AccountsEditor accounts={[row(null)]} categories={categories} defaultAccountId={null} />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Editar BBVA" }));
+    fireEvent.click(screen.getByRole("button", { name: "Editar Banco Ejemplo" }));
     expect(screen.getByLabelText("Saldo inicial")).toHaveValue("");
     // Refresh RSC con el saldo ya visible mientras el formulario sigue abierto.
     rerender(
@@ -108,9 +108,9 @@ describe("AccountsEditor Vales", () => {
       name: "Edenred",
       type: "voucher",
       allowedCategoryIds: ["c1", "c3", "c2"],
-      monthly_amount_cents: 150_000,
-      renewal_day: 28,
-      monthlyLabel: "$1,500",
+      monthly_amount_cents: 113_000,
+      renewal_day: 17,
+      monthlyLabel: "$1,130",
       ...over,
     }) as AccountRow;
 
@@ -119,7 +119,7 @@ describe("AccountsEditor Vales", () => {
       <AccountsEditor accounts={[valesRow()]} categories={categories} defaultAccountId={null} />,
     );
     expect(
-      screen.getByText("Vales · Comida, Salidas, Súper · $1,500 al mes · renueva el día 28"),
+      screen.getByText("Vales · Comida, Salidas, Súper · $1,130 al mes · renueva el día 17"),
     ).toBeInTheDocument();
   });
 
@@ -143,12 +143,12 @@ describe("AccountsEditor Vales", () => {
     fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "Edenred" } });
     fireEvent.click(screen.getByRole("radio", { name: "Vales" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Comida" }));
-    fireEvent.change(screen.getByLabelText("Monto mensual"), { target: { value: "1500" } });
-    fireEvent.change(screen.getByLabelText("Día de renovación"), { target: { value: "28" } });
+    fireEvent.change(screen.getByLabelText("Monto mensual"), { target: { value: "1130" } });
+    fireEvent.change(screen.getByLabelText("Día de renovación"), { target: { value: "17" } });
     fireEvent.click(screen.getByRole("button", { name: "Crear cuenta" }));
     await waitFor(() => expect(createMock).toHaveBeenCalled());
     expect(createMock).toHaveBeenCalledWith(
-      expect.objectContaining({ type: "voucher", monthlyAmount: "1500", renewalDay: "28" }),
+      expect.objectContaining({ type: "voucher", monthlyAmount: "1130", renewalDay: "17" }),
     );
   });
 
@@ -165,8 +165,8 @@ describe("AccountsEditor Vales", () => {
       <AccountsEditor accounts={[valesRow()]} categories={categories} defaultAccountId={null} />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Editar Edenred" }));
-    expect(screen.getByLabelText("Monto mensual")).toHaveValue("1500");
-    expect(screen.getByLabelText("Día de renovación")).toHaveValue("28");
+    expect(screen.getByLabelText("Monto mensual")).toHaveValue("1130");
+    expect(screen.getByLabelText("Día de renovación")).toHaveValue("17");
   });
 
   it("en modo privado el monto oculto se conserva: manda keepMonthly con el campo vacío", async () => {
@@ -183,7 +183,7 @@ describe("AccountsEditor Vales", () => {
     await waitFor(() => expect(updateMock).toHaveBeenCalled());
     expect(updateMock).toHaveBeenCalledWith(
       "a2",
-      expect.objectContaining({ monthlyAmount: "", keepMonthly: true, renewalDay: "28" }),
+      expect.objectContaining({ monthlyAmount: "", keepMonthly: true, renewalDay: "17" }),
     );
   });
 });

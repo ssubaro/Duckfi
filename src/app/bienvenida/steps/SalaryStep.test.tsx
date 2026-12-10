@@ -29,7 +29,7 @@ const DEBIT = "22222222-2222-4222-8222-222222222222";
 const INCOME = "33333333-3333-4333-8333-333333333333";
 const accounts = [
   { id: CASH, name: "Efectivo" },
-  { id: DEBIT, name: "Débito BBVA" },
+  { id: DEBIT, name: "Débito Banco Ejemplo" },
 ];
 
 function setup(props: Partial<React.ComponentProps<typeof SalaryStep>> = {}) {
@@ -64,15 +64,15 @@ describe("SalaryStep", () => {
 
   it("quincena divide el sueldo mensual entre 2, lo muestra y guarda días 15 y 31", async () => {
     setup();
-    amount("24,000");
-    expect(screen.getByText("Se anotan $12,000 cada quincena")).toBeInTheDocument();
+    amount("17,400");
+    expect(screen.getByText("Se anotan $8,700 cada quincena")).toBeInTheDocument();
     save();
     await waitFor(() => expect(next).toHaveBeenCalledTimes(1));
     expect(savePayment).toHaveBeenCalledWith(null, {
       type: "salary",
       kind: "income",
       name: "Sueldo",
-      amount: "12000.00",
+      amount: "8700.00",
       days: [15, 31],
       mode: "auto",
       accountId: CASH,
@@ -139,7 +139,7 @@ describe("SalaryStep", () => {
 
   it("cuenta nueva: primero ensureWelcomeAccount y luego savePayment con su id", async () => {
     setup();
-    amount("12000");
+    amount("17400");
     fireEvent.change(screen.getByLabelText("Cuenta donde cae"), {
       target: { value: "__new_debit__" },
     });
@@ -158,7 +158,7 @@ describe("SalaryStep", () => {
   it("si ensureWelcomeAccount falla no guarda el pago y muestra el error", async () => {
     ensureWelcomeAccount.mockResolvedValue({ ok: false, error: "Escribe un nombre" });
     setup();
-    amount("12000");
+    amount("17400");
     fireEvent.change(screen.getByLabelText("Cuenta donde cae"), {
       target: { value: "__new_debit__" },
     });
@@ -179,7 +179,7 @@ describe("SalaryStep", () => {
   it("si avanzar falla tras guardar, no vuelve a crear el sueldo: solo reintenta avanzar", async () => {
     next.mockRejectedValueOnce(new Error("red"));
     setup();
-    amount("12000");
+    amount("17400");
     save();
     const retry = await screen.findByRole("button", { name: "CONTINUAR" });
     expect(savePayment).toHaveBeenCalledTimes(1);

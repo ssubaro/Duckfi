@@ -34,7 +34,7 @@ async function skipStep(page: Page, step: number): Promise<void> {
 
 async function saveSalary(page: Page): Promise<void> {
   await expect(page.getByText("Paso 2 de 7")).toBeVisible();
-  await page.getByLabel("¿Cuánto ganas al mes?").fill("24000");
+  await page.getByLabel("¿Cuánto ganas al mes?").fill("17400");
   await page.getByRole("radio", { name: "Cada quincena (15 y último)" }).click();
   await page.getByRole("radio", { name: "Automático" }).click();
   await page.getByRole("button", { name: "GUARDAR SUELDO" }).click();
@@ -74,14 +74,14 @@ test("flujo completo: de registro a Inicio con Por pagar y Disponible hoy descon
   }
   await page.getByRole("button", { name: "CONFIRMAR" }).click();
 
-  // 2. Sueldo $12,000 quincenal automático.
+  // 2. Sueldo $17,400 al mes, quincenal automático.
   await saveSalary(page);
 
-  // 3. Vales $1,500, día 28.
+  // 3. Vales $1,130, día 17.
   await expect(page.getByText("Paso 3 de 7")).toBeVisible();
   await page.getByRole("button", { name: "SÍ" }).click();
-  await page.getByLabel("Monto mensual").fill("1500");
-  await page.getByLabel("Día de renovación").fill("28");
+  await page.getByLabel("Monto mensual").fill("1130");
+  await page.getByLabel("Día de renovación").fill("17");
   await page.getByRole("button", { name: "GUARDAR VALES" }).click();
 
   // 4. MSI: total $12,000, 12 meses, 3 pagados, día = hoy + 2.
@@ -109,7 +109,7 @@ test("flujo completo: de registro a Inicio con Por pagar y Disponible hoy descon
   await expect(page.getByText("Paso 6 de 7")).toBeVisible();
   await page.getByRole("button", { name: "NO", exact: true }).click();
 
-  // 7. Presupuesto sugerido: 12,000 × 2 × 0.9 / 2 = 10,800.
+  // 7. Presupuesto sugerido: 17,400 × 0.9 / 2 = 7,830 → 7,800.
   await expect(page.getByText("Paso 7 de 7")).toBeVisible();
   await expect(page.getByLabel("Presupuesto por quincena")).toHaveValue("10800");
   await page.getByRole("button", { name: "TERMINAR" }).click();

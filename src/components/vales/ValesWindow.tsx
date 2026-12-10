@@ -19,7 +19,7 @@ export interface ValesWindowProps {
   remainingLabel: string;
   /** warn cuando lo gastado pasa del monto mensual. */
   tone: "ink" | "warn";
-  /** "Se renuevan el 28 dic". */
+  /** "Se renuevan el 17 dic". */
   renewalText: string;
   rows: readonly ValesWindowRow[];
   windowProps?: Partial<Pick<WindowProps, "minimized" | "onToggleMinimize" | "dragHandle">>;

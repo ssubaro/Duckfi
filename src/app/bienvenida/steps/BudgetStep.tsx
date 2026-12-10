@@ -61,7 +61,7 @@ export function BudgetStep({
         label="Presupuesto por quincena"
         value={value}
         onChange={setValue}
-        placeholder="9,000"
+        placeholder="6,350"
         disabled={saving || wizardPending}
         hint="Es todo lo que puedes gastar cada quincena; tus pagos fijos se descuentan solos"
       />

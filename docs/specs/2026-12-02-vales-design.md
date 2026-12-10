@@ -112,7 +112,7 @@ la renovación sea **otro día del mes** (configurable).
   «Te quedan $X de $Y», «Se renuevan el {día mes}» (la próxima renovación) y, por rubro de vales,
   lo gastado en el mes de vales contra su presupuesto mensual (límite efectivo de tipo `mes`).
 - Ajustes › Cuentas, tipo Vales: campos «Monto mensual» y «Día de renovación» en lugar de
-  «Saldo inicial». Fila: `Vales · Comida, Salidas, Súper · $1,500 al mes · renueva el día 28`.
+  «Saldo inicial». Fila: `Vales · Comida, Salidas, Súper · $1,130 al mes · renueva el día 17`.
 - Migración: las cuentas Vales existentes toman como monto mensual su saldo inicial si es > 0;
   si no, el último ingreso registrado en esa cuenta; si no hay, 0 (el usuario lo corrige). Día de
   renovación 1. Su saldo inicial pasa a 0.

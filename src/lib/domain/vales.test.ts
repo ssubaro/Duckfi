@@ -3,25 +3,25 @@ import { renewalLabel, valesMonth } from "./vales";
 
 describe("valesMonth", () => {
   it("antes del día de renovación el mes empezó el mes anterior", () => {
-    expect(valesMonth("2026-12-03", 28)).toEqual({
-      start: "2026-11-28",
-      nextRenewal: "2026-12-28",
+    expect(valesMonth("2026-12-03", 17)).toEqual({
+      start: "2026-11-17",
+      nextRenewal: "2026-12-17",
     });
   });
   it("el día de renovación inicia un mes nuevo", () => {
-    expect(valesMonth("2026-12-28", 28)).toEqual({
-      start: "2026-12-28",
-      nextRenewal: "2027-01-28",
+    expect(valesMonth("2026-12-17", 17)).toEqual({
+      start: "2026-12-17",
+      nextRenewal: "2027-01-17",
     });
   });
   it("cruza el año hacia atrás y hacia adelante", () => {
-    expect(valesMonth("2027-01-05", 28)).toEqual({
-      start: "2026-12-28",
-      nextRenewal: "2027-01-28",
+    expect(valesMonth("2027-01-05", 17)).toEqual({
+      start: "2026-12-17",
+      nextRenewal: "2027-01-17",
     });
-    expect(valesMonth("2026-01-05", 28)).toEqual({
-      start: "2025-12-28",
-      nextRenewal: "2026-01-28",
+    expect(valesMonth("2026-01-05", 17)).toEqual({
+      start: "2025-12-17",
+      nextRenewal: "2026-01-17",
     });
   });
   it("día 29–31: en un mes corto renueva el último día", () => {
@@ -61,7 +61,7 @@ describe("valesMonth", () => {
 
 describe("renewalLabel", () => {
   it("día y mes corto", () => {
-    expect(renewalLabel("2027-01-28")).toBe("Se renuevan el 28 ene");
-    expect(renewalLabel("2026-12-28")).toBe("Se renuevan el 28 dic");
+    expect(renewalLabel("2027-01-17")).toBe("Se renuevan el 17 ene");
+    expect(renewalLabel("2026-12-17")).toBe("Se renuevan el 17 dic");
   });
 });

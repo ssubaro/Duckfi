@@ -12,7 +12,7 @@ describe("toFormAccounts", () => {
       allowedCategoryIds: ["c1"],
       initial_balance_cents: 500,
       monthly_amount_cents: 150_000,
-      renewal_day: 28,
+      renewal_day: 17,
       user_id: "u",
     } as unknown as Account;
     const [out] = toFormAccounts([acc]);
