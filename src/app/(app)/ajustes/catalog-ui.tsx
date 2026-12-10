@@ -16,7 +16,7 @@ export function Swatch({ index, size = 10 }: { index: number; size?: number }) {
 }
 
 export const FIELD_INPUT =
-  "h-11 w-full border-2 border-(--line) bg-(--surface) px-3 text-base text-(--ink) placeholder:text-(--muted)";
+  "h-11 w-full border-2 border-(--line) bg-(--surface) px-3 text-base text-(--ink)";
 
 export const ACTION_BUTTON =
   "inline-flex min-h-11 cursor-pointer items-center justify-center border-2 border-(--line) bg-(--surface) px-3 font-mono text-xs font-bold uppercase text-(--ink) disabled:cursor-not-allowed disabled:opacity-60";

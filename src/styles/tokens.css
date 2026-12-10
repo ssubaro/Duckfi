@@ -11,6 +11,7 @@
   --surface: #ffffff;
   --ink: #111111;
   --muted: #4a4a4a;
+  --placeholder: #6b6b6b;
   --line: #111111;
   --shadow: #111111;
   --accent: #2a2dff;
@@ -65,6 +66,7 @@
   --surface: #13256a;
   --ink: #ffffff;
   --muted: #b9c3e6;
+  --placeholder: #8794cc;
   --line: #3a51a8;
   --shadow: #050c2e;
   --accent: #e4e86f;
@@ -115,6 +117,7 @@
     --surface: #13256a;
     --ink: #ffffff;
     --muted: #b9c3e6;
+    --placeholder: #8794cc;
     --line: #3a51a8;
     --shadow: #050c2e;
     --accent: #e4e86f;

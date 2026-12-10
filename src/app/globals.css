@@ -27,6 +27,13 @@ body {
     outline: 3px solid var(--accent);
     outline-offset: 2px;
   }
+
+  /* Ejemplos en los campos: color propio y cursiva para que no parezcan un valor ya escrito. */
+  ::placeholder {
+    color: var(--placeholder);
+    font-style: italic;
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

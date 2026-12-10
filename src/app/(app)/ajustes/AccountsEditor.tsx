@@ -182,7 +182,7 @@ function AccountForm({
               id={`${idPrefix}-monthly`}
               value={monthly}
               onChange={(e) => setMonthly(e.target.value)}
-              placeholder={monthlyHidden ? "Oculto en modo privado" : "1,500"}
+              placeholder={monthlyHidden ? "Oculto en modo privado" : "Ej. 1,500"}
               inputMode="decimal"
               autoComplete="off"
               className={FIELD_INPUT}
@@ -214,7 +214,7 @@ function AccountForm({
             id={`${idPrefix}-balance`}
             value={balance}
             onChange={(e) => setBalance(e.target.value)}
-            placeholder={balanceHidden ? "Oculto en modo privado" : "0"}
+            placeholder={balanceHidden ? "Oculto en modo privado" : "Ej. 2,500"}
             autoComplete="off"
             className={FIELD_INPUT}
           />
