@@ -61,10 +61,17 @@ test("flujo completo: de registro a Inicio con Por pagar y Disponible hoy descon
   test.setTimeout(120_000);
   await register(page);
 
-  // 1. Categorías: Hogar y familia, quitar un rubro y renombrar otro.
+  // 1. Categorías: Hogar y familia, quitar un rubro, renombrar otro y agregar dos (7 en total).
   await page.getByRole("radio", { name: "Hogar y familia" }).click();
   await page.getByRole("button", { name: "Quitar Casa" }).click();
   await page.getByLabel("Rubro de gasto 3").fill("Escuela");
+  for (const [n, name] of [
+    [6, "Mascotas"],
+    [7, "Gimnasio"],
+  ] as const) {
+    await page.getByRole("button", { name: "+ Agregar rubro de gasto" }).click();
+    await page.getByLabel(`Rubro de gasto ${n}`).fill(name);
+  }
   await page.getByRole("button", { name: "CONFIRMAR" }).click();
 
   // 2. Sueldo $12,000 quincenal automático.

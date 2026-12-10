@@ -1,5 +1,3 @@
-import { CATEGORY_COLORS } from "./categories";
-
 export type TemplateId = "basic" | "home" | "young" | "custom";
 
 export interface CategoryTemplate {
@@ -11,7 +9,8 @@ export interface CategoryTemplate {
   incomes: readonly string[];
 }
 
-export const MAX_EXPENSE_CATEGORIES = CATEGORY_COLORS;
+/** Más que los 6 colores: pasado el sexto rubro, los colores se repiten (igual que en Ajustes). */
+export const MAX_EXPENSE_CATEGORIES = 12;
 export const MAX_INCOME_CATEGORIES = 6;
 export const MAX_NAME_LENGTH = 40;
 export const PROTECTED_EXPENSE = "Otros";
@@ -72,13 +71,13 @@ export function normalizeTemplateNames(input: {
     }
   }
   if (expenses.length > MAX_EXPENSE_CATEGORIES)
-    return { ok: false, error: "Máximo 6 rubros de gasto" };
+    return { ok: false, error: `Máximo ${MAX_EXPENSE_CATEGORIES} rubros de gasto` };
   if (!expenses.some((n) => n.toLowerCase() === PROTECTED_EXPENSE.toLowerCase())) {
     return { ok: false, error: "Deja el rubro Otros" };
   }
   if (incomes.length === 0) return { ok: false, error: "Deja al menos un rubro de ingreso" };
   if (incomes.length > MAX_INCOME_CATEGORIES)
-    return { ok: false, error: "Máximo 6 rubros de ingreso" };
+    return { ok: false, error: `Máximo ${MAX_INCOME_CATEGORIES} rubros de ingreso` };
 
   return { ok: true, expenses, incomes };
 }

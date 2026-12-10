@@ -32,7 +32,7 @@ describe("CATEGORY_TEMPLATES", () => {
     expect(CATEGORY_TEMPLATES.map((t) => t.id)).toEqual(["basic", "home", "young", "custom"]);
     expect(CATEGORY_TEMPLATES.filter((t) => t.recommended).map((t) => t.id)).toEqual(["basic"]);
     expect(DEFAULT_TEMPLATE_ID).toBe("basic");
-    expect(MAX_EXPENSE_CATEGORIES).toBe(6);
+    expect(MAX_EXPENSE_CATEGORIES).toBe(12);
     expect(PROTECTED_EXPENSE).toBe("Otros");
   });
 
@@ -123,9 +123,13 @@ describe("normalizeTemplateNames", () => {
     expect(ok(["a".repeat(40), "Otros"], ["Sueldo"]).ok).toBe(true);
   });
 
-  it("rechaza más de 6 gastos y más de 6 ingresos", () => {
-    const seven = ["A", "B", "C", "D", "E", "F", "Otros"];
-    expect(ok(seven, ["Sueldo"])).toEqual({ ok: false, error: "Máximo 6 rubros de gasto" });
+  it("rechaza más de 12 gastos y más de 6 ingresos", () => {
+    const eleven = Array.from({ length: 11 }, (_, i) => `Rubro ${i + 1}`);
+    expect(ok([...eleven, "Otros"], ["Sueldo"]).ok).toBe(true);
+    expect(ok([...eleven, "Uno más", "Otros"], ["Sueldo"])).toEqual({
+      ok: false,
+      error: "Máximo 12 rubros de gasto",
+    });
     expect(ok(["Otros"], ["A", "B", "C", "D", "E", "F", "G"])).toEqual({
       ok: false,
       error: "Máximo 6 rubros de ingreso",

@@ -60,6 +60,15 @@ describe("apply_category_template", () => {
     for (const [i, n] of BASIC_INC.entries()) expect(byName(inc, n)?.color_index).toBe(i);
   });
 
+  it("acepta hasta 12 gastos y repite los 6 colores en orden", async () => {
+    const u = await setup();
+    const names = [...BASIC_EXP, "Mascotas", "Gym", "Viajes", "Regalos", "Libros", "Café"];
+    await applyOk(u, names, BASIC_INC);
+    const exp = (await cats(u)).filter((c) => c.kind === "expense");
+    expect(exp).toHaveLength(12);
+    for (const [i, n] of names.entries()) expect(byName(exp, n)?.color_index).toBe(i % 6);
+  });
+
   it("Hogar y familia quita Comida", async () => {
     const u = await setup();
     const before = await cats(u);
@@ -161,7 +170,7 @@ describe("apply_category_template", () => {
   }
 
   it.each([
-    ["7 gastos", ["A", "B", "C", "D", "E", "F", "Otros"], ["Sueldo"]],
+    ["13 gastos", [...Array.from({ length: 12 }, (_, i) => `R${i + 1}`), "Otros"], ["Sueldo"]],
     ["sin Otros", ["Comida"], ["Sueldo"]],
     ["nombre vacío", ["Comida", "  ", "Otros"], ["Sueldo"]],
     ["repetidos con otra mayúscula", ["Comida", "comida", "Otros"], ["Sueldo"]],
