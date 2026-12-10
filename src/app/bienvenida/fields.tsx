@@ -17,6 +17,7 @@ export function AmountField({
   label: string;
   value: string;
   onChange: (value: string) => void;
+  /** Valor de ejemplo, sin "Ej.": el campo lo antepone. */
   placeholder?: string;
   hint?: string;
   id?: string;
@@ -30,7 +31,7 @@ export function AmountField({
         id={inputId}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
+        placeholder={placeholder && `Ej. ${placeholder}`}
         disabled={disabled}
         inputMode="decimal"
         autoComplete="off"

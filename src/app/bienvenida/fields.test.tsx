@@ -9,7 +9,7 @@ describe("AmountField", () => {
     );
     const input = screen.getByLabelText("Monto por pago");
     expect(input).toHaveAttribute("inputmode", "decimal");
-    expect(input).toHaveAttribute("placeholder", "12,000");
+    expect(input).toHaveAttribute("placeholder", "Ej. 12,000");
     expect(input.className).toContain("h-11");
   });
 

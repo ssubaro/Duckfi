@@ -255,7 +255,7 @@ export function PaymentForm({
             value={total}
             onChange={(e) => setTotal(e.target.value)}
             disabled={editing}
-            placeholder={editing && total === "" ? "Oculto en modo privado" : "12,000"}
+            placeholder={editing && total === "" ? "Oculto en modo privado" : "Ej. 12,000"}
             inputMode="decimal"
             autoComplete="off"
             className={FIELD_INPUT}
@@ -268,7 +268,7 @@ export function PaymentForm({
               value={months}
               onChange={(e) => setMonths(e.target.value)}
               disabled={editing}
-              placeholder="12"
+              placeholder="Ej. 12"
               inputMode="numeric"
               maxLength={2}
               autoComplete="off"
@@ -335,7 +335,7 @@ export function PaymentForm({
             id={id("amount")}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            placeholder={amountHidden ? "Oculto en modo privado" : "199"}
+            placeholder={amountHidden ? "Oculto en modo privado" : "Ej. 199"}
             inputMode="decimal"
             autoComplete="off"
             className={FIELD_INPUT}
