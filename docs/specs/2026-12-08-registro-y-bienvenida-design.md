@@ -176,7 +176,7 @@ Reglas:
 | Paso | Qué pide | Qué crea |
 |---|---|---|
 | 0. Categorías | Elegir una plantilla (ver abajo), revisar sus categorías (quitar o renombrar) y confirmar. | Las categorías de la plantilla |
-| 1. Sueldo | Monto por pago y frecuencia: "cada quincena (15 y último)", "una vez al mes (día __)", "otros días". Cuenta donde cae (Efectivo o una cuenta nueva Débito con nombre). Modo: automático por defecto. | Pago programado `salary` en Sueldo |
+| 1. Sueldo | Sueldo mensual ya con descuentos (decisión del dueño, 2026-12-09; con dos pagos al mes se guarda la mitad en cada uno) y frecuencia: "cada quincena (15 y último)", "una vez al mes (día __)", "otros días". Cuenta donde cae (Efectivo o una cuenta nueva Débito con nombre). Modo: automático por defecto. | Pago programado `salary` en Sueldo |
 | 2. Vales (opcional) | "¿Recibes vales de despensa?" Monto mensual, día de renovación, rubros permitidos (marcados: Comida, o Súper y Comida fuera con la plantilla Hogar). | Cuenta Vales (flujo existente) |
 | 3. Meses sin intereses (opcional) | Por compra: qué es, total, meses, cuántos llevas pagados, día de pago, tarjeta (crea "Tarjeta de crédito" si no hay). Aviso MSI. "+ Otra compra". | Pagos `installment` en Otros (cambiable) |
 | 4. Suscripciones (opcional) | Nombre, monto, día de cobro, cuenta. Sugerencias tocables: Netflix, Spotify, Disney+, Amazon Prime, gimnasio, teléfono. "+ Otra". | Pagos `subscription` en Suscripciones si la plantilla la tiene; si no, en Otros (cambiable) |
