@@ -34,7 +34,7 @@ async function skipStep(page: Page, step: number): Promise<void> {
 
 async function saveSalary(page: Page): Promise<void> {
   await expect(page.getByText("Paso 2 de 7")).toBeVisible();
-  await page.getByLabel("Monto por pago").fill("12000");
+  await page.getByLabel("¿Cuánto ganas al mes?").fill("24000");
   await page.getByRole("radio", { name: "Cada quincena (15 y último)" }).click();
   await page.getByRole("radio", { name: "Automático" }).click();
   await page.getByRole("button", { name: "GUARDAR SUELDO" }).click();

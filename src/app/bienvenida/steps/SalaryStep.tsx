@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formatMXN, parseAmountToCents } from "@/lib/domain/money";
 import { Field, FIELD_INPUT, FormError } from "../../(app)/ajustes/catalog-ui";
 import { savePayment } from "../../(app)/ajustes/pagos/actions";
 import { ensureWelcomeAccount } from "../actions";
@@ -66,6 +67,20 @@ function Choice<T extends string>({
   );
 }
 
+/** Cómo se dice cada pago en el resumen. */
+const PER_PAYMENT: Record<Schedule, string> = {
+  quincena: "cada quincena",
+  month: "cada mes",
+  other: "en cada pago",
+};
+
+/** Sueldo mensual → centavos por pago (la mitad si hay dos pagos al mes), o null si no es un monto. */
+function perPaymentCents(monthly: string, schedule: Schedule): number | null {
+  const cents = parseAmountToCents(monthly);
+  if (cents === null) return null;
+  return schedule === "month" ? cents : Math.floor(cents / 2);
+}
+
 /** Texto del campo → día entero 1–31, o null. */
 function toDay(text: string): number | null {
   const t = text.trim();
@@ -99,6 +114,7 @@ export function SalaryStep({
 
   const disabled = busy || pending;
   const isNew = accountId === NEW_DEBIT;
+  const perPayment = perPaymentCents(amount, schedule);
 
   function daysOf(): number[] | null {
     if (schedule === "quincena") return [15, 31];
@@ -132,7 +148,8 @@ export function SalaryStep({
         type: "salary",
         kind: "income",
         name: "Sueldo",
-        amount,
+        // Un monto inválido viaja tal cual: la validación de la acción da el mensaje.
+        amount: perPayment === null ? amount : (perPayment / 100).toFixed(2),
         days,
         mode,
         accountId: targetAccount,
@@ -169,10 +186,11 @@ export function SalaryStep({
         Anota tu sueldo una vez y Duckfi lo registra cada vez que te toque.
       </p>
       <AmountField
-        label="Monto por pago"
+        label="¿Cuánto ganas al mes?"
+        hint="Lo que te depositan en total, ya con descuentos"
         value={amount}
         onChange={setAmount}
-        placeholder="12000"
+        placeholder="24000"
         disabled={disabled}
       />
       <Choice
@@ -182,6 +200,11 @@ export function SalaryStep({
         onChange={setSchedule}
         disabled={disabled}
       />
+      {perPayment !== null && (
+        <p role="status" className="text-sm font-semibold">
+          {`Se anotan ${formatMXN(perPayment)} ${PER_PAYMENT[schedule]}`}
+        </p>
+      )}
       {schedule === "month" && (
         <DayField label="Día del mes" value={day} onChange={setDay} disabled={disabled} />
       )}
