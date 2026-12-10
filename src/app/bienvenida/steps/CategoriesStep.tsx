@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { CATEGORY_COLORS } from "@/lib/domain/categories";
 import {
   CATEGORY_TEMPLATES,
   DEFAULT_TEMPLATE_ID,
   MAX_EXPENSE_CATEGORIES,
+  MAX_INCOME_CATEGORIES,
   PROTECTED_EXPENSE,
   normalizeTemplateNames,
   type CategoryTemplate,
@@ -18,6 +20,10 @@ import { useWelcome } from "../useWelcome";
 interface Row {
   key: number;
   name: string;
+  /** El rubro "Otros" de la plantilla: no se quita ni se renombra. */
+  fixed: boolean;
+  /** Agregado por la persona: toma el foco al aparecer. */
+  added: boolean;
 }
 
 interface Draft {
@@ -28,15 +34,16 @@ interface Draft {
 let rowKeys = 0;
 
 function rowsOf(names: readonly string[]): Row[] {
-  return names.map((name) => ({ key: rowKeys++, name }));
+  return names.map((name) => ({
+    key: rowKeys++,
+    name,
+    fixed: name === PROTECTED_EXPENSE,
+    added: false,
+  }));
 }
 
 function draftOf(t: CategoryTemplate): Draft {
   return { expenses: rowsOf(t.expenses), incomes: rowsOf(t.incomes) };
-}
-
-function isProtected(name: string): boolean {
-  return name.trim().toLowerCase() === PROTECTED_EXPENSE.toLowerCase();
 }
 
 /** Paso 0: elegir la plantilla de rubros y ajustarla antes de confirmar. */
@@ -72,8 +79,9 @@ export function CategoriesStep() {
     setDraft((d) => ({ ...d, [kind]: d[kind].filter((r) => r.key !== key) }));
   }
 
-  function addExpense() {
-    setDraft((d) => ({ ...d, expenses: [...d.expenses, { key: rowKeys++, name: "" }] }));
+  function add(kind: keyof Draft) {
+    const row: Row = { key: rowKeys++, name: "", fixed: false, added: true };
+    setDraft((d) => ({ ...d, [kind]: [...d[kind], row] }));
   }
 
   async function confirm() {
@@ -101,7 +109,8 @@ export function CategoriesStep() {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-(--muted)">
-        Elige cómo ordenar tus gastos e ingresos. Puedes cambiarlos cuando quieras en Ajustes.
+        Elige una opción y ajústala: quita, renombra o agrega rubros. Puedes cambiarlos cuando
+        quieras en Ajustes.
       </p>
 
       <div role="radiogroup" aria-label="Plantilla de categorías" className="flex flex-col gap-2">
@@ -148,11 +157,12 @@ export function CategoriesStep() {
       <fieldset className="flex flex-col gap-2" aria-label="Gastos" role="group">
         <legend className="font-mono text-xs font-bold uppercase">Gastos</legend>
         {draft.expenses.map((row, i) => {
-          const fixed = isProtected(row.name);
+          const fixed = row.fixed;
           return (
             <div key={row.key} className="flex items-center gap-2">
-              <Swatch index={i} size={14} />
+              <Swatch index={i % CATEGORY_COLORS} size={14} />
               <input
+                autoFocus={row.added}
                 aria-label={`Rubro de gasto ${i + 1}`}
                 value={row.name}
                 readOnly={fixed}
@@ -175,10 +185,19 @@ export function CategoriesStep() {
             </div>
           );
         })}
-        {draft.expenses.length < MAX_EXPENSE_CATEGORIES && (
-          <button type="button" disabled={disabled} onClick={addExpense} className={ADD_BUTTON}>
-            + Agregar rubro
+        {draft.expenses.length < MAX_EXPENSE_CATEGORIES ? (
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => add("expenses")}
+            className={ADD_BUTTON}
+          >
+            + Agregar rubro de gasto
           </button>
+        ) : (
+          <p className="text-xs text-(--muted)">
+            Llegaste a {MAX_EXPENSE_CATEGORIES} rubros. Puedes agregar más después en Ajustes.
+          </p>
         )}
       </fieldset>
 
@@ -188,6 +207,7 @@ export function CategoriesStep() {
           <div key={row.key} className="flex items-center gap-2">
             <Swatch index={i} size={14} />
             <input
+              autoFocus={row.added}
               aria-label={`Rubro de ingreso ${i + 1}`}
               value={row.name}
               disabled={disabled}
@@ -208,6 +228,16 @@ export function CategoriesStep() {
             )}
           </div>
         ))}
+        {draft.incomes.length < MAX_INCOME_CATEGORIES && (
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => add("incomes")}
+            className={ADD_BUTTON}
+          >
+            + Agregar rubro de ingreso
+          </button>
+        )}
       </fieldset>
 
       {!checked.ok && (

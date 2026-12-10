@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const next = vi.fn();
@@ -87,16 +87,65 @@ describe("CategoriesStep", () => {
     await waitFor(() => expect(next).toHaveBeenCalled());
   });
 
-  it("Crear mis categorías: parte con Comida y Otros, agrega hasta 6 y valida nombres", async () => {
+  it.each(["Básica", "Hogar y familia", "Joven independiente"])(
+    "%s: se pueden agregar rubros a los de la plantilla",
+    async (title) => {
+      render(<CategoriesStep />);
+      fireEvent.click(screen.getByRole("radio", { name: title }));
+      fireEvent.click(screen.getByRole("button", { name: "+ Agregar rubro de gasto" }));
+      const added = screen.getByLabelText("Rubro de gasto 7");
+      expect(added).toHaveFocus();
+      fireEvent.change(added, { target: { value: "Mascotas" } });
+      fireEvent.click(screen.getByRole("button", { name: "CONFIRMAR" }));
+      await waitFor(() => expect(applyCategoryTemplate).toHaveBeenCalledTimes(1));
+      const sent = applyCategoryTemplate.mock.calls[0]![0] as { expenses: string[] };
+      expect(sent.expenses).toHaveLength(7);
+      expect(sent.expenses).toContain("Mascotas");
+    },
+  );
+
+  it("agrega hasta 12 gastos y al llegar explica el tope", () => {
+    render(<CategoriesStep />);
+    for (let i = 0; i < 6; i++) {
+      fireEvent.click(screen.getByRole("button", { name: "+ Agregar rubro de gasto" }));
+    }
+    expect(screen.getAllByLabelText(/^Rubro de gasto/)).toHaveLength(12);
+    expect(
+      screen.queryByRole("button", { name: "+ Agregar rubro de gasto" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/Llegaste a 12 rubros/)).toBeInTheDocument();
+  });
+
+  it("escribir otros en un rubro nuevo avisa del repetido y deja corregirlo", () => {
+    render(<CategoriesStep />);
+    fireEvent.click(screen.getByRole("button", { name: "+ Agregar rubro de gasto" }));
+    const added = screen.getByLabelText("Rubro de gasto 7");
+    fireEvent.change(added, { target: { value: "otros" } });
+    expect(screen.getByText("Hay rubros repetidos")).toBeInTheDocument();
+    expect(added).not.toHaveAttribute("readonly");
+    expect(screen.getByRole("button", { name: "Quitar otros" })).toBeInTheDocument();
+  });
+
+  it("agrega rubros de ingreso", async () => {
+    render(<CategoriesStep />);
+    fireEvent.click(screen.getByRole("button", { name: "+ Agregar rubro de ingreso" }));
+    fireEvent.change(screen.getByLabelText("Rubro de ingreso 3"), { target: { value: "Renta" } });
+    fireEvent.click(screen.getByRole("button", { name: "CONFIRMAR" }));
+    await waitFor(() => expect(applyCategoryTemplate).toHaveBeenCalledTimes(1));
+    expect(applyCategoryTemplate.mock.calls[0]![0]).toMatchObject({
+      incomes: ["Sueldo", "Extras", "Renta"],
+    });
+  });
+
+  it("Crear mis categorías: parte con Comida y Otros, agrega y valida nombres", async () => {
     render(<CategoriesStep />);
     fireEvent.click(screen.getByRole("radio", { name: /Crear mis categorías/ }));
     expect(screen.getByDisplayValue("Comida")).toBeInTheDocument();
     expect(screen.getByDisplayValue("Otros")).toBeInTheDocument();
 
     for (let i = 0; i < 4; i++) {
-      fireEvent.click(screen.getByRole("button", { name: "+ Agregar rubro" }));
+      fireEvent.click(screen.getByRole("button", { name: "+ Agregar rubro de gasto" }));
     }
-    expect(screen.queryByRole("button", { name: "+ Agregar rubro" })).not.toBeInTheDocument();
     expect(screen.getAllByLabelText(/^Rubro de gasto/)).toHaveLength(6);
 
     // Nombre vacío: bloquea y explica.
@@ -118,14 +167,6 @@ describe("CategoriesStep", () => {
     expect(confirm).toBeEnabled();
     fireEvent.click(confirm);
     await waitFor(() => expect(applyCategoryTemplate).toHaveBeenCalled());
-  });
-
-  it("no ofrece agregar ingresos en Crear mis categorías", () => {
-    render(<CategoriesStep />);
-    fireEvent.click(screen.getByRole("radio", { name: /Crear mis categorías/ }));
-    const incomes = screen.getByRole("group", { name: "Ingresos" });
-    expect(within(incomes).getByDisplayValue("Sueldo")).toBeInTheDocument();
-    expect(within(incomes).queryByRole("button", { name: /Agregar/ })).not.toBeInTheDocument();
   });
 
   it("no pinta su propio SALTAR (lo pone el marco)", () => {

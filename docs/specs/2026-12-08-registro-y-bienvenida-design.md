@@ -190,10 +190,11 @@ Reglas:
 | **Básica · RECOMENDADA** (marcada por defecto) | Comida, Transporte, Casa, Salud, Salidas, Otros | Sueldo, Extras | La mayoría |
 | **Hogar y familia** | Súper, Comida fuera, Casa, Hijos y escuela, Transporte, Otros | Sueldo, Extras | Quien mantiene una casa |
 | **Joven independiente** | Comida, Transporte, Salidas, Suscripciones, Ropa y cuidado, Otros | Sueldo, Extras | Quien no paga renta |
-| **Crear mis categorías** | Comida, Otros + las que agregue (máx. 6 de gasto en la bienvenida) | Sueldo | Quien ya sabe cómo organizarse |
+| **Crear mis categorías** | Comida, Otros + las que agregue | Sueldo | Quien ya sabe cómo organizarse |
 
-- Por qué así: 6 colores de categoría (spec §6) → máximo 6 de gasto; "Otros" siempre presente; comida y transporte son más de la mitad del gasto de un hogar (ENIGH, INEGI); palabras de todos los días. La plantilla "Mínima" se descartó.
-- Cada tarjeta muestra sus categorías con color. Al elegir una, se pueden quitar o renombrar antes de **Confirmar**.
+- A cualquier plantilla se le pueden agregar rubros: hasta 12 de gasto y 6 de ingreso (decisión del dueño, 2026-12-09). Pasado el sexto, los 6 colores se repiten.
+- Por qué así: 6 colores de categoría (spec §6) → cada plantilla trae máximo 6 de gasto; "Otros" siempre presente; comida y transporte son más de la mitad del gasto de un hogar (ENIGH, INEGI); palabras de todos los días. La plantilla "Mínima" se descartó.
+- Cada tarjeta muestra sus categorías con color. Al elegir una, se pueden quitar, renombrar o agregar antes de **Confirmar**.
 - Aplicar: como la cuenta es nueva y aún no tiene movimientos, se reemplazan los rubros iniciales por los de la plantilla (reusando Comida, Otros y Sueldo si coinciden, para no cambiar sus id) y se reasignan colores 0–5 en el orden de la tabla. Si ya hubiera movimientos, solo se agregan los que falten. Todo en una sola transacción (RPC).
 - Saltar el paso deja los rubros iniciales (Comida, Otros, Sueldo).
 - Las plantillas viven en código (`src/lib/domain`, con prueba de que ninguna pasa de 6 gastos ni repite nombre).
