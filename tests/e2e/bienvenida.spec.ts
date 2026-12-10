@@ -111,7 +111,7 @@ test("flujo completo: de registro a Inicio con Por pagar y Disponible hoy descon
 
   // 7. Presupuesto sugerido: 17,400 × 0.9 / 2 = 7,830 → 7,800.
   await expect(page.getByText("Paso 7 de 7")).toBeVisible();
-  await expect(page.getByLabel("Presupuesto por quincena")).toHaveValue("10800");
+  await expect(page.getByLabel("Presupuesto por quincena")).toHaveValue("7800");
   await page.getByRole("button", { name: "TERMINAR" }).click();
 
   // Inicio: Por pagar con Netflix y el MSI; Disponible hoy con monto.
