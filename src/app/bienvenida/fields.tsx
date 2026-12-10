@@ -52,14 +52,16 @@ export function DayField({
   value,
   onChange,
   max = 31,
+  hint,
   id,
   disabled = false,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  /** Último día válido (31 por defecto; los vales renuevan hasta el 28). */
+  /** Último día válido (31 por defecto). */
   max?: number;
+  hint?: string;
   id?: string;
   disabled?: boolean;
 }) {
@@ -68,7 +70,7 @@ export function DayField({
   const invalid = value.trim() !== "" && !isValidDay(value.trim(), max);
   const errorId = `${inputId}-error`;
   return (
-    <Field label={label} htmlFor={inputId}>
+    <Field label={label} htmlFor={inputId} hint={hint}>
       <input
         id={inputId}
         value={value}
