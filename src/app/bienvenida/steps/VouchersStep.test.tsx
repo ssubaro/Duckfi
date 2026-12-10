@@ -80,13 +80,22 @@ describe("VouchersStep", () => {
     });
   });
 
-  it("día 29–31 da error sin llamar la acción", async () => {
+  it("acepta los días 29 a 31", async () => {
     setup();
     yes();
     fill("1500", "30");
     save();
+    await waitFor(() => expect(createAccount).toHaveBeenCalledTimes(1));
+    expect(createAccount.mock.calls[0]![0]).toMatchObject({ renewalDay: "30" });
+  });
+
+  it("día 32 da error sin llamar la acción", async () => {
+    setup();
+    yes();
+    fill("1500", "32");
+    save();
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "El día de renovación va del 1 al 28",
+      "El día de renovación va del 1 al 31",
     );
     expect(createAccount).not.toHaveBeenCalled();
   });

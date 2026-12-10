@@ -99,7 +99,8 @@ Decisión del usuario: *"Los vales se renuevan mes con mes"*; eligió **monto me
 la renovación sea **otro día del mes** (configurable).
 
 - La cuenta Vales ya no usa saldo inicial ni depósitos para su saldo. Tiene **Monto mensual**
-  (> 0) y **Día de renovación** (1–28).
+  (> 0) y **Día de renovación** (1–31; si el mes no tiene ese día, el último.
+  Hasta el 2026-12-09 era 1–28).
 - **Mes de vales** (por cuenta): de su día de renovación hasta el día anterior a la siguiente
   renovación, en fecha local de Ciudad de México. Si hoy es antes del día de renovación, el mes
   empezó el mes calendario anterior.

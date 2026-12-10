@@ -191,7 +191,7 @@ function AccountForm({
           <Field
             label="Día de renovación"
             htmlFor={`${idPrefix}-renewal`}
-            hint="Del 1 al 28: el día del mes en que se renuevan."
+            hint="Del 1 al 31. Si el mes no tiene ese día, se usa el último."
           >
             <input
               id={`${idPrefix}-renewal`}

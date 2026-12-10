@@ -109,14 +109,16 @@ describe("accountInputSchema Vales", () => {
         "Escribe el monto mensual de los vales",
       );
     });
-    it("el día va del 1 al 28", () => {
-      for (const renewalDay of ["", "0", "29", "1.5", "x"]) {
+    it("el día va del 1 al 31", () => {
+      for (const renewalDay of ["", "0", "32", "1.5", "x"]) {
         const r = accountInputSchema.safeParse({ ...ok, renewalDay });
         expect(!r.success && r.error.issues[0]?.message).toBe(
-          "El día de renovación va del 1 al 28",
+          "El día de renovación va del 1 al 31",
         );
       }
-      expect(accountInputSchema.safeParse({ ...ok, renewalDay: "1" }).success).toBe(true);
+      for (const renewalDay of ["1", "29", "30", "31"]) {
+        expect(accountInputSchema.safeParse({ ...ok, renewalDay }).success).toBe(true);
+      }
     });
     it("con keepMonthly y el monto vacío lo deja sin tocar", () => {
       const r = accountInputSchema.safeParse({ ...ok, monthlyAmount: "", keepMonthly: true });
