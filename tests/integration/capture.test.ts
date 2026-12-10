@@ -379,7 +379,7 @@ describe("capture_transaction: cuenta de vales", () => {
       p_type: "voucher",
       p_initial_balance_cents: 0,
       p_category_ids: [ids("Súper"), ids("Comida")],
-      p_monthly_amount_cents: 150000,
+      p_monthly_amount_cents: 113000,
       p_renewal_day: 1,
     });
     if (error) throw error;

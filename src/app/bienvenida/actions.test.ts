@@ -120,11 +120,11 @@ describe("ensureWelcomeAccount", () => {
     accountsResult.mockReturnValue({
       data: [
         { id: "otra", name: "Nómina" },
-        { id: ACCOUNT_ID, name: "débito bbva" },
+        { id: ACCOUNT_ID, name: "débito banco ejemplo" },
       ],
       error: null,
     });
-    expect(await ensureWelcomeAccount({ name: "Débito BBVA", type: "debit" })).toEqual({
+    expect(await ensureWelcomeAccount({ name: "Débito Banco Ejemplo", type: "debit" })).toEqual({
       ok: true,
       accountId: ACCOUNT_ID,
     });

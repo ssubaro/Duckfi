@@ -190,7 +190,7 @@ export function SalaryStep({
         hint="Lo que te depositan en total, ya con descuentos"
         value={amount}
         onChange={setAmount}
-        placeholder="24000"
+        placeholder="17,400"
         disabled={disabled}
       />
       <Choice
@@ -228,7 +228,7 @@ export function SalaryStep({
             id="welcome-salary-account"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
-            placeholder="Ej. Débito BBVA"
+            placeholder="Ej. Débito principal"
             maxLength={60}
             disabled={disabled}
             autoComplete="off"

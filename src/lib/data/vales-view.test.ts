@@ -9,9 +9,9 @@ const cats = [
 
 describe("valesView", () => {
   const input = {
-    monthlyCents: 150_000,
+    monthlyCents: 113_000,
     spentCents: 30_000,
-    nextRenewal: "2026-12-28",
+    nextRenewal: "2026-12-17",
     categories: cats,
     // Súper: límite quincenal 50,000 (mes derivado = 100,000).
     budgets: [{ categoryId: "a", periodType: "quincena" as const, limitCents: 50_000 }],
@@ -24,14 +24,14 @@ describe("valesView", () => {
 
   it("Te quedan restante de mensual, tono ink y texto de renovación", () => {
     const v = valesView(input);
-    expect(v.remainingLabel).toBe("$1,200 de $1,500");
+    expect(v.remainingLabel).toBe("$830 de $1,130");
     expect(v.tone).toBe("ink");
-    expect(v.renewalText).toBe("Se renuevan el 28 dic");
+    expect(v.renewalText).toBe("Se renuevan el 17 dic");
   });
 
   it("si lo gastado pasa del mensual, restante negativo y tono warn", () => {
-    const v = valesView({ ...input, spentCents: 170_000 });
-    expect(v.remainingLabel).toBe("−$200 de $1,500");
+    const v = valesView({ ...input, spentCents: 133_000 });
+    expect(v.remainingLabel).toBe("−$200 de $1,130");
     expect(v.tone).toBe("warn");
   });
 

@@ -182,7 +182,7 @@ function AccountForm({
               id={`${idPrefix}-monthly`}
               value={monthly}
               onChange={(e) => setMonthly(e.target.value)}
-              placeholder={monthlyHidden ? "Oculto en modo privado" : "Ej. 1,500"}
+              placeholder={monthlyHidden ? "Oculto en modo privado" : "Ej. 1,130"}
               inputMode="decimal"
               autoComplete="off"
               className={FIELD_INPUT}
@@ -208,13 +208,13 @@ function AccountForm({
         <Field
           label="Saldo inicial"
           htmlFor={`${idPrefix}-balance`}
-          hint="Opcional. En tarjeta de crédito, la deuda va en negativo (ej. -1,500)."
+          hint="Opcional. En tarjeta de crédito, la deuda va en negativo (ej. -2,640)."
         >
           <input
             id={`${idPrefix}-balance`}
             value={balance}
             onChange={(e) => setBalance(e.target.value)}
-            placeholder={balanceHidden ? "Oculto en modo privado" : "Ej. 2,500"}
+            placeholder={balanceHidden ? "Oculto en modo privado" : "Ej. 3,270"}
             autoComplete="off"
             className={FIELD_INPUT}
           />

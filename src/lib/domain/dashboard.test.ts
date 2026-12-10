@@ -24,7 +24,7 @@ const tx = (over: Partial<TxRow>): TxRow => ({
   categoryId: "00000000-0000-0000-0000-00000000c001",
   categoryName: "Comida",
   colorIndex: 0,
-  accountName: "BBVA",
+  accountName: "Banco Ejemplo",
   voucher: false,
   ...over,
 });

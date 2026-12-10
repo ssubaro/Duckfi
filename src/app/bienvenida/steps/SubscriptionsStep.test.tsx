@@ -24,7 +24,7 @@ function renderStep() {
     <SubscriptionsStep
       accounts={[
         { id: CASH, name: "Efectivo" },
-        { id: CARD, name: "BBVA" },
+        { id: CARD, name: "Banco Ejemplo" },
       ]}
       expenseCategories={[
         { id: SUBS, name: "Suscripciones" },

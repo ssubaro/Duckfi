@@ -32,7 +32,7 @@ type SaveArgs = {
   type: string;
   initial?: number;
   categoryIds?: string[];
-  /** Solo vales; por defecto 1,500 al mes (null = omitido). */
+  /** Solo vales; por defecto 1,130 al mes (null = omitido). */
   monthly?: number | null;
   /** Solo vales; por defecto día 1 (null = omitido). */
   day?: number | null;
@@ -46,7 +46,7 @@ async function saveAccount(client: Client, args: SaveArgs) {
     p_initial_balance_cents: args.initial ?? 0,
     p_category_ids: args.categoryIds ?? [],
     // Los tipos generados piden number; el RPC acepta null (se prueba que lo rechace).
-    p_monthly_amount_cents: (args.monthly === undefined ? 150000 : args.monthly) as number,
+    p_monthly_amount_cents: (args.monthly === undefined ? 113000 : args.monthly) as number,
     p_renewal_day: (args.day === undefined ? 1 : args.day) as number,
   });
 }
@@ -320,12 +320,12 @@ describe("Vales: cuentas, rubros permitidos, trigger y monto mensual", () => {
         initial: 9999,
         categoryIds: [comida],
         monthly: 200000,
-        day: 28,
+        day: 17,
       });
       expect(await accountRow(id)).toEqual({
         initial_balance_cents: 0,
         monthly_amount_cents: 200000,
-        renewal_day: 28,
+        renewal_day: 17,
       });
     });
 
@@ -427,7 +427,7 @@ describe("Vales: cuentas, rubros permitidos, trigger y monto mensual", () => {
         await sql.begin(async (tx) => {
           await tx`alter table public.accounts drop constraint accounts_voucher_monthly_check`;
           await tx`insert into public.accounts (id, user_id, name, type, initial_balance_cents) values
-            (${ids.conSaldo}, ${user.userId}, 'Con saldo', 'voucher', 150000),
+            (${ids.conSaldo}, ${user.userId}, 'Con saldo', 'voucher', 113000),
             (${ids.conIngreso}, ${user.userId}, 'Con ingreso', 'voucher', 0),
             (${ids.vacia}, ${user.userId}, 'Vacía', 'voucher', 0),
             (${ids.debito}, ${user.userId}, 'Débito', 'debit', 777)`;
@@ -446,7 +446,7 @@ describe("Vales: cuentas, rubros permitidos, trigger y monto mensual", () => {
              from public.accounts where user_id = ${user.userId} order by name`;
           expect(rows).toEqual([
             { name: "Con ingreso", initial: "0", monthly: "80000", day: 1 },
-            { name: "Con saldo", initial: "0", monthly: "150000", day: 1 },
+            { name: "Con saldo", initial: "0", monthly: "113000", day: 1 },
             { name: "Débito", initial: "777", monthly: null, day: null },
             { name: "Vacía", initial: "0", monthly: "0", day: 1 },
           ]);

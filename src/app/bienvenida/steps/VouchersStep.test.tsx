@@ -67,7 +67,7 @@ describe("VouchersStep", () => {
   it("guarda la cuenta Vales y avanza", async () => {
     setup();
     yes();
-    fill("1500", "28");
+    fill("1130", "17");
     fireEvent.click(screen.getByRole("checkbox", { name: "Casa" }));
     save();
     await waitFor(() => expect(next).toHaveBeenCalledTimes(1));
@@ -75,15 +75,15 @@ describe("VouchersStep", () => {
       name: "Vales",
       type: "voucher",
       categoryIds: [FOOD, HOME],
-      monthlyAmount: "1500",
-      renewalDay: "28",
+      monthlyAmount: "1130",
+      renewalDay: "17",
     });
   });
 
   it("acepta los días 29 a 31", async () => {
     setup();
     yes();
-    fill("1500", "30");
+    fill("1130", "30");
     save();
     await waitFor(() => expect(createAccount).toHaveBeenCalledTimes(1));
     expect(createAccount.mock.calls[0]![0]).toMatchObject({ renewalDay: "30" });
@@ -92,7 +92,7 @@ describe("VouchersStep", () => {
   it("día 32 da error sin llamar la acción", async () => {
     setup();
     yes();
-    fill("1500", "32");
+    fill("1130", "32");
     save();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "El día de renovación va del 1 al 31",
@@ -103,7 +103,7 @@ describe("VouchersStep", () => {
   it("sin rubros marcados pide elegir uno", async () => {
     setup([]);
     yes();
-    fill("1500", "10");
+    fill("1130", "10");
     save();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Elige al menos un rubro para los vales",
@@ -127,7 +127,7 @@ describe("VouchersStep", () => {
     next.mockRejectedValueOnce(new Error("red"));
     setup();
     yes();
-    fill("1500", "28");
+    fill("1130", "17");
     save();
     const retry = await screen.findByRole("button", { name: "CONTINUAR" });
     fireEvent.click(retry);

@@ -4,12 +4,10 @@ import { AccountSelect, AmountField, CategorySelect, DayField, StepButton } from
 
 describe("AmountField", () => {
   it("tiene etiqueta asociada, inputMode decimal y placeholder", () => {
-    render(
-      <AmountField label="Monto por pago" value="" onChange={() => {}} placeholder="12,000" />,
-    );
+    render(<AmountField label="Monto por pago" value="" onChange={() => {}} placeholder="7,480" />);
     const input = screen.getByLabelText("Monto por pago");
     expect(input).toHaveAttribute("inputmode", "decimal");
-    expect(input).toHaveAttribute("placeholder", "Ej. 12,000");
+    expect(input).toHaveAttribute("placeholder", "Ej. 7,480");
     expect(input.className).toContain("h-11");
   });
 
@@ -54,7 +52,7 @@ describe("AccountSelect / CategorySelect", () => {
         onChange={() => {}}
         accounts={[
           { id: "a", name: "Efectivo" },
-          { id: "b", name: "Débito BBVA" },
+          { id: "b", name: "Débito Banco Ejemplo" },
         ]}
       />,
     );
@@ -62,7 +60,7 @@ describe("AccountSelect / CategorySelect", () => {
     expect(select.className).toContain("h-11");
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
       "Efectivo",
-      "Débito BBVA",
+      "Débito Banco Ejemplo",
     ]);
   });
 

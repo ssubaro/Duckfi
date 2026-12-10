@@ -160,7 +160,7 @@ export function SubscriptionsStep({
             label="Monto"
             value={amount}
             onChange={setAmount}
-            placeholder="199"
+            placeholder="129"
             disabled={disabled}
           />
           <DayField label="Día de cobro" value={day} onChange={setDay} disabled={disabled} />

@@ -73,7 +73,7 @@ describe("accountInputSchema", () => {
 describe("accountInputSchema Vales", () => {
   const id = "11111111-1111-4111-8111-111111111111";
   const base = { name: "Edenred", type: "voucher", initialBalance: "" };
-  const monthly = { monthlyAmount: "1,500", renewalDay: "28" };
+  const monthly = { monthlyAmount: "1,130", renewalDay: "17" };
 
   it("exige al menos un rubro", () => {
     const r = accountInputSchema.safeParse({ ...base, ...monthly, categoryIds: [] });
@@ -85,13 +85,13 @@ describe("accountInputSchema Vales", () => {
     expect(r.success && r.data.categoryIds).toEqual([id]);
   });
   describe("monto mensual y día de renovación", () => {
-    const ok = { ...base, categoryIds: [id], monthlyAmount: "1,500", renewalDay: "28" };
+    const ok = { ...base, categoryIds: [id], monthlyAmount: "1,130", renewalDay: "17" };
 
     it("convierte el monto a centavos y el día a entero, sin saldo inicial", () => {
       const r = accountInputSchema.safeParse(ok);
       expect(r.success && r.data).toMatchObject({
-        monthlyAmountCents: 150000,
-        renewalDay: 28,
+        monthlyAmountCents: 113000,
+        renewalDay: 17,
         initialBalanceCents: undefined,
       });
     });

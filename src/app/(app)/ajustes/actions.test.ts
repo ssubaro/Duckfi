@@ -20,7 +20,7 @@ const vales = {
   categoryIds: [CATEGORY_ID],
   monthlyAmount: "",
   keepMonthly: true,
-  renewalDay: "28",
+  renewalDay: "17",
 };
 
 beforeEach(() => {
@@ -43,14 +43,14 @@ describe("cuentas Vales: monto mensual", () => {
 
   it("al editar con monto guardado válido llama a la RPC con ese monto", async () => {
     maybeSingleMock.mockResolvedValue({
-      data: { initial_balance_cents: 0, monthly_amount_cents: 150_000 },
+      data: { initial_balance_cents: 0, monthly_amount_cents: 113_000 },
       error: null,
     });
     rpcMock.mockResolvedValue({ data: true, error: null });
     expect(await updateAccount(ACCOUNT_ID, vales)).toEqual({ ok: true });
     expect(rpcMock).toHaveBeenCalledWith(
       "save_account",
-      expect.objectContaining({ p_monthly_amount_cents: 150_000 }),
+      expect.objectContaining({ p_monthly_amount_cents: 113_000 }),
     );
   });
 

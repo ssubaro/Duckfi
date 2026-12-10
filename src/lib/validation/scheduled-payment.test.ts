@@ -10,7 +10,7 @@ const salary = {
   type: "salary",
   kind: "income",
   name: "Sueldo",
-  amount: "12000",
+  amount: "8700",
   days: [15, 31],
   mode: "auto",
   accountId: ACCOUNT_ID,
@@ -39,7 +39,7 @@ describe("scheduledPaymentSchema", () => {
     const r = schema.safeParse(salary);
     expect(r.success).toBe(true);
     if (r.success) {
-      expect(r.data.amountCents).toBe(1_200_000);
+      expect(r.data.amountCents).toBe(870_000);
       expect(r.data.days).toEqual([15, 31]);
       expect(r.data.installments).toBeNull();
     }

@@ -95,7 +95,7 @@ describe("save_account desde la acción (cuentas Vales)", () => {
       p_type: "voucher",
       p_initial_balance_cents: 0,
       p_category_ids: [catId],
-      p_monthly_amount_cents: 150000,
+      p_monthly_amount_cents: 113000,
       p_renewal_day: 1,
     });
     expect(created.error).toBeNull();
