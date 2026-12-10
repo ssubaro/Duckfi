@@ -53,7 +53,7 @@ export function BudgetSetting({ budgetCents }: { budgetCents: number | null }) {
               value={value}
               onChange={(e) => setValue(e.target.value)}
               inputMode="decimal"
-              placeholder="0"
+              placeholder="Ej. 9,000"
               autoComplete="off"
               className={`${FIELD_INPUT} bg-(--bg)`}
             />

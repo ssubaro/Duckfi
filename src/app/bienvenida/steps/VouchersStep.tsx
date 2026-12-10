@@ -108,7 +108,7 @@ export function VouchersStep({
         label="Monto mensual"
         value={amount}
         onChange={setAmount}
-        placeholder="1500"
+        placeholder="1,500"
         disabled={disabled}
       />
       <DayField

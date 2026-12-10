@@ -88,6 +88,7 @@ Estilo **"Ventanas retro"**: tarjetas como ventanas de sistema operativo viejo (
 | surface | #FFFFFF | #13256A |
 | ink | #111111 | #FFFFFF |
 | muted | #4A4A4A | #B9C3E6 |
+| placeholder (ejemplos en campos, en cursiva y con "Ej.") | #6B6B6B | #8794CC |
 | line / shadow | #111111 / #111111 | #3A51A8 / #050C2E |
 | accent (+ onAccent) | #2A2DFF (#FFFFFF) | #E4E86F (#0E1D57) |
 | up (subidas buenas) | #15803D | #7EE2A8 |

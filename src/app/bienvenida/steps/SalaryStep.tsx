@@ -228,7 +228,7 @@ export function SalaryStep({
             id="welcome-salary-account"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
-            placeholder="Débito BBVA"
+            placeholder="Ej. Débito BBVA"
             maxLength={60}
             disabled={disabled}
             autoComplete="off"
