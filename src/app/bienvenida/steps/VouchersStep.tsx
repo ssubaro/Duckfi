@@ -8,7 +8,7 @@ import { useWelcome } from "../useWelcome";
 import { SavedStep } from "./SavedStep";
 
 const SAVE_ERROR = "No se pudo guardar. Intenta de nuevo.";
-const DAY_ERROR = "El día de renovación va del 1 al 28";
+const DAY_ERROR = "El día de renovación va del 1 al 31";
 const CATEGORY_ERROR = "Elige al menos un rubro para los vales";
 
 /** Paso 2: cuenta Vales (monto mensual, día de renovación y rubros permitidos). */
@@ -40,7 +40,7 @@ export function VouchersStep({
     if (disabled) return;
     const renewalDay = day.trim();
     const n = /^\d{1,2}$/.test(renewalDay) ? Number(renewalDay) : NaN;
-    if (!(n >= 1 && n <= 28)) {
+    if (!(n >= 1 && n <= 31)) {
       setError(DAY_ERROR);
       return;
     }
@@ -115,7 +115,7 @@ export function VouchersStep({
         label="Día de renovación"
         value={day}
         onChange={setDay}
-        max={28}
+        hint="Si el mes no tiene ese día, se usa el último"
         disabled={disabled}
       />
       <fieldset className="flex flex-col gap-1">

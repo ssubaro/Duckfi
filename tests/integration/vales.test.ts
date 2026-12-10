@@ -329,13 +329,24 @@ describe("Vales: cuentas, rubros permitidos, trigger y monto mensual", () => {
       });
     });
 
+    it("acepta el día 31", async () => {
+      const id = await mustSave(userA.client, {
+        name: "Fin de mes",
+        type: "voucher",
+        categoryIds: [comida],
+        monthly: 200000,
+        day: 31,
+      });
+      expect((await accountRow(id)).renewal_day).toBe(31);
+    });
+
     it.each([
       ["sin monto", { monthly: null }],
       ["monto 0", { monthly: 0 }],
       ["monto negativo", { monthly: -5 }],
       ["sin día", { day: null }],
       ["día 0", { day: 0 }],
-      ["día 29", { day: 29 }],
+      ["día 32", { day: 32 }],
     ])("voucher %s → 22023", async (_name, extra) => {
       const { error } = await saveAccount(userA.client, {
         type: "voucher",

@@ -22,8 +22,8 @@ export const accountInputSchema = z
     initialBalance: z.string().max(40, "Saldo inválido").default(""),
     /** Solo Vales: monto que se renueva cada mes (texto tecleado, > 0). */
     monthlyAmount: z.string().max(40, "Monto inválido").default(""),
-    /** Solo Vales: día del mes en que se renueva (1–28). */
-    renewalDay: z.string().max(10, "El día de renovación va del 1 al 28").default(""),
+    /** Solo Vales: día del mes en que se renueva (1–31; en meses cortos, el último). */
+    renewalDay: z.string().max(10, "El día de renovación va del 1 al 31").default(""),
     /**
      * Modo privado: el formulario no conoce el monto mensual guardado. Con true y el campo vacío,
      * monthlyAmountCents queda undefined y la edición conserva el monto.
@@ -58,11 +58,11 @@ export const accountInputSchema = z
         return z.NEVER;
       }
       const day = /^\d{1,2}$/.test(v.renewalDay.trim()) ? Number(v.renewalDay.trim()) : NaN;
-      if (!(day >= 1 && day <= 28)) {
+      if (!(day >= 1 && day <= 31)) {
         ctx.addIssue({
           code: "custom",
           path: ["renewalDay"],
-          message: "El día de renovación va del 1 al 28",
+          message: "El día de renovación va del 1 al 31",
         });
         return z.NEVER;
       }
