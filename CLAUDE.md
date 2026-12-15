@@ -85,14 +85,14 @@ typecheck + lint + unit + integración + e2e/axe en verde, y revisión en qa (iP
 
 ## Agentes
 
-La sesión principal es el **orquestador**: habla con el dueño, decide a quién llamar, hace push, abre PRs y pide permiso para tocar Supabase local. Los subagentes viven en `.claude/agents/` y solo se llaman cuando hace falta:
+Una sola sesión hace todo el trabajo: habla con el dueño, diseña, escribe el plan, implementa con TDD, revisa la rama, hace push y abre PRs. No se reparten tareas entre subagentes.
 
-| Caso                                       | Flujo                                                                                                                                                                                                                                       |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cambio chico (≤ 2 archivos, sin migración) | El orquestador lo hace solo, sin subagentes.                                                                                                                                                                                                |
-| Feature nueva                              | Orquestador diseña con el dueño (`superpowers:brainstorming`; `/grill-me` si el dueño quiere que lo cuestionen) → `planner` → orquestador implementa, o un `implementer` por tarea si hay 3+ independientes → `validator` una vez al final. |
-| Revisar un PR                              | `validator`, o `/code-review <PR> --comment` para dejar comentarios en GitHub.                                                                                                                                                              |
+| Caso                                       | Flujo                                                                                                                                                                               |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cambio chico (≤ 2 archivos, sin migración) | Directo: prueba que falla → cambio → PR.                                                                                                                                            |
+| Feature nueva                              | Diseño con el dueño (`superpowers:brainstorming`; `/grill-me` si el dueño quiere que lo cuestionen) → plan en `docs/plans/` → implementación tarea por tarea → revisión de la rama. |
+| Revisar un PR                              | `/code-review <PR>` (con `--comment` para dejar comentarios en GitHub).                                                                                                             |
 
-- Los subagentes no hablan con el dueño, no hacen push y no tocan `db:reset`/`db:stop`/`db:start` ni corren e2e: Supabase local es compartido.
-- Implementadores en paralelo: cada uno en su worktree (`isolation: worktree`).
-- Skills globales que usan (se instalan una vez por máquina con `npx skills add <repo> --skill <nombre> -g -a claude-code`): `vercel-labs/agent-skills` (`vercel-react-best-practices`), `anthropics/skills` (`frontend-design`), `supabase/agent-skills` (`supabase-postgres-best-practices`), `mattpocock/skills` (`grill-me`, `grilling`, `improve-codebase-architecture`), `juliusbrussee/caveman` (`caveman`) y `vercel-labs/agent-browser` (`agent-browser`, además `npm i -g agent-browser && agent-browser install`). Superpowers viene como plugin.
+- Los subagentes de `.claude/agents/` (`planner`, `implementer`, `validator`) solo se usan si el dueño lo pide.
+- Pedir permiso al dueño antes de `db:reset`/`db:stop`/`db:start`: Supabase local es compartido.
+- Skills globales (se instalan una vez por máquina con `npx skills add <repo> --skill <nombre> -g -a claude-code`): `vercel-labs/agent-skills` (`vercel-react-best-practices`), `anthropics/skills` (`frontend-design`), `supabase/agent-skills` (`supabase-postgres-best-practices`), `mattpocock/skills` (`grill-me`, `grilling`, `improve-codebase-architecture`), `juliusbrussee/caveman` (`caveman`) y `vercel-labs/agent-browser` (`agent-browser`, además `npm i -g agent-browser && agent-browser install`). Superpowers viene como plugin.
